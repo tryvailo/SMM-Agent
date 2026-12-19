@@ -104,6 +104,13 @@ export function forClip(data, meta) {
   if (!item) return null;
   const index = item.variants.findIndex((v) => v.id === meta.variant);
   if (item.variants[index].blocks[0].spoken !== meta.scenes[0].spoken) return null;
+  if (item.mode==='editorial') {
+    if (!Array.isArray(item.archive) || item.archive.length<2 || meta.mode!=='editorial') return null;
+    const blocks=item.variants[index].blocks;
+    if (meta.scenes.length!==blocks.length || blocks.some((b,i)=>b.spoken!==meta.scenes[i].spoken)) return null;
+    return {mode:'editorial',title:item.name,keyword:item.keyword,count:item.archive.length,
+      brands:['Архив'],caption:[item.name,...new Set(item.archive.map(f=>f.credit))].join('\n')};
+  }
   const info = data.hooks.series?.[item.slug];
   const matches = data.videos.filter((v) => item.refs?.includes(v.id));
   return {
@@ -127,6 +134,16 @@ export function report(data, selected) {
       Number(a.variants.some((v) => v.id === selected)),
   );
   const lead = items[0];
+  if(lead?.mode==='editorial'){
+    const body=lead.archive.map((f,i)=>`<article><h2>${i+1}. ${html(f.heading)}</h2>
+      <p>${html(lead.variants.find(v=>v.id===selected)?.blocks[i+1].spoken || f.text)}</p>
+      <blockquote>${html(f.excerpt)}</blockquote><p>${html(f.source)}</p>
+      <small>${html(f.kind)} · ${html(f.photo)} · ${html(f.credit)} · ${html(f.rights)}</small></article>`).join('');
+    return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>${html(lead.name)}</title><style>body{max-width:760px;margin:4% auto;padding:16px;font:17px/1.6 system-ui;color:#163c32;background:#f2f6f1}article{padding:20px;margin:14px 0;background:white;overflow-wrap:anywhere}blockquote{border-left:3px solid #95b294;padding-left:16px;margin:0}</style>
+      <p>Редакционный ролик · ${html(lead.channel)} · ${html(lead.keyword)}</p><h1>${html(lead.name)}</h1>
+      <p>Проверьте факты, подписи и права на изображения по оригиналам до согласования.</p>${body}</html>`;
+  }
   const brands = [...new Set([...(product.competitors || []), ...videos.map((x) => x.brand)])];
   const rows = videos
     .filter((x) => visuals[x.id] || hooks.social?.[x.id] || audit[x.id])

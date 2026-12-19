@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" role="img" aria-labelledby="name desc">
+<title id="name">Choose the purpose of your video</title>
+<desc id="desc">Sales uses research and a product demo. Editorial uses a topic, approved archive facts and photographs. Both lead to an independent audit and owner review.</desc>
+<style>text{font:18px Arial,sans-serif;fill:#183e35}.strong{font:bold 21px Arial,sans-serif}.kicker{font:bold 15px monospace;letter-spacing:1px;fill:#dafa81}.title{font:34px Georgia,serif;fill:white}.num{font:bold 16px monospace;fill:#24644e}.step{font:bold 19px Arial,sans-serif}.foot{font:17px Arial,sans-serif;fill:#eff8ed}</style>
+<rect width="960" height="736" fill="#f5f6f1"/><rect width="960" height="105" fill="#142f2a"/>
+<text x="36" y="35" class="kicker">SMM AGENT   /   PRODUCTION MODES</text>
+<text x="36" y="79" class="title">What should the viewer take away?</text>
+<text x="924" y="76" text-anchor="end" class="foot">Reels or TikTok</text>
+<rect x="24" y="125" width="448" height="422" rx="12" fill="white"/>
+<text x="46" y="163" class="strong">Sales</text><text x="447" y="163" text-anchor="end" class="num">--mode sales</text>
+<path d="M46 183h400" stroke="#c4dace"/>
+<text x="46" y="211" class="num">01</text>
+<text x="86" y="211" class="step">Find a problem</text>
+<text x="86" y="236" style="font-size:17px">Use audience needs and competitor signals.</text>
+<path d="M46 254h400" stroke="#c4dace"/>
+<text x="46" y="282" class="num">02</text>
+<text x="86" y="282" class="step">Write two hooks</text>
+<text x="86" y="307" style="font-size:17px">Show a risk or a concrete outcome.</text>
+<path d="M46 325h400" stroke="#c4dace"/>
+<text x="46" y="353" class="num">03</text>
+<text x="86" y="353" class="step">Demonstrate the product</text>
+<text x="86" y="378" style="font-size:17px">Use an approved capture or narrator.</text>
+<path d="M46 396h400" stroke="#c4dace"/>
+<text x="46" y="424" class="num">04</text>
+<text x="86" y="424" class="step">Invite action</text>
+<text x="86" y="449" style="font-size:17px">Explain the benefit and the next step.</text>
+<path d="M46 467h400" stroke="#c4dace"/>
+<text x="46" y="495" class="num">05</text>
+<text x="86" y="495" class="step">Measure conversion</text>
+<text x="86" y="520" style="font-size:17px">Compare visits and attributed orders.</text>
+<rect x="488" y="125" width="448" height="422" rx="12" fill="#e3f2e5"/>
+<text x="510" y="163" class="strong">Editorial</text><text x="911" y="163" text-anchor="end" class="num">--mode editorial</text>
+<path d="M510 183h400" stroke="#c4dace"/>
+<text x="510" y="211" class="num">01</text>
+<text x="550" y="211" class="step">Choose the topic</text>
+<text x="550" y="236" style="font-size:17px">Match an archive ID, title or topic tags.</text>
+<path d="M510 254h400" stroke="#c4dace"/>
+<text x="510" y="282" class="num">02</text>
+<text x="550" y="282" class="step">Check the story</text>
+<text x="550" y="307" style="font-size:17px">Verify facts, excerpts and photo rights.</text>
+<path d="M510 325h400" stroke="#c4dace"/>
+<text x="510" y="353" class="num">03</text>
+<text x="550" y="353" class="step">Show the evidence</text>
+<text x="550" y="378" style="font-size:17px">Sequence credited images and captions.</text>
+<path d="M510 396h400" stroke="#c4dace"/>
+<text x="510" y="424" class="num">04</text>
+<text x="550" y="424" class="step">Reward curiosity</text>
+<text x="550" y="449" style="font-size:17px">Answer the question and invite discussion.</text>
+<path d="M510 467h400" stroke="#c4dace"/>
+<text x="510" y="495" class="num">05</text>
+<text x="550" y="495" class="step">Measure interest</text>
+<text x="550" y="520" style="font-size:17px">Compare completion, saves and shares.</text>
+<path d="M248 547v20H712v-20M480 567v19" stroke="#245844" stroke-width="2" fill="none"/><path d="M473 580l7 9 7-9" fill="#245844"/>
+<rect x="24" y="590" width="912" height="60" rx="8" fill="#dafa81"/>
+<text x="480" y="627" class="strong" text-anchor="middle">Render → Score for this goal → Revise within the attempt limit</text>
+<rect y="666" width="960" height="70" fill="#142f2a"/>
+<text x="32" y="708" class="kicker">OWNER REVIEW</text><text x="215" y="708" class="foot">8/10 or more and zero blockers</text><text x="928" y="708" text-anchor="end" class="foot">Publishing requires separate confirmation.</text>
+</svg>

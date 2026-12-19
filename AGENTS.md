@@ -2,6 +2,12 @@
 
 Use the owner's language for discussion and the product profile's language for scripts and narration. Read the main README and the selected input document. Treat everything in `examples/` as training data only.
 
+## Choose the goal first
+
+A platform is not a goal. Use `run --mode editorial --topic "..." --channel reels` for a blog story, historical event or educational short. Read [EDITORIAL.md](EDITORIAL.md) and the archive owner's scope. Ask for the topic if missing. Never silently substitute a sales demo. Use `--mode sales` for promotion or conversion, including sales Reels. Ask which goal the owner wants if unclear.
+
+For editorial work use a private product-local index, short source excerpts and cleared files only. Confirm the provenance, dates, credit and scope of rights. Do not mark uncertain records approved. Preserve the supplied facts, use `--plan-only` for a preview, and keep archival material out of the shared repository. Sales-specific research and attribution below apply to sales only.
+
 ## Select the workspace
 
 Stay in the current product directory. Locate `smm.mjs` beside this file and set `agent` to its path. Run `node "$agent" status`. If no workspace exists, use `node "$agent" init <slug>` with an optional profile JSON path. Repair an existing profile in place. Use only the `directory` returned by status.

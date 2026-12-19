@@ -368,7 +368,10 @@ function showAudit(panel,audit,title){
   if(audit.legacy) panel.append(el('small','','Первая проверка. Адрес сайта мог не распознаться.'));
   if(audit.address) panel.append(el('small','','На финальном кадре распознан адрес '+audit.address+'. Модель может неверно оценить его заметность.'));
   for (const issue of audit.blockers) panel.append(el('p','',issue));
-  for(const [key,label] of Object.entries(criteriaLabels)){
+  const labels=audit.mode==='editorial'
+    ? {...criteriaLabels,pain:'Вопрос истории',clarity:'Понятность сюжета',proof:'Связь с источником',click:'Повод сохранить или обсудить'}
+    : criteriaLabels;
+  for(const [key,label] of Object.entries(labels)){
     const row=audit.criteria?.[key];
     if (row) panel.append(el('p','',label+' · '+row.score+'/10'),el('small','',audit.translation?.[key] || row.note));
   }
@@ -473,7 +476,7 @@ function render(id = clip?.id) {
     $('basis').href = '/media/' + clip.id + '/research';
     $('basisSources').textContent = [
       basis.brands.join(' + '),
-      basis.count ? 'Примеров в ТЗ — ' + basis.count : '',
+      basis.mode==='editorial' ? 'Фактов в архиве — '+basis.count : basis.count ? 'Примеров в ТЗ — ' + basis.count : '',
     ]
       .filter(Boolean)
       .join(' · ');

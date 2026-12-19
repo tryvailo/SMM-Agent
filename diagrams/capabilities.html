@@ -55,16 +55,34 @@ details{margin:0 0 12px;border-radius:8px;overflow:hidden}
 header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 }
 @media print{details{break-inside:avoid}summary:after,.top a{display:none}}
+.choose{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 14px}.choose button{font:inherit;font-weight:650;color:#163e32;background:#fff;border:1px solid #84a996;border-radius:32px;padding:10px 22px;cursor:pointer}.choose button[aria-pressed=true]{background:#dafa81;border-color:#326858}.choose button:focus-visible{outline:3px solid #0b7351;outline-offset:2px}
+#editorial{background:#fff;padding:24px}#editorial li{padding:10px 0;border-top:1px solid #d3e5da}#editorial code{padding:16px;background:#e5f4e6;border-radius:6px}#editorial a{color:#145c44}
 </style>
 </head>
 <body>
 <header><div>
 <div class="top"><span>SMM AGENT</span><a href="#missing">Missing automation ↓</a></div>
-<h1>From competitor research to a published video</h1>
-<p>Start with a product description. Follow one fictional design tool through eight steps for TikTok and Instagram Reels. You decide what gets published.</p>
+<h1>Choose the purpose of your video</h1>
+<p>Pick a goal for Reels or TikTok. Both workflows stop at local review.</p>
 </div></header>
 <main>
-<p class="hint"><strong>One command from description to local review</strong><code>node "$agent" run --slug my-product --brief ./description.md</code>For an existing workspace use <code>node "$agent" run</code>Resume the same job after interruptions. Automatic narration is in English.</p>
+<div class="choose" role="group" aria-label="Video goal"><button aria-pressed="true" aria-controls="editorial">Editorial · tell a story</button><button aria-pressed="false" aria-controls="sales">Sales · promote a product</button></div>
+<section id="editorial"><small>Archive → Story → Review</small>
+<h2>Make a Reel about a topic you choose</h2>
+<p>Connect a local JSON or SQLite index and a folder of cleared photographs once per product.</p>
+<ol>
+<li><b>Choose a topic.</b> Match the title, a tag or the ID of one approved story.</li>
+<li><b>Verify the evidence.</b> Pair each of two to five facts with a source, excerpt, image, credit and permission.</li>
+<li><b>Build the sequence.</b> Ask a question, show the event and explain what changed. Label illustrations.</li>
+<li><b>Render the Reel.</b> Combine the photos, English narration, credits and timed subtitles.</li>
+<li><b>Check the story.</b> Score curiosity, clarity, evidence and the reason to save or share. Only approved lines can replace weak lines.</li>
+<li><b>Request owner review.</b> Stop after three attempts by default. Only scores of at least 8/10 with zero blockers qualify.</li>
+</ol>
+<code>node "$agent" run --mode editorial --topic "harbour clock" --channel reels --plan-only</code>
+<p class="hint">Replace the example topic. Remove --plan-only to render. The owner still checks facts and rights.</p>
+<a href="../EDITORIAL.md">Archive setup and example</a></section>
+<div id="sales">
+<p class="hint"><strong>One command from description to local review</strong><code>node "$agent" run --slug my-product --brief ./description.md</code>For an existing workspace use <code>node "$agent" run --mode sales --channel reels</code>Resume the same job after interruptions. Automatic narration is in English.</p>
 <p class="hint">Open any step to see its commands, outputs and example. This guide runs no commands.</p>
 <section aria-label="Workflow">
 <div class="labels"><span>Workflow</span><span>✓ Built in today</span><span>What you or Codex provide</span></div>
@@ -148,7 +166,7 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <text x="418" y="40">05 · Render</text>
 <text x="240" y="120" fill="#142f2a" font-size="18">06–07 · Review and publish</text>
 </g></svg>
-<section id="missing"><h2>Not built yet</h2><div class="columns">
+</div><section id="missing"><h2>Not built yet</h2><div class="columns">
 
 <div><h3>Edits from owner comments</h3><p>The automatic loop uses evaluator feedback. Codex or an editor still handles comments you leave in the calendar.</p></div>
 <div><h3>Choosing hooks by sales</h3><p>Compare two hooks using retention and attributed sales. Today the feedback rules prioritize entire stories.</p></div>
@@ -156,4 +174,16 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <p class="note"><strong>Verify in each product.</strong> Test the live Buffer channels and check that a real checkout preserves the post code. These depend on the connected accounts and the product's event export.</p>
 <footer><strong>Command setup</strong><p>Run commands from your product folder. Replace the sample slug, paths and variant ID. Run init once. Use the README for prerequisites and permissions.</p>
 <code>agent=../SMM-Agent/smm.mjs</code></footer>
-</main></body></html>
+</main>
+<script>
+const goals=document.querySelectorAll('.choose button');
+function choose(goal){
+ for(const b of goals){
+  const current=b.getAttribute('aria-controls')===goal;
+  b.setAttribute('aria-pressed',String(current));
+  document.getElementById(b.getAttribute('aria-controls')).hidden=!current;
+ }
+}
+for(const b of goals)b.addEventListener('click',()=>choose(b.getAttribute('aria-controls')));
+choose(location.hash==='#sales'?'sales':'editorial');
+</script></body></html>

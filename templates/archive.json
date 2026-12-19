@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "",
+      "product": "",
+      "approved": false,
+      "title": "",
+      "section": "",
+      "tags": [],
+      "hooks": ["", ""],
+      "facts": [
+        {
+          "heading": "",
+          "text": "",
+          "source": "",
+          "excerpt": "",
+          "alternatives": [],
+          "photo": "",
+          "kind": "photo",
+          "credit": "",
+          "rights": "",
+          "cleared": false
+        },
+        {
+          "heading": "",
+          "text": "",
+          "source": "",
+          "excerpt": "",
+          "alternatives": [],
+          "photo": "",
+          "kind": "document",
+          "credit": "",
+          "rights": "",
+          "cleared": false
+        }
+      ],
+      "closing": ["", ""]
+    }
+  ]
+}

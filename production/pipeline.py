@@ -15,7 +15,7 @@ import tempfile
 import time
 
 from ci.report import build as collect
-from . import revise
+from . import editorial, revise
 from .build import compile_kit, read
 from .engine.audio import asset, decode, SR
 from .engine.__main__ import build
@@ -72,6 +72,8 @@ def media_files(product, config):
 
 
 def inputs(product, args):
+    if getattr(args,'mode','sales')=='editorial':
+        return editorial.inputs(product,args)
     # A historical starting point may reuse its local manifest only. Profile,
     # research, channel, take and each media byte still have to match the live product.
     source = getattr(args, 'from_job', None)
@@ -132,6 +134,10 @@ def plan(job, args, script=None):
     profile=read(job/'product.json')
     if profile.get('demo'):
         raise ValueError('Demo profiles cannot enter review')
+    if getattr(args,'mode','sales')=='editorial':
+        return editorial.plan(job,args,script,write)
+    if profile.get('editorialOnly'):
+        raise ValueError('This profile requires editorial mode')
     data=collect(job,profile)
     # The normal research command also validates product identity and builds the shortlist.
     sp.run([sys.executable,'-B',str(ROOT/'production/run.py'),str(job),'--local','--shortlist-only'],
@@ -269,6 +275,15 @@ def ensure_current(job, product, args, folder, variant):
 
 
 def revision(product,job,best,history,report,allowed,other,source,*,fallback=False):
+    if source.get('mode')=='editorial':
+        changes=editorial.revise(best,history,report)
+        path=job/'revision.json'
+        record=dict(source=source,model='archive-options',changes=changes)
+        if path.exists() and read(path)!=record:
+            raise ValueError('Invalid editorial revision checkpoint')
+        if not path.exists():
+            write(path,record)
+        return path,changes
     key = 'fallback' if fallback else 'revision'
     path = job/(key+'.json')
     status = read(job/'status.json')
@@ -307,10 +322,15 @@ def run(product,args):
         if type(limit) is not int or not 1 <= limit <= 5:
             raise ValueError('Choose 1 to 5 attempts including the original cut')
         root,files,original = inputs(product,args)
+        archive = original.get('mode')=='editorial'
         key,identity = root,original
         history = []
         for number in range(1, limit+1):
             result = attempt(product,args,key,files,identity)
+            if archive:
+                result.update(mode='editorial',topic=args.topic,entry=original['story']['id'],
+                              evidence=str(Path(result['job'])/'evidence.json'),
+                              brief=str(Path(result['job'])/'production/index.html'))
             if args.plan_only:
                 return result
             report = read(Path(result['audit']))
@@ -333,9 +353,11 @@ def run(product,args):
             job = Path(result['job'])
             source = dict(base=Path(best['job']).name, audit=digest(Path(best['audit'])),
                           previous=digest(Path(result['audit'])), editable=allowed)
+            if archive:
+                source['mode']='editorial'
             other = read(Path(best['job'])/'direction.json')[0]['hooks'][args.take=='A']
             proposal,changes = revision(product,job,best,history,report,allowed,other,source)
-            if not changes:
+            if not changes and not archive:
                 proposal,changes = revision(product,job,best,history,report,allowed,other,
                                             dict(source,primary=digest(proposal)),fallback=True)
             if not changes:
@@ -398,7 +420,8 @@ def attempt(product,args,key,files,identity):
           console.log(JSON.stringify(audience(product,'',hash,folder)));"""
         gate=json.loads(sp.check_output(['node','--input-type=module','-e',verify,
                         str(product),str(folder),digest(folder/'video.mp4')],cwd=ROOT))
-        if gate['score']!=value or gate['passed']!=passed:
+        if (gate['score']!=value or gate['passed']!=passed
+                or gate.get('mode','sales')!=identity.get('mode','sales')):
             raise ValueError('Stale or incomplete audit. Check the review evidence.')
         ensure_current(job,product,args,folder,variant)
         if passed and folder!=target:
@@ -417,7 +440,9 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('product',type=Path,nargs='?')
     parser.add_argument('--extract',type=Path)
-    parser.add_argument('--channel',choices=['tiktok','reels'],default='tiktok')
+    parser.add_argument('--mode',choices=['sales','editorial'],default='sales')
+    parser.add_argument('--topic')
+    parser.add_argument('--channel',choices=['tiktok','reels'])
     parser.add_argument('--take',choices=['A','B'],default='A')
     parser.add_argument('--max-attempts',type=int,choices=range(1,6),default=3)
     parser.add_argument('--from-job')
@@ -427,6 +452,9 @@ def main():
         print(json.dumps(extract(args.extract)))
         return
     if not args.product:parser.error('Missing product')
+    if (args.mode=='editorial') != (args.topic is not None):
+        parser.error('Use --mode editorial and --topic together')
+    args.channel=args.channel or ('reels' if args.mode=='editorial' else 'tiktok')
     try:
         with contextlib.redirect_stdout(sys.stderr):
             result=run(args.product,args)

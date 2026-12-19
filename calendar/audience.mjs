@@ -27,7 +27,10 @@ export function audience(home, run, digest, folder=join(home,'renders',run)) {
       throw Error();
     const address = (r.evidence?.sample?.bottomText || r.evidence?.bottomText || [])
       .find(x => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x));
-    return {score,passed:r.passed,criteria:r.criteria,model:r.model,blockers:r.blockers,
+    const mode=r.mode??'sales';
+    if(!['sales','editorial'].includes(mode))throw Error();
+    if(mode==='editorial' && JSON.parse(readFileSync(join(folder,'timeline.json'),'utf8')).mode!==mode)throw Error();
+    return {mode,score,passed:r.passed,criteria:r.criteria,model:r.model,blockers:r.blockers,
       address,legacy:!r.evidence?.bottomText,translation:r.translation};
   } catch {
     return {passed:false,score:null,blockers:['Нужна оценка текущей версии']};

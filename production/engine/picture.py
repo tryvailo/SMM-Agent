@@ -181,7 +181,52 @@ def captions(im,b,t):
         return
 
 
-GENERIC = {'footage','card','cta','story'}
+def archive_frames(shot,cfg,media,count):
+    """Use a full photograph on a soft background. Keep document edges visible."""
+    from PIL import ImageOps
+    with Image.open(asset(media,shot['image'])) as raw:
+        photo=ImageOps.exif_transpose(raw).convert('RGB')
+    bg=ImageOps.fit(photo,(216,384)).filter(ImageFilter.GaussianBlur(10)).resize((W,H))
+    bg=Image.blend(bg,Image.new('RGB',(W,H),'#101b19'),.78)
+    accent='#f1cc88'
+    def fit(txt,max_size,width,weight):
+        for size in range(max_size,18,-1):
+            if font(size,weight).getlength(txt)<=width:return size
+        raise ValueError('Shorten archive title or credit')
+    name=cfg['name']
+    label(bg,90,231,name,fit(name,39,594,680),'#fcf5e8',680,'lm')
+    label(bg,922,231,shot['medium'].upper(),29,accent,630,'rm')
+    d=ImageDraw.Draw(bg)
+    d.line((90,281,922,281),fill='#978e73',width=2)
+    heading=shot['heading']
+    for size in range(78,32,-2):
+        face=ImageFont.truetype('/System/Library/Fonts/Supplemental/Georgia.ttf',size)
+        lines=['']
+        for word in heading.split():
+            more=(lines[-1]+' '+word).strip()
+            if face.getlength(more)>825:lines.append(word)
+            else:lines[-1]=more
+        if len(lines)<=2 and max(map(face.getlength,lines))<=825:break
+    else:raise ValueError('Shorten archive heading')
+    for n,txt in enumerate(lines):
+        d.text((90,415+(n-(len(lines)-1)/2)*size*1.12),txt,fill='#fff7e5',font=face,anchor='lm')
+    credit=shot['credit']
+    label(bg,90,1504,credit,fit(credit,30,820,490),accent,490,'lm')
+    photo=ImageOps.contain(photo,(812,680),Image.Resampling.LANCZOS)
+    for i in range(count):
+        im=bg.copy()
+        progress=i/max(1,count-1)
+        zoom=1+.028*smooth(progress)
+        w,h=round(photo.width*zoom),round(photo.height*zoom)
+        x,y=506-w//2,908-h//2
+        im.paste(photo.resize((w,h),Image.Resampling.BILINEAR),(x,y))
+        draw=ImageDraw.Draw(im)
+        draw.rectangle((x-2,y-2,x+w+1,y+h+1),outline='#e5daca',width=2)
+        draw.line((90,281,90+round(832*progress),281),fill=accent,width=4)
+        yield im
+
+
+GENERIC = {'footage','card','cta','story','archive'}
 
 
 def renderer(product,cfg):
@@ -343,13 +388,15 @@ def movie(blocks,cfg,media,sound):
     for b,s in zip(blocks,cfg['scenes']):
         a,z=round(b['start']*FPS),round(b['end']*FPS)
         signal=sound[round(b['start']*SR):round(b['end']*SR)]
-        if s['kind']=='story':
+        if s['kind']=='archive':
+            back=archive_frames(s,cfg,media,z-a)
+        elif s['kind']=='story':
             back=story_frames(s,b,dict(cfg,_duration=blocks[-1]['end']),media,logo,z-a,signal)
         else:
             back=frames(asset(media,s['bg']),W,H,z-a,s.get('offset',0))
         for i,frame in enumerate(back,a):
             t=(i-a)/FPS
-            im=frame if s['kind']=='story' else Image.composite(dark,frame,shade)
+            im=frame if s['kind'] in ('archive','story') else Image.composite(dark,frame,shade)
             head=portrait=None
             if direct is not None:
                 shot=next(synced)
@@ -364,7 +411,7 @@ def movie(blocks,cfg,media,sound):
                 if s['kind'] not in close:portrait=faces[ids[i]]
             if s['kind'] in ('card','cta'):
                 card(im,s,b,logo,cfg)
-            elif s['kind'] not in ('footage','story'):
+            elif s['kind'] not in ('footage','story','archive'):
                 if not plugin:raise ValueError('Missing scene renderer')
                 plugin.render(im,s,t,media,logo,cfg,signal,head)
             if portrait is not None:host(im,portrait,voice[i] if b['track']=='VO' else 0)

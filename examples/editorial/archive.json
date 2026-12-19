@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "harbour-17",
+      "sample": true,
+      "product": "Harbour Notes",
+      "approved": true,
+      "title": "The clock with two faces",
+      "section": "Harbour stories",
+      "tags": ["harbour clock", "port history", "портовые часы"],
+      "hooks": ["Why did this clock show two different times?", "One harbour. One clock. Two different times."],
+      "facts": [
+        {
+          "heading": "The town face",
+          "text": "One face showed local time for the town.",
+          "alternatives": ["The town side kept local time."],
+          "source": "Fictional harbour notebook, folio 12",
+          "excerpt": "The dial facing the square was set to local time.",
+          "photo": "clock/town.png",
+          "kind": "illustration",
+          "credit": "Harbour Notes · Study 01",
+          "rights": "Original geometric demo art",
+          "cleared": true
+        },
+        {
+          "heading": "The sea face",
+          "text": "The other showed when the next tide would turn.",
+          "source": "Fictional harbour notebook, folio 14",
+          "excerpt": "The second dial marks the next turning tide.",
+          "photo": "clock/tide.png",
+          "kind": "illustration",
+          "credit": "Harbour Notes · Study 02",
+          "rights": "Original geometric demo art",
+          "cleared": true
+        },
+        {
+          "heading": "The crossing",
+          "text": "Ferry crews used that dial to plan crossings.",
+          "source": "Fictional ferry ledger, entry 25",
+          "excerpt": "The harbour tide dial guided our ferry crossings.",
+          "photo": "clock/ferry.png",
+          "kind": "illustration",
+          "credit": "Harbour Notes · Study 03",
+          "rights": "Original geometric demo art",
+          "cleared": true
+        }
+      ],
+      "closing": ["Which dial would you check first?", "Save the story of the harbour clock."]
+    }
+  ]
+}

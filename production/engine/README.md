@@ -2,6 +2,8 @@
 
 Use macOS with the system SFNS font, Node.js 24+, Python 3.9+, Pillow, NumPy, FFmpeg and ffprobe. Configure the [evaluator](#check-the-finished-cut) before rendering. From the product folder, run `node ../SMM-Agent/smm.mjs render intro-A`. Add `--week YYYY-MM-DD` for a weekly brief. For direct commands from the agent checkout, set `PRODUCT` to the `directory` printed by `status`.
 
+The [editorial runner](../../EDITORIAL.md) also uses the macOS Georgia font. Its archive plates preserve photo edges and include the image type and credit. Editorial scoring replaces sales-specific questions with questions about the story, sources and reasons to save or discuss. A supplied excerpt is context for the evaluator, not an independent source check.
+
 ## Assemble the edit
 
 - Run `research` with a completed direction file to build `production/briefs.json`. Save a matching [recipe](../../templates/recipe.json) in `recipes/<slug>.json`. Each scene needs a `bg` file in the configured media folder long enough for the shot. For the example ending at 3, 9 and 13 seconds, provide at least 3, 6 and 4 seconds respectively.

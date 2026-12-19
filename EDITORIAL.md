@@ -1,0 +1,85 @@
+# Editorial Reels from a private archive
+
+Choose the **goal** before choosing the channel. An editorial Reel answers a question. A sales Reel demonstrates a product and asks the viewer to act. Both can run in the same product workspace.
+
+![Sales and editorial workflows converge at owner review](diagrams/modes.svg)
+
+## Give this instruction to Codex on the computer with your archive
+
+> Use the SMM Agent repository beside this project. Make an editorial Instagram Reel about “[topic]” for “[audience]”. Inspect only the archive folders and read-only tables I identify. Confirm which dates, statements, captions and image permissions can be supported. Build a private archive index using the editorial guide. Show me the proposed hook, timeline, sources, credits and open questions before rendering. Keep the source documents, account data and media out of the shared agent repository. Never schedule or publish.
+
+The adapter between a particular database and the archive index belongs **in the private project**. Codex can prepare the first export there and automate subsequent exports once it knows the schema. The shared runner consumes the local index and photos. It has no database password, generic crawler, automatic image rights checker or built-in connection to a specific product.
+
+## Try the methodology without a real archive
+
+From the agent checkout with Node.js 24+, Python 3.9+, Pillow and NumPy installed, run
+
+```sh
+python3 -B examples/editorial/preview.py
+```
+
+The example writes to a new temporary workspace. It uses [a fictional clock story](examples/editorial/archive.json) and three geometric illustrations, prints the workspace and paths to the brief and evidence, then stops. A sample entry cannot be rendered through the runner. No account, inference server or voice download is needed for the plan.
+
+## Set up on the archive computer
+
+1. Clone or update SMM Agent beside the product directory. Open the **product directory** in Codex. Keep each product's archive, approved assets and local configuration on this machine.
+2. Run `node ../SMM-Agent/smm.mjs status`. If the workspace already exists, reuse the printed directory. A full [product profile](templates/product.json) can use both goals. For a new blog-only project, fill a local copy of [editorial-profile.json](templates/editorial-profile.json). This profile requires no sales offer, competitor list or CTA.
+3. Only for a new workspace, run the following commands with your own slug and profile file.
+
+```sh
+agent=../SMM-Agent/smm.mjs
+node "$agent" init my-publication ./profile.json
+node "$agent" status
+```
+
+4. Inside the printed `directory`, put **one** of `archive.json` or `archive.sqlite` beside `product.json`. Put authorized image files under `media/`. Use relative paths, including subfolders. The files stay in the product's ignored workspace. Never commit source materials to the agent.
+5. For both goals, keep a full sales profile and the archive in that directory. To expand a blog-only workspace later, replace its active profile with a completed full profile with the same exact name. Recheck older audits after changing any profile.
+
+## Prepare a story from primary material
+
+| Step | How to decide | What gets saved |
+| --- | --- | --- |
+| Select a topic | Narrow an event, place, object or person to one question. Find the original record first. | A stable ID, title, section and searchable tags. |
+| Check the facts | Compare dates, names and places. Distinguish a contemporary record from a later account. Leave disputed claims out or qualify them. | Two to five short factual sentences in narrative order. Each carries a locator and short supporting excerpt. |
+| Match the pictures | Check what is actually depicted. A recent photo of a place does not establish a past event. Label illustrations. Retain the creator, license and permitted scope. | One cleared image per fact with a visible credit. Reuse a photo only when it fits both statements. |
+| Write the opening | Ask a specific question or start with a documented surprise. Avoid a claim the story cannot establish. | Two alternative hooks and optional additional openings. |
+| Resolve the question | Context → event → consequence. Keep chronology and uncertainty intact. | The ordered statements and optional verified alternative wording. |
+| Close the story | Invite a save, discussion or a read of the source when relevant. Leave out product pitches. | One or more endings. A sales URL is never injected. |
+
+A human or authorized editor verifies the index. A flag records that decision. The agent checks structure and consistency, not legal rights or historical truth. Keep restricted records out of the export. If a credit must appear in a specific form or place, check the actual video and caption.
+
+### Archive contract
+
+Start with [the blank template](templates/archive.json) and compare it with [the example](examples/editorial/archive.json). The JSON file contains `version: 1` and an `entries` array. Each entry is one coherent story, not an entire database dump.
+
+- `product` must equal the profile name. Mark `approved` true only for vetted entries. Use unique IDs. Include topic aliases in any language, including Russian, in `tags`. Spoken lines currently use English.
+- `title` and `section` appear on screen. Provide at least two distinct `hooks` and at least one `closing` line for best results. Omit both arrays to use the title and built-in questions. Keep each spoken line within two lines of 32 characters and 60 characters total.
+- Each fact requires `heading`, `text`, `source` (document and page, record ID or URL), `excerpt` and a visual. Optional `alternatives` must have the same factual content. Excerpts are for internal review, not the voice track.
+- Supply `photo` relative to `media/`, `kind` as `photo`, `document` or `illustration`, `credit` of up to 45 characters, `rights` and `cleared: true`. Use JPEG, PNG or WebP up to 32 MB and 40 megapixels. The runner reads only the selected local photos and does not fetch remote files.
+- For SQLite, export a standalone database containing `CREATE TABLE smm_archive (record_json TEXT NOT NULL)`. Each row holds one JSON **entry** with the same fields. The agent opens it read-only with a fixed query and stores only the selected story and media in the job. For PostgreSQL or Supabase, export authorized rows on the source computer first. No migration to your live database is needed.
+
+## Select a topic and preview
+
+```sh
+agent=../SMM-Agent/smm.mjs
+node "$agent" run --mode editorial --topic "harbour clock" --channel reels --plan-only
+```
+
+Replace the example topic with your own tags or ID. Matching ignores case and punctuation. Every query word must occur in the title, ID or tags. Exact ID, title and tag matches take priority. An unresolved tie, missing source or uncleared image stops the run. Broaden the local tags if a synonym is missing. There is no silent switch to an advertisement.
+
+Open `production/index.html` for the readable brief. Check `evidence.json` and `production/briefs.json` in the printed job. Verify the question, factual order, photo captions and rights. Changes to selected facts, images, the channel or the topic produce a new job. Refresh the index before reusing a story. Withdrawing an approval from the index does not recall earlier calendar items.
+
+## Render and review
+
+Install the [engine and local evaluator](production/engine/README.md) and [calendar dependencies](README.md#review-and-publish) on the rendering computer. The current compositor uses macOS fonts and automated speech is English. A different operating system can prepare a plan. Render with the same topic and channel.
+
+```sh
+node "$agent" run --mode editorial --topic "harbour clock" --channel reels --max-attempts 3
+node "$agent" calendar
+```
+
+Each cut has an opening, two to five credited plates and a closing. The evaluator looks for curiosity, a clear question, retention, comprehension, supporting evidence, trust, learning value, a reason to save or discuss, readable captions and pacing. It samples speech, OCR and excerpts. It cannot authenticate a photograph or verify its license.
+
+Revisions can only select unused approved lines for the weak part of the story. If none remain, the series stops privately. The original counts toward the limit. A score of at least 8/10 and zero blockers unlocks review. Check the actual images, quoted passage, pronunciation, claims, rights and credit requirements before approving. No automatic posting occurs.
+
+For editorial performance compare completion, saves, shares and substantive comments over the same time window. These metrics are a measurement plan, not live data or automatic optimization. For sales use the [conversion workflow](README.md#run-a-video-from-a-description).

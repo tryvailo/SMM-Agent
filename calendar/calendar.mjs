@@ -127,7 +127,8 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
             run!==meta.variant+'-'+meta.production.key.slice(0,20))) basis=null;
         const title = basis?.title || titles[meta.variant] || meta.variant;
         // Both weekly and single-video cuts must still match their source brief.
-        const stale = !!(meta.week || meta.pipeline !== undefined) && !basis;
+        const stale = (meta.mode??'sales') !== (audit.mode??'sales') ||
+          (meta.mode??'sales') !== (basis?.mode??'sales') || !!(meta.week || meta.pipeline !== undefined) && !basis;
         if (!audit.passed || stale) {
           held.push({brand,product:profile.name,run,title,audit,stale});
           continue;
@@ -151,7 +152,7 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
           title: basis?.title || titles[meta.variant] || meta.variant,
           hook: meta.scenes[0].spoken,
           cta: meta.pipeline ? meta.scenes.at(-1).spoken : profile.cta,
-          hashtags: Array.isArray(profile.hashtags) ? profile.hashtags.join(' ') : '',
+          hashtags: meta.mode!=='editorial' && Array.isArray(profile.hashtags) ? profile.hashtags.join(' ') : '',
           duration: meta.frames / meta.fps,
           width: meta.width,
           height: meta.height,

@@ -1,8 +1,30 @@
 # SMM Agent
 
-**SMM Agent helps Codex turn competitor research into short videos for TikTok and Instagram Reels.** It ranks posts, prepares A/B scripts, renders narrated videos with subtitles and an optional avatar, and checks each cut before you approve it. Tagged sales can change what it makes next.
+**Make a sales video or tell a story from your archive.** Select the goal independently of Instagram Reels or TikTok. Both modes create a local video for owner review.
 
-[Run a video](#run-a-video-from-a-description) · [Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [See what’s missing](#what-still-needs-automation) · [Download the PDF](diagrams/workflow.pdf)
+[Editorial guide](EDITORIAL.md) · [Sales workflow](#run-a-video-from-a-description) · [Connect a product](#connect-a-product) · [Download the PDF](diagrams/workflow.pdf)
+
+![Two production modes with independent inputs and a shared review gate](diagrams/modes.svg)
+
+## Choose your goal
+
+From an existing product workspace, use one of these commands. The preview stops before narration and rendering.
+
+```sh
+agent=../SMM-Agent/smm.mjs
+
+# An Instagram Reel that demonstrates your product
+node "$agent" run --mode sales --channel reels --plan-only
+
+# An Instagram Reel about a topic in your private archive
+node "$agent" run --mode editorial --channel reels --topic "harbour clock" --plan-only
+```
+
+Swap the example topic for your own. Remove `--plan-only` to produce a cut. A sales workspace can use both modes after you add an archive. Existing `run` commands keep the sales workflow and TikTok default. Editorial defaults to Reels.
+
+**On a new computer**, follow [the archive setup and Codex prompt](EDITORIAL.md). To test the editorial path with fictional material, run `python3 -B examples/editorial/preview.py` from this checkout. The runner uses a prepared local JSON or SQLite index. It does not scan arbitrary files or connect to your production database.
+
+## Sales workflow
 
 ![Eight connected steps from product setup to sales. The green column shows built-in tools, the right column lists inputs, and the amber section identifies missing automation. Sales feed back into the next brief.](diagrams/workflow.svg)
 

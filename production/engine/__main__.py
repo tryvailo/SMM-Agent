@@ -115,7 +115,7 @@ def build(args, job=None, *, pipeline=None):
     profile=json.loads((product/'product.json').read_text())
     if profile['name']!=cfg['name']:raise ValueError('Brief belongs to another product')
     cfg['_renderer']=renderer(product,cfg)
-    if profile.get('site') and not cfg.get('url'):cfg['url']=profile['site']
+    if cfg.get('mode')!='editorial' and profile.get('site') and not cfg.get('url'):cfg['url']=profile['site']
     media=asset(product,cfg['media'])
     parent=(args.output or product/'renders').resolve()
     parent.mkdir(parents=True,exist_ok=True)
@@ -137,6 +137,8 @@ def build(args, job=None, *, pipeline=None):
             brief_sha256=hashlib.sha256(raw).hexdigest(),**verified)
         if pipeline:
             log['pipeline']=pipeline.name
+            if cfg.get('mode')=='editorial':
+                log['mode']='editorial'
         if job:
             log['production']={k:v for k,v in job.items() if k!='blocks'}
             (out/'script.json').write_text(json.dumps(job,ensure_ascii=False,indent=2))

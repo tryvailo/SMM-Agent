@@ -36,6 +36,11 @@ CAPTION_BLOCKERS = {'Слишком быстрые субтитры', 'Пров�
 
 def script(result):
     meta = read(Path(result['video']).parent/'timeline.json')
+    if result.get('mode')=='editorial':
+        shots=read(Path(result['job'])/'recipe.json')['scenes']
+        if len(shots)!=len(meta['scenes']):
+            raise ValueError('Incomplete archival story')
+        return {shot['role']:b['spoken'] for shot,b in zip(shots,meta['scenes'])}
     voice = [s['spoken'] for s in meta['scenes'] if s['track'] == 'VO']
     if len(voice) != len(FIELDS):
         raise ValueError('Unexpected voice tracks in story')

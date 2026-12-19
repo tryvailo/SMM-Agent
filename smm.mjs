@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -29,6 +29,12 @@ function execute(program,args,extra={}){
   if(result.error)throw result.error;
   process.exitCode=result.status??1;
 }
+function validateProfile(p){
+  if(p?.editorialOnly!==true)return studio.validate(p);
+  for(const key of ['name','market','language','audience','goal'])
+    if(typeof p[key]!=='string'||!p[key].trim())throw Error('Missing editorial field '+key);
+  return p;
+}
 function initialize(brand,profile,source=null){
   if(profile.demo)throw Error('Для реального запуска нужен собственный профиль без demo.');
   mkdirSync(home,{mode:0o700});
@@ -45,8 +51,12 @@ function initialize(brand,profile,source=null){
 
 function run(args){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{slug:str,brief:str,studio:str,channel:str,take:str,'max-attempts':str,'from-job':str,'plan-only':{type:'boolean'}}});
-  const channel=v.channel??'tiktok', take=v.take??'A';
+  const {values:v}=parseArgs({args,options:{mode:str,topic:str,slug:str,brief:str,studio:str,channel:str,take:str,'max-attempts':str,'from-job':str,'plan-only':{type:'boolean'}}});
+  const mode=v.mode??'sales', topic=v.topic?.trim();
+  if(!['sales','editorial'].includes(mode) || (mode==='editorial'
+      ? !topic || topic.length>120 || (v.brief && !v.brief.endsWith('.json'))
+      : v.topic!==undefined))throw Error(usage);
+  const channel=v.channel??(mode==='editorial'?'reels':'tiktok'), take=v.take??'A';
   if(!['tiktok','reels'].includes(channel)||!['A','B'].includes(take))throw Error(usage);
   const attempts=v['max-attempts']??'3', from=v['from-job'];
   if(!/^[1-5]$/.test(attempts)||(from!==undefined&&(!/^[a-f0-9]{24}$/.test(from)||v.brief||v.slug)))throw Error(usage);
@@ -70,17 +80,19 @@ function run(args){
         if(r.status!==0)throw Error('Could not extract the profile. Check your local model and description.');
         profile=JSON.parse(r.stdout);
       }
-      initialize(brand,studio.validate(profile),source);
+      if(mode==='sales' && profile.editorialOnly)throw Error('Use --mode editorial --topic ...');
+      initialize(brand,validateProfile(profile),source);
     }
     const cfg=read(plain(join(plain(home),'workspace.json')));
     if(cfg.version!==1||(v.slug!==undefined&&v.slug!==cfg.brand)||(source&&source!==cfg.source))
       throw Error('Workspace mismatch. Edit the existing profile or choose a new product folder.');
     dir=plain(join(plain(join(home,'products')),slug(cfg.brand)));
   }
-  const profile=studio.validate(read(plain(join(dir,'product.json'))));
+  const profile=validateProfile(read(plain(join(dir,'product.json'))));
+  if(mode==='sales' && profile.editorialOnly)throw Error('Use --mode editorial --topic ...');
   if(profile.demo)throw Error('Use a real product profile.');
   execute('python3',['-B','-m','production.pipeline',dir,'--channel',channel,'--take',take,
-    '--max-attempts',attempts,...(from?['--from-job',from]:[]),
+    '--mode',mode,...(topic?['--topic',topic]:[]),'--max-attempts',attempts,...(from?['--from-job',from]:[]),
     ...(v['plan-only']?['--plan-only']:[])]);
 }
 function main([action,...args]){
@@ -91,7 +103,7 @@ function main([action,...args]){
     if(args.length>2)throw Error(usage);
     const brand=slug(args[0]);
     if(existsSync(home))throw Error('Workspace exists. Use status.');
-    initialize(brand,args[1]?studio.validate(read(resolve(args[1]))):read(join(agent,'templates/product.json')));
+    initialize(brand,args[1]?validateProfile(read(resolve(args[1]))):read(join(agent,'templates/product.json')));
   }
   if(!existsSync(marker))throw Error('В этой папке нет контекста. '+usage);
   plain(home);
@@ -102,7 +114,7 @@ function main([action,...args]){
   const profile=plain(join(dir,'product.json'));
   const p=read(profile);
   let problem;
-  try{studio.validate(p);if(p.demo)throw Error('Учебный профиль');}catch(err){problem=err.message;}
+  try{validateProfile(p);if(p.demo)throw Error('Учебный профиль');}catch(err){problem=err.message;}
   const port=process.env.SMM_PORT||String(48000+parseInt(createHash('sha256').update(home).digest('hex').slice(0,4),16)%12000);
   if(['init','status'].includes(action)){
     console.log(JSON.stringify({brand,directory:dir,profile,ready:!problem,problem,calendarPort:port},null,2));

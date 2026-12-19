@@ -6,6 +6,7 @@ import io
 import json
 import re
 import sys
+from html import escape
 import textwrap
 from urllib.parse import urlparse
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -22,6 +23,26 @@ def stamp(t):
 
 def label(n):
     return f'{n:,}'.replace(',',' ')
+
+
+def archive_preview(item):
+    parts=['<!doctype html><html lang="en"><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width,initial-scale=1">',
+           '<title>Editorial brief</title><style>body{font:17px/1.5 system-ui;margin:5% auto;padding:18px;'
+           'max-width:760px;background:#f1f6ef;color:#153a31;overflow-wrap:anywhere}'
+           'article{padding:22px;margin:12px 0;background:white}blockquote{margin:10px;color:#49665b}</style>',
+           '<small>EDITORIAL BRIEF · '+escape(item['channel'])+'</small>',
+           '<h1>'+escape(item['name'])+'</h1>',
+           '<p>Verify the statements, date, source and rights against the originals before approval.</p>']
+    for variant in item['variants']:
+        parts.append('<p><b>'+variant['id'][-1]+'</b> · '+escape(variant['blocks'][0]['spoken'])+'</p>')
+    blocks=item['variants'][0]['blocks']
+    for i,f in enumerate(item['archive'],1):
+        parts.append('<article><b>'+escape(f['heading'])+'</b><p>'+escape(blocks[i]['spoken'])+'</p>'
+                     '<blockquote>'+escape(f['excerpt'])+'</blockquote><p>'+escape(f['source'])+'</p>'
+                     '<small>'+escape(' · '.join(f[k] for k in ('photo','kind','credit','rights')))+'</small></article>')
+    parts.append('<p>Closing line · '+escape(blocks[-1]['spoken'])+'</p></html>')
+    return ''.join(parts)
 
 
 def compile_kit(folder):
@@ -59,6 +80,11 @@ def compile_kit(folder):
           'Развести варианты по кодам кампании. По каждой площадке отдельно сравнить удержание на 3 с, досмотры и переходы. '
           'Цель — '+profile['goal']+'. Сравнить целевые действия с подтверждённым источником за 30 дней на 1 000 просмотров за 7 дней. '
           'Без атрибуции указать «нет данных». Для органических постов разница остаётся наблюдением, распределение аудитории не контролируется.')
+    if all(item.get('mode')=='editorial' for item in items):
+        specs=[specs[0], 'Use only cleared local images. Credit each source and label illustrations.',
+               'Verify each spoken fact against the cited excerpt and original document.',
+               'Check captions, pronunciation, dates and all license requirements before approval.']
+        test='Compare completion, saves and shares per view for the same observation window.'
     files={}
     results=io.StringIO()
     writer=csv.writer(results)
@@ -76,6 +102,9 @@ def compile_kit(folder):
             st=v['stats']
             mode=f"{st['frames']} кадров · {st['mode']}" if st else 'Фрагменты плеера'
             sources.append(f"- [{v['brand']} · {v['channel']} №{v['rank']} · {label(v['views'])}]({v['url']}) — {mode}. {v['notes'][-1]}")
+        if item.get('mode')=='editorial':
+            sources.extend(f"- {f['text']} — {f['source']} · {f['excerpt']} · {f['kind']} · {f['credit']} · {f['rights']}"
+                           for f in item['archive'])
         if not sources:sources.append('Собственная гипотеза. Данных конкурентов нет.')
         lines=['# '+profile['name']+' / '+item['name'],item['channel']+' · '+item['keyword']+' · '+profile['market'],
                item['why'],item['props'],'## Основания','\n'.join(sources),'## Съёмка','\n'.join('- '+s for s in specs)]
@@ -90,7 +119,7 @@ def compile_kit(folder):
             for end,action,overlay,line,track in item['scenes']:
                 if end<=start or track not in ['VO','CLIP','NAT']:
                     raise ValueError('Bad cue')
-                spoken={'hook':hook,'cta':profile['cta']}.get(line,line)
+                spoken=hook if line=='hook' else profile['cta'] if line=='cta' else line
                 if track=='VO':
                     voice.append(spoken)
                 if spoken:
@@ -112,6 +141,8 @@ def compile_kit(folder):
     files['briefs.json']=raw
     files['results.csv']=results.getvalue()
     files['index.html']=Path(__file__).with_name('report.html').read_text().replace('@@DATA@@',raw.replace('<',r'\u003c').replace('>',r'\u003e'))
+    if len(items)==1 and items[0].get('mode')=='editorial':
+        files['index.html']=archive_preview(items[0])
     with ZipFile(out/'kit.zip','w',ZIP_DEFLATED) as z:
         for key,val in files.items():
             (out/key).write_text(val,encoding='utf-8')
