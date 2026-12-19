@@ -1,71 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" role="img" aria-labelledby="title1 desc1">
-<title id="title1">Workflow</title>
-<desc id="desc1">The owner supplies the brief. Codex researches competitors and plans stories. Local tools render and score each cut. The owner reviews and confirms publishing. Attributed orders and competitor trends can reorder future stories.</desc>
-<defs>
-  <marker id="tip1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#326858" d="M0 1 7 4 0 7Z"/></marker>
-  <style>
-    text {font: 16px Geist,Arial,sans-serif;fill:#526760}
-    .label {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#326858}
-    .heading {font: 36px 'Instrument Serif',Georgia,serif;fill:#fff}
-    .cap {font: bold 20px Geist,Arial,sans-serif;fill:#142f2a}
-    .count {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#dafa81}
-    .route1 {stroke:#326858;stroke-width:2;fill:none;marker-end:url(#tip1)}
-    .box {stroke:#bbd0c6;stroke-width:1.5;fill:white}
-  </style>
-</defs>
-<rect width="960" height="492" fill="#f5f6f1"/>
-<rect width="960" height="88" fill="#142f2a"/>
-<path fill="#dafa81" d="M32 28 56 44 32 60Z"/>
-<text x="76" y="56" class="heading">From a product brief to the next video</text>
-<text x="928" y="48" text-anchor="end" class="count">WORKFLOW  /  01</text>
-<path class="route1" d="M232 184h32"/>
-<path class="route1" d="M264 392h-32"/>
-<path class="route1" d="M464 184h32"/>
-<path class="route1" d="M496 392h-32"/>
-<path class="route1" d="M696 184h32"/>
-<path class="route1" d="M728 392h-32"/>
-<path class="route1" d="M828 248V328"/>
-<path class="route1" d="M132 328V296Q132 288 140 288H588Q596 288 596 280V248" stroke-dasharray="6 4"/>
-<rect x="178" y="272" width="372" height="28" fill="#f5f6f1"/>
-<text x="364" y="292" class="label" text-anchor="middle">Sales and trends update the plan</text>
-<rect x="32" y="120" width="200" height="128" rx="8" class="box"/>
-<text x="48" y="148" class="label" text-anchor="start">01 / OWNER</text>
-<text x="48" y="180" class="cap" text-anchor="start">Product brief</text>
-<text x="48" y="208" class="" text-anchor="start">Audience, goal</text>
-<text x="48" y="228" class="" text-anchor="start">and constraints</text>
-<rect x="264" y="120" width="200" height="128" rx="8" class="box"/>
-<text x="280" y="148" class="label" text-anchor="start">02 / CODEX</text>
-<text x="280" y="180" class="cap" text-anchor="start">Research</text>
-<text x="280" y="208" class="" text-anchor="start">Competitor clips,</text>
-<text x="280" y="228" class="" text-anchor="start">hooks and keywords</text>
-<rect x="496" y="120" width="200" height="128" rx="8" fill="#dafa81" stroke="#91b74b"/>
-<text x="512" y="148" class="label" text-anchor="start">03 / CODEX</text>
-<text x="512" y="180" class="cap" text-anchor="start">Weekly plan</text>
-<text x="512" y="208" class="" text-anchor="start">Two openings and</text>
-<text x="512" y="228" class="" text-anchor="start">one product demo</text>
-<rect x="728" y="120" width="200" height="128" rx="8" class="box"/>
-<text x="744" y="148" class="label" text-anchor="start">04 / LOCAL</text>
-<text x="744" y="180" class="cap" text-anchor="start">Production</text>
-<text x="744" y="208" class="" text-anchor="start">Footage, voice</text>
-<text x="744" y="228" class="" text-anchor="start">and subtitles</text>
-<rect x="728" y="328" width="200" height="128" rx="8" class="box"/>
-<text x="744" y="356" class="label" text-anchor="start">05 / LOCAL</text>
-<text x="744" y="388" class="cap" text-anchor="start">Quality check</text>
-<text x="744" y="416" class="" text-anchor="start">Current score ≥ 8/10</text>
-<text x="744" y="436" class="" text-anchor="start">and zero blockers</text>
-<rect x="496" y="328" width="200" height="128" rx="8" class="box"/>
-<text x="512" y="356" class="label" text-anchor="start">06 / OWNER</text>
-<text x="512" y="388" class="cap" text-anchor="start">Review</text>
-<text x="512" y="416" class="" text-anchor="start">Watch the cut and</text>
-<text x="512" y="436" class="" text-anchor="start">approve or revise</text>
-<rect x="264" y="328" width="200" height="128" rx="8" class="box"/>
-<text x="280" y="356" class="label" text-anchor="start">07 / OWNER</text>
-<text x="280" y="388" class="cap" text-anchor="start">Publish</text>
-<text x="280" y="416" class="" text-anchor="start">Confirm each post</text>
-<text x="280" y="436" class="" text-anchor="start">and channel</text>
-<rect x="32" y="328" width="200" height="128" rx="8" class="box"/>
-<text x="48" y="356" class="label" text-anchor="start">08 / LOCAL</text>
-<text x="48" y="388" class="cap" text-anchor="start">Measure</text>
-<text x="48" y="416" class="" text-anchor="start">Match post codes to</text>
-<text x="48" y="436" class="" text-anchor="start">orders and refunds</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" role="img" aria-labelledby="workflow-title workflow-desc">
+<title id="workflow-title">SMM Agent capabilities and gaps</title>
+<desc id="workflow-desc">Read each row from the workflow stage to its built-in tools and required inputs. Product setup leads to competitor research, hook analysis, a shooting brief, video production, review and scheduling. Coded orders can change the next plan. Missing automation includes a single end-to-end job, scene fixes from comments and A/B winner selection by sales.</desc>
+<style>
+  .built {font:18px Geist,Arial,sans-serif;fill:#173930}
+  .stage {font:bold 20px Geist,Arial,sans-serif;fill:#112f26}
+  .head {font:bold 20px Geist,Arial,sans-serif;fill:white}
+  .live {font:bold 20px Geist,Arial,sans-serif;fill:#dafa81}
+  .need {font:18px Geist,Arial,sans-serif;fill:#38554e}
+  .num {font:bold 16px 'Geist Mono',monospace;fill:white}
+  .gap {font:bold 20px Geist,Arial,sans-serif;fill:#73380d}
+  .gaptext {font:bold 18px Geist,Arial,sans-serif;fill:#603615}
+</style>
+<rect width="960" height="736" fill="#f6f8f4"/>
+<rect x="260" y="64" width="352" height="544" fill="#e6f5e6"/>
+<rect width="960" height="64" fill="#142f2a"/>
+<circle cx="300" cy="32" r="12" fill="#dafa81"/>
+<path d="M294 32l4 4 8-9" fill="none" stroke="#142f2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 120V552" stroke="#6da18a" stroke-width="2"/>
+<path d="M28 574H20Q12 574 12 566V310Q12 302 20 302H26" stroke="#326858" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+<path d="M22 296L30 302L22 308Z" fill="#326858"/>
+<text x="32" y="40" class="head" text-anchor="start">Workflow</text>
+<text x="324" y="40" class="live" text-anchor="start">Built in today</text>
+<text x="636" y="40" class="head" text-anchor="start">What you or Codex provide</text>
+<circle cx="48" cy="98" r="18" fill="#1d5949"/>
+<text x="48" y="104" class="num" text-anchor="middle">01</text>
+<text x="80" y="104" class="stage" text-anchor="start">Product setup</text>
+<text x="284" y="92" class="built" text-anchor="start">Creates a separate workspace</text>
+<text x="284" y="116" class="built" text-anchor="start">and validates the profile.</text>
+<text x="636" y="92" class="need" text-anchor="start">Give Codex a README, audience</text>
+<text x="636" y="116" class="need" text-anchor="start">and conversion goal.</text>
+<path d="M80 132H944" stroke="#c7dbd0"/>
+<path d="M43 130l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="166" r="18" fill="#1d5949"/>
+<text x="48" y="172" class="num" text-anchor="middle">02</text>
+<text x="80" y="172" class="stage" text-anchor="start">Competitors</text>
+<text x="284" y="160" class="built" text-anchor="start">Finds rivals, tracks public posts</text>
+<text x="284" y="184" class="built" text-anchor="start">and ranks them by views.</text>
+<text x="636" y="160" class="need" text-anchor="start">Choose a market and sources.</text>
+<text x="636" y="184" class="need" text-anchor="start">Check the account matches.</text>
+<path d="M80 200H944" stroke="#c7dbd0"/>
+<path d="M43 198l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="234" r="18" fill="#1d5949"/>
+<text x="48" y="240" class="num" text-anchor="middle">03</text>
+<text x="80" y="240" class="stage" text-anchor="start">Hook analysis</text>
+<text x="284" y="228" class="built" text-anchor="start">Flags scene changes and reads</text>
+<text x="284" y="252" class="built" text-anchor="start">on-screen text in supplied clips.</text>
+<text x="636" y="228" class="need" text-anchor="start">Codex reviews hooks and uses</text>
+<text x="636" y="252" class="need" text-anchor="start">keywords from your exports.</text>
+<path d="M80 268H944" stroke="#c7dbd0"/>
+<path d="M43 266l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="302" r="18" fill="#1d5949"/>
+<text x="48" y="308" class="num" text-anchor="middle">04</text>
+<text x="80" y="308" class="stage" text-anchor="start">Scripts &amp; briefs</text>
+<text x="284" y="296" class="built" text-anchor="start">Drafts two hooks and compiles</text>
+<text x="284" y="320" class="built" text-anchor="start">timed scenes and voice lines.</text>
+<text x="636" y="296" class="need" text-anchor="start">Codex writes the shooting brief</text>
+<text x="636" y="320" class="need" text-anchor="start">and seven-day plan.</text>
+<path d="M80 336H944" stroke="#c7dbd0"/>
+<path d="M43 334l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="370" r="18" fill="#1d5949"/>
+<text x="48" y="376" class="num" text-anchor="middle">05</text>
+<text x="80" y="376" class="stage" text-anchor="start">Video production</text>
+<text x="284" y="364" class="built" text-anchor="start">Renders vertical video with voice,</text>
+<text x="284" y="388" class="built" text-anchor="start">captions and an optional avatar.</text>
+<text x="636" y="364" class="need" text-anchor="start">Provide footage, an edit recipe</text>
+<text x="636" y="388" class="need" text-anchor="start">and a voice model or recording.</text>
+<path d="M80 404H944" stroke="#c7dbd0"/>
+<path d="M43 402l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="438" r="18" fill="#1d5949"/>
+<text x="48" y="444" class="num" text-anchor="middle">06</text>
+<text x="80" y="444" class="stage" text-anchor="start">Quality review</text>
+<text x="284" y="432" class="built" text-anchor="start">Requires a current score of 8/10</text>
+<text x="284" y="456" class="built" text-anchor="start">or higher and zero blockers.</text>
+<text x="636" y="432" class="need" text-anchor="start">Set up the local evaluator. Review</text>
+<text x="636" y="456" class="need" text-anchor="start">the cut and approve or comment.</text>
+<path d="M80 472H944" stroke="#c7dbd0"/>
+<path d="M43 470l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="506" r="18" fill="#1d5949"/>
+<text x="48" y="512" class="num" text-anchor="middle">07</text>
+<text x="80" y="512" class="stage" text-anchor="start">Publishing</text>
+<text x="284" y="500" class="built" text-anchor="start">Saves calendar slots and sends</text>
+<text x="284" y="524" class="built" text-anchor="start">approved cuts to Buffer.</text>
+<text x="636" y="500" class="need" text-anchor="start">Connect the destination account</text>
+<text x="636" y="524" class="need" text-anchor="start">and confirm each channel.</text>
+<path d="M80 540H944" stroke="#c7dbd0"/>
+<path d="M43 538l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
+<circle cx="48" cy="574" r="18" fill="#1d5949"/>
+<text x="48" y="580" class="num" text-anchor="middle">08</text>
+<text x="80" y="580" class="stage" text-anchor="start">Sales &amp; feedback</text>
+<text x="284" y="568" class="built" text-anchor="start">Links sales to posts, reorders</text>
+<text x="284" y="592" class="built" text-anchor="start">stories and can rebuild videos.</text>
+<text x="636" y="568" class="need" text-anchor="start">Log posts, export tagged orders</text>
+<text x="636" y="592" class="need" text-anchor="start">and enable rebuilds per story.</text>
+<rect y="608" width="960" height="128" fill="#fff0cf"/>
+<path d="M0 608H960" stroke="#e1b577" stroke-width="2"/>
+<circle cx="48" cy="644" r="12" fill="none" stroke="#884310" stroke-width="2"/>
+<path d="M42 644h12" stroke="#884310" stroke-width="2.5"/>
+<path d="M328 672v40M640 672v40" stroke="#d9b683"/>
+<text x="80" y="652" class="gap" text-anchor="start">Not built yet</text>
+<text x="168" y="696" class="gaptext" text-anchor="middle">One run from brief to cut</text>
+<text x="480" y="696" class="gaptext" text-anchor="middle">Auto-edits from comments</text>
+<text x="792" y="696" class="gaptext" text-anchor="middle">Choosing hooks by sales</text>
 </svg>

@@ -1,12 +1,42 @@
 # SMM Agent
 
-**Turn a product brief into short videos for TikTok and Instagram Reels with Codex.** Research competing posts, try two openings for the same demo, and review the finished cut in a local calendar. Once you publish, use tagged orders and competitor trends to decide what to make next.
+**SMM Agent helps Codex turn competitor research into short videos for TikTok and Instagram Reels.** It ranks posts, prepares A/B scripts, renders narrated videos with subtitles and an optional avatar, and checks each cut before you approve it. Tagged sales can change what it makes next.
 
-[Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [Make a video](#make-a-video) · [Review and publish](#review-and-publish) · [Download both diagrams](diagrams/workflow.pdf)
+[Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [See what’s missing](#what-still-needs-automation) · [Download the PDF](diagrams/workflow.pdf)
 
-![The owner supplies a brief. Codex researches and plans. Local tools render and check each cut. The owner reviews and publishes. Sales and competitor trends feed back into the weekly plan.](diagrams/workflow.svg)
+![Eight connected steps from product setup to sales. The green column shows built-in tools, the right column lists inputs, and the amber section identifies missing automation. Sales feed back into the next brief.](diagrams/workflow.svg)
 
-**One checkout serves multiple products.** Open the product folder in Codex. Its audience, sources, recordings, orders and calendar stay in that project's workspace. The shared repository supplies the commands, instructions and templates.
+**Explore each step.** After cloning, open [diagrams/capabilities.html](diagrams/capabilities.html) in a browser, or expand the list below. The guide follows one fictional product through the workflow.
+
+<details>
+<summary><strong>See the commands and outputs for all eight steps</strong></summary>
+
+Run these commands in your product folder using the [setup instructions](#connect-a-product). Each row shows an example for that stage. Codex prepares the editorial inputs between commands.
+
+| Step | What happens | What to inspect |
+| --- | --- | --- |
+| 01 · [Product](#connect-a-product) | Codex turns your README into an audience, goal and demo ideas. `status` checks the profile. | `product.json` and `sources.md` |
+| 02 · [Competitors](ci/README.md) | `ci` builds a report from local data. Enable public discovery and monitoring separately. | `report.html` and `intel.json` |
+| 03 · [Hooks and keywords](production/README.md) | `research --media` scans clips. Codex reviews openings and compares them with supplied keyword data. | `production/shortlist.json` and `visuals.json` |
+| 04 · [Creative brief](#make-a-video) | `plan` drafts two hooks. Codex writes scenes and a weekly plan. `research` compiles timed briefs. | `direction.json` and `production/briefs.json` |
+| 05 · [Video](production/engine/README.md) | `render intro-A` assembles approved media, narration, graphics and subtitles. | `video.mp4`, `voice.wav`, `subtitles.srt` and `cover.jpg` |
+| 06 · [Review](#review-and-publish) | The evaluator scores ten criteria. `revisions` retrieves your comments. | `audience.json` and the revision queue |
+| 07 · [Publishing](calendar/README.md#schedule-through-buffer) | `calendar` saves local plans. You confirm each Buffer submission. | A local slot or a submitted Buffer job |
+| 08 · [Feedback](ops/README.md#how-the-plan-changes) | `metrics run` matches sales and may swap eligible stories. Rebuilding requires an enabled recipe. | `metrics/feedback.json` and the production log |
+
+</details>
+
+## What still needs automation
+
+| Missing capability | How it works today |
+| --- | --- |
+| **One run from brief to finished cut** | Codex coordinates research, the weekly brief, media selection and rendering. Scheduled monitoring and [rebuilds](ops/README.md#automatic-production) cover parts of that process. |
+| **Automatic fixes from review notes** | The calendar records a comment. Codex or an editor updates the scene or recipe, then renders a new version for review. |
+| **Choosing a winning hook by sales** | The agent can prioritize a story using attributed sales. Comparing its two openings still requires a separate analysis of retention and conversions. |
+
+**Verify for each product.** Check coverage for the accounts you track, confirm a live Buffer post on each channel and verify that checkout preserves the post code. Public view counts reveal reach. Only your own order data can establish attributed sales.
+
+**Owner approval stays in the workflow.** A current score of at least 8/10 with no blockers unlocks review. You decide whether to publish.
 
 ## Try the example
 

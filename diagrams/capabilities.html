@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMM Agent · What works today</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#142f2a;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main,header>div{width:min(1100px,94%);margin:auto}
+header,.labels{color:white;background:#142f2a}
+header>div{padding:28px 0 32px}
+.top{display:flex;align-items:center;justify-content:space-between;color:#dafa81;font-size:14px;letter-spacing:.06em;font-weight:700}
+.top span:before{content:"";display:inline-block;border:8px solid transparent;border-left:12px solid #dafa81;vertical-align:-2px}
+.top a{color:inherit;text-underline-offset:4px}
+h1{font:normal clamp(32px,4.6vw,54px)/1.07 Georgia,serif;letter-spacing:-.03em;margin:24px 0 12px}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px}h3{font-size:18px;line-height:1.3;margin:0 0 8px}
+p{margin:0}header p{max-width:780px;font-size:17px;color:#deeae5}
+.hint{padding:20px 0;color:#3d5a51}
+section{margin-bottom:24px;border-radius:8px;overflow:hidden}
+.labels,summary,.example{display:grid;grid-template-columns:26% 36% 38%;align-items:stretch}
+.labels{font-weight:600;border-bottom:1px solid #c9d7d0}.labels span{padding:12px 20px}.labels span:nth-child(2){color:#dafa81}
+details{background:white;border-bottom:1px solid #ccdbd3}
+summary{position:relative;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary>span{display:flex;align-items:center;padding:16px 20px}
+.step{font-size:17px;font-weight:700;gap:12px}
+.step b{display:grid;place-items:center;border-radius:50%;background:#245844;color:white;font:600 14px/1 monospace;width:34px;height:34px;flex:none}
+details:not(:last-child) .step b:after{content:"";position:absolute;top:calc(50% + 17px);bottom:0;border-left:1px solid #90b7a2}
+details:not(:first-of-type) .step b:before{content:"";position:absolute;bottom:calc(50% + 17px);top:0;border-left:1px solid #90b7a2}
+.built{background:#e5f4e6}
+.need{color:#314f48;padding-right:52px}
+summary:after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font:24px/1 Arial;color:#216449}
+details[open] summary:after{content:"−"}
+summary:focus-visible{outline:3px solid #0b7857;outline-offset:-4px}summary:hover .step,details[open] .step{color:#0b7351}
+.example{background:#eef4ef;padding:16px 0;border-top:1px dashed #8faa9f}
+.example div{padding:4px 20px;overflow-wrap:anywhere}
+small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#3c6457;font-weight:700;display:block;margin-bottom:6px}
+code{font-size:14px;display:block;overflow-wrap:anywhere;user-select:all;padding-bottom:4px}
+#missing{background:#ffefcb;color:#603615;padding:24px;scroll-margin:20px}
+.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feedback{display:block;width:min(600px,100%);height:auto;margin:0 auto 24px}.note{margin:16px 0 24px;max-width:950px}
+footer{padding:0 0 32px;color:#38554e}
+@media(max-width:850px){
+.labels,.step b:after,.step b:before{display:none}
+summary,.example,.columns{grid-template-columns:1fr}
+summary>span{display:block;padding:12px 16px}
+.step{display:flex;background:#142f2a;color:#fff}
+summary:hover .step,details[open] .step{color:#dafa81}
+.step b{color:#142f2a;background:#dafa81}
+summary:after{top:28px;color:white}
+.need:before,.built:before{display:block;font-weight:650;font-size:13px;margin-bottom:2px;color:#326858}
+.built:before{content:"Built in today"}.need:before{content:"What you or Codex provide"}
+details{margin:0 0 12px;border-radius:8px;overflow:hidden}
+.example{gap:12px}.example div{padding:0 16px}
+header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
+}
+@media print{details{break-inside:avoid}summary:after,.top a{display:none}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="top"><span>SMM AGENT</span><a href="#missing">Missing automation ↓</a></div>
+<h1>From competitor research to a published video</h1>
+<p>Start with a product description. Follow one fictional design tool through eight steps for TikTok and Instagram Reels. You decide what gets published.</p>
+</div></header>
+<main>
+<p class="hint">Open any step to see its commands, outputs and example. This guide runs no commands.</p>
+<section aria-label="Workflow">
+<div class="labels"><span>Workflow</span><span>✓ Built in today</span><span>What you or Codex provide</span></div>
+<details>
+<summary><span class="step"><b>01</b>Product setup</span>
+<span class="built">Creates a separate workspace and validates the profile.</span>
+<span class="need">Give Codex a README, audience and conversion goal.</span></summary>
+<div class="example"><div><small>Example</small>A designer needs to find the approved mockup. Success means sharing a first proof.</div>
+<div><small>Commands</small><code>node "$agent" init my-product</code><code>node "$agent" status</code></div>
+<div><small>Files or results</small>product.json · sources.md</div></div>
+</details>
+<details>
+<summary><span class="step"><b>02</b>Competitors</span>
+<span class="built">Finds rivals, tracks public posts and ranks them by views.</span>
+<span class="need">Choose a market and sources. Check the account matches.</span></summary>
+<div class="example"><div><small>Example</small>The first command reads local data. The second requests public data from selected sources. In the sample, demos beat baseline for two creators.</div>
+<div><small>Commands</small><code>node "$agent" ci</code><code>node "$agent" ci --discover --watch --refresh</code></div>
+<div><small>Files or results</small>report.html · intel.json</div></div>
+</details>
+<details>
+<summary><span class="step"><b>03</b>Hook analysis</span>
+<span class="built">Flags scene changes and reads on-screen text in supplied clips.</span>
+<span class="need">Codex reviews hooks and uses keywords from your exports.</span></summary>
+<div class="example"><div><small>Example</small>An opening question can test the pain point. With no footage, label it an original idea and leave the source list empty.</div>
+<div><small>Commands</small><code>node "$agent" research --media /path/to/clips</code></div>
+<div><small>Files or results</small>production/shortlist.json · visuals.json</div></div>
+</details>
+<details>
+<summary><span class="step"><b>04</b>Scripts &amp; briefs</span>
+<span class="built">Drafts two hooks and compiles timed scenes and voice lines.</span>
+<span class="need">Codex writes the shooting brief and seven-day plan.</span></summary>
+<div class="example"><div><small>Example</small>A asks “Which mockup did they approve?” B starts with “Version three has the sign-off.” Both use the same proof shot.</div>
+<div><small>Commands</small><code>node "$agent" plan tiktok screen</code><code>node "$agent" research</code></div>
+<div><small>Files or results</small>direction.json → production/briefs.json</div></div>
+</details>
+<details>
+<summary><span class="step"><b>05</b>Video production</span>
+<span class="built">Renders vertical video with voice, captions and an optional avatar.</span>
+<span class="need">Provide footage, an edit recipe and a voice model or recording.</span></summary>
+<div class="example"><div><small>Example</small>Show the two thumbnails, zoom in on the approval, then show the Share button. This requires the actual screen recording.</div>
+<div><small>Commands</small><code>node "$agent" render intro-A</code></div>
+<div><small>Files or results</small>video.mp4 · subtitles.srt · cover.jpg</div></div>
+</details>
+<details>
+<summary><span class="step"><b>06</b>Quality review</span>
+<span class="built">Requires a current score of 8/10 or higher and zero blockers.</span>
+<span class="need">Set up the local evaluator. Review the cut and approve or comment.</span></summary>
+<div class="example"><div><small>Example</small>If the approval mark is too small to read, request a tighter crop. The next render needs its own audit and approval.</div>
+<div><small>Commands</small><code>node "$agent" calendar</code><code>node "$agent" revisions</code></div>
+<div><small>Files or results</small>audience.json · revision queue</div></div>
+</details>
+<details>
+<summary><span class="step"><b>07</b>Publishing</span>
+<span class="built">Saves calendar slots and sends approved cuts to Buffer.</span>
+<span class="need">Connect the destination account and confirm each channel.</span></summary>
+<div class="example"><div><small>Example</small>Save a TikTok slot and a Reels slot. Confirm the account, caption and local time separately for each channel.</div>
+<div><small>Commands</small><code>node "$agent" calendar</code></div>
+<div><small>Files or results</small>Local plan → Buffer job after confirmation</div></div>
+</details>
+<details>
+<summary><span class="step"><b>08</b>Sales &amp; feedback</span>
+<span class="built">Links sales to posts, reorders stories and can rebuild videos.</span>
+<span class="need">Log posts, export tagged orders and enable rebuilds per story.</span></summary>
+<div class="example"><div><small>Example</small>A code carried into checkout can link the order to a post. Only sufficient evidence can move an eligible story.</div>
+<div><small>Commands</small><code>node "$agent" metrics run</code><code>node "$agent" metrics status</code></div>
+<div><small>Files or results</small>metrics/feedback.json | metrics/production.html</div></div>
+</details>
+</section>
+<p class="note"><strong>How the loop closes.</strong> Tagged sales or recent competitor growth can move two eligible neighboring stories in the weekly plan. An approved recipe can trigger another render. The new cut goes through review again.</p>
+<svg class="feedback" xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="loop-title loop-desc">
+<title id="loop-title">Feedback from sales to production</title>
+<desc id="loop-desc">Evidence from step eight can change the week in step four, then start an optional render at step five. Review and owner approval are required for each new version.</desc>
+<path d="M128 32H172M308 32H352M416 60V88Q416 96 408 96H72Q64 96 64 88V60" fill="none" stroke="#326858" stroke-width="2"/>
+<path d="M164 26L176 32L164 38ZM344 26L356 32L344 38ZM58 72L64 60L70 72Z" fill="#326858"/>
+<rect x="0" y="4" width="128" height="56" rx="8" fill="#142f2a"/>
+<rect x="176" y="4" width="132" height="56" rx="8" fill="#dafa81"/>
+<rect x="356" y="4" width="124" height="56" rx="8" fill="#142f2a"/>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="white">
+<text x="64" y="40">08 · Sales</text>
+<text x="242" y="40" fill="#142f2a">04 · Replan</text>
+<text x="418" y="40">05 · Render</text>
+<text x="240" y="120" fill="#142f2a" font-size="18">06–07 · Review and publish</text>
+</g></svg>
+<section id="missing"><h2>Not built yet</h2><div class="columns">
+<div><h3>One run from brief to cut</h3><p>Run research, briefing, production and review as one resumable job. Today Codex coordinates these steps.</p></div>
+<div><h3>Auto-edits from comments</h3><p>Turn review notes into targeted edits and retry the audit. Today an editor or Codex changes the recipe first.</p></div>
+<div><h3>Choosing hooks by sales</h3><p>Compare two hooks using retention and attributed sales. Today the feedback rules prioritize entire stories.</p></div>
+</div></section>
+<p class="note"><strong>Verify in each product.</strong> Test the live Buffer channels and check that a real checkout preserves the post code. These depend on the connected accounts and the product's event export.</p>
+<footer><strong>Command setup</strong><p>Run commands from your product folder. Replace the sample slug, paths and variant ID. Run init once. Use the README for prerequisites and permissions.</p>
+<code>agent=../SMM-Agent/smm.mjs</code></footer>
+</main></body></html>
