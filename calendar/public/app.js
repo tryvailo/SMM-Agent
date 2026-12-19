@@ -108,7 +108,12 @@ async function action(name, extra = {}, msg = '') {
       const w = state.weeks.find(
         (w) => w.week === query.get('week') && (!query.get('brand') || query.get('brand') === w.brand),
       );
-      if (w) {
+      const requested = state.items.find(v => v.brand === query.get('brand') && v.run === query.get('run'));
+      if (requested) {
+        clip = requested;
+        dayMode = false;
+        all = true;
+      } else if (w) {
         dayMode = true;
         const d = w.days.find((d) => d.date === query.get('day')) || w.days[0];
         day = new Date(d.slots[0].dueAt);

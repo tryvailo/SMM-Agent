@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -23,7 +23,12 @@ const table = (head, rows) =>
   `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${html(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 // Research is optional and never changes a review or a saved publication.
-export function loadResearch(dir, week) {
+export function loadResearch(dir, week, pipeline) {
+  if (pipeline !== undefined) {
+    if (week !== undefined || typeof pipeline !== 'string' || !/^[a-f0-9]{24}$/.test(pipeline)) throw Error('Invalid run');
+    dir = join(realpathSync(dir), 'jobs', pipeline);
+    if (realpathSync(dir) !== dir) throw Error('Invalid job directory');
+  }
   if (week !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw Error('Invalid week');
   const file = week
     ? join(dir, 'production', 'weeks', week + '.json')

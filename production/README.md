@@ -51,3 +51,28 @@ npm ci --prefix .local/openoutlier/mcp --ignore-scripts --no-audit --no-fund
 ```
 
 The direct runner uses `$PRODUCT/.local/library` without global MCP registration. The library needs data and grants no automatic access to social accounts. Git ignores the local installation and database.
+
+## Automatic video inputs
+
+For the [single-video runner](../README.md#run-a-video-from-a-description), optionally add `pipeline.json` next to the active `product.json`. Use approved paths relative to this product's `media/` directory. The following example ties an actual screenshot to a matching topic.
+
+```json
+{
+  "keyword": "design approval",
+  "destination": "example.test/review",
+  "logo": "mark.png",
+  "image": "approved-version.png",
+  "overview": [40, 100, 1140, 760]
+}
+```
+
+Without a fixed keyword, the runner prefers current planning feedback, comparable creator support, median lift and matching market search demand, in that order. Ties preserve the original topic order. Search volume alone cannot establish conversion. A previous direction file can link the selected keyword to up to three reviewed posts ranked by platform views. It supplies references only. The runner writes a fresh script from the profile.
+
+- `capture` plays an approved screen recording during the action. Supply a clip long enough for the spoken line, cropped for an 856 × 510 frame. It takes precedence over the still image during that scene.
+- The optional `example` object requires a matching keyword. Supply `context`, `before`, `after`, `action` and `result` to show a specific correction in the draft. Optional `question`, `instruction`, `source`, `prompt`, `descriptor`, `button` and `cta` fields customize the opening, display labels and closing line. Check these claims against the product before approval.
+- `image` shows a real screenshot during the action. `overview` and `crop` are optional left, top, right and bottom coordinates in pixels for the action and audio excerpt respectively.
+- To add an approved audio excerpt, supply `clip`, `transcript` and a zero-based `row`. The clip must contain exactly that line. Each transcript row needs `text` and the source `start` time. Verify the transcription against the audio before use.
+- A prepared `avatar` uses the [presenter alignment](engine/README.md) for a 24 fps presenter with audio. Supply `perform` with one timing triple per scene in order of hook, action, optional excerpt, result and CTA. Each triple gives speech start, speech end and pause end in seconds. Check lip sync manually.
+- Use a matching `keyword` for story-specific images, clips or avatars. The generic compositor uses original typography, a progress bar and the voice waveform. No external media is fetched.
+
+The pipeline saves its immutable input snapshot and generated files under the product's `jobs/` folder. This folder can include local media and research. Keep it private and retain it with approved renders for calendar verification.

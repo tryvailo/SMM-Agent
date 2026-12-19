@@ -181,7 +181,7 @@ def captions(im,b,t):
         return
 
 
-GENERIC = {'footage','card','cta'}
+GENERIC = {'footage','card','cta','story'}
 
 
 def renderer(product,cfg):
@@ -227,6 +227,97 @@ def card(im,shot,block,logo,cfg):
         label(im,506,y,text,size,color,730,stroke=1)
 
 
+def story_frames(shot,block,cfg,media,logo,count,sound):
+    """Original typography and an optional product capture. Never simulate product UI."""
+    role=shot['role']
+    dark=role in ('hook','clip','cta')
+    bg,fg,accent=('#102b29','#fffbea','#dafa81') if dark else ('#fff9eb','#102b29','#17614e')
+    plate=Image.new('RGB',(W,H),bg)
+    example=cfg.get('example',{})
+    correction=example and role in ('hook','result')
+    moving=None
+    if shot.get('capture'):
+        moving=frames(asset(media,shot['capture']),856,510,count)
+    title=block['spoken']
+    picture=None
+    if shot.get('image') and not moving:
+        with Image.open(asset(media,shot['image'])) as src:
+            picture=src.convert('RGBA')
+        if shot.get('crop'):
+            picture=picture.crop(tuple(shot['crop']))
+        ratio=min(856/picture.width,560/picture.height)
+        picture=picture.resize((round(picture.width*ratio),round(picture.height*ratio)),Image.Resampling.LANCZOS)
+        picture.putalpha(mask(*picture.size,26))
+    if logo is not None:layer(plate,logo,390,344,.86)
+    brand_size=64
+    while brand_size>32 and font(brand_size,720).getlength(cfg['name'])>442:brand_size-=2
+    label(plate,644,344,cfg['name'],brand_size,fg,720)
+    if example.get('descriptor'):
+        label(plate,644,424,example['descriptor'],40,fg,610)
+    if picture is not None or moving:
+        title=example.get('instruction' if role=='action' else 'source',cfg['keyword'])
+    if role=='cta':
+        title=example.get('button',title)
+    if correction:
+        title=example['context']
+    lines=[]
+    for size in range(64 if picture or moving or correction else 104,37,-2):
+        lines=['']
+        for word in title.split():
+            value=(lines[-1]+' '+word).strip()
+            if font(size,760).getlength(value)>836:lines.append(word)
+            else:lines[-1]=value
+        if len(lines)<=(2 if picture else 4) and all(font(size,760).getlength(v)<=836 for v in lines):break
+    else:raise ValueError('Shorten the display text')
+    center=536 if picture or moving or correction else 748
+    if role=='cta':
+        dest=cfg.get('url','')
+        if dest:
+            size=88
+            while size>36 and font(size,680).getlength(dest)>810:size-=2
+            if font(size,680).getlength(dest)>810:raise ValueError('Use a short display destination.')
+            label(plate,508,1440,dest,size,accent,680)
+    levels=np.array([np.max(abs(c)) for c in np.array_split(sound,68)])
+    levels/=max(.001,max(levels))
+    for index in range(count):
+        progress=index/max(1,count-1)
+        t=index/FPS
+        im=plate.copy()
+        d=ImageDraw.Draw(im)
+        d.rounded_rectangle((84,184,934,192),4,fill='#366461' if dark else '#cdd9ce')
+        fraction=(block['start']+t)/cfg['_duration']
+        d.rounded_rectangle((84,184,92+round(842*fraction),192),4,fill=accent)
+        for n,line in enumerate(lines):
+            y=center+(n-(len(lines)-1)/2)*size*1.08+44*(1-ease((t-.04*n)/.35))
+            label(im,510,y,line,size,accent if n==len(lines)-1 and role!='cta' else fg,760)
+        if correction:
+            rect=(82,662,938,1074)
+            d.rounded_rectangle(rect,42,fill='#ffffff',outline='#dbe0dc',width=3)
+            label(im,150,740,'DRAFT' if role=='hook' else 'UPDATED',42,'#47645c',700,'lm')
+            changed=role=='result'
+            for value in (example['before'],example['after']):
+                if font(66,720).getlength(value)>760:raise ValueError('Shorten example labels')
+            if not changed:
+                label(im,506,856,example['before'],66,INK,720)
+            if changed:
+                label(im,506,856,'Was: '+example['before'],48,'#666666',650)
+                label(im,506,972+36*(1-ease(t/.35)),example['after'],66,'#126845',720)
+            else:
+                label(im,506,972,example.get('prompt','Check this first'),52,'#c04422',650)
+        if moving:
+            screen=next(moving)
+            im.paste(screen,(82,668),mask(856,510,28))
+        if picture:
+            layer(im,picture,510,932+24*(1-ease(t/.36)),.96+.04*ease(t/.36))
+        if role=='clip' and (not picture or picture.height<=410):
+            for j,v in enumerate(levels):
+                x=100+12*j
+                h=round(6+38*v)
+                d.rounded_rectangle((x,1188-h,x+6,1188+h),3,fill=accent if j<=68*progress else
+                                    ('#48706b' if dark else '#bdcec6'))
+        yield im
+
+
 def movie(blocks,cfg,media,sound):
     plugin=cfg.get('_renderer')
     close=plugin.CLOSE if plugin else set()
@@ -252,10 +343,13 @@ def movie(blocks,cfg,media,sound):
     for b,s in zip(blocks,cfg['scenes']):
         a,z=round(b['start']*FPS),round(b['end']*FPS)
         signal=sound[round(b['start']*SR):round(b['end']*SR)]
-        back=frames(asset(media,s['bg']),W,H,z-a,s.get('offset',0))
+        if s['kind']=='story':
+            back=story_frames(s,b,dict(cfg,_duration=blocks[-1]['end']),media,logo,z-a,signal)
+        else:
+            back=frames(asset(media,s['bg']),W,H,z-a,s.get('offset',0))
         for i,frame in enumerate(back,a):
             t=(i-a)/FPS
-            im=Image.composite(dark,frame,shade)
+            im=frame if s['kind']=='story' else Image.composite(dark,frame,shade)
             head=portrait=None
             if direct is not None:
                 shot=next(synced)
@@ -270,7 +364,7 @@ def movie(blocks,cfg,media,sound):
                 if s['kind'] not in close:portrait=faces[ids[i]]
             if s['kind'] in ('card','cta'):
                 card(im,s,b,logo,cfg)
-            elif s['kind']!='footage':
+            elif s['kind'] not in ('footage','story'):
                 if not plugin:raise ValueError('Missing scene renderer')
                 plugin.render(im,s,t,media,logo,cfg,signal,head)
             if portrait is not None:host(im,portrait,voice[i] if b['track']=='VO' else 0)

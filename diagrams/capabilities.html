@@ -37,7 +37,7 @@ summary:focus-visible{outline:3px solid #0b7857;outline-offset:-4px}summary:hove
 small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#3c6457;font-weight:700;display:block;margin-bottom:6px}
 code{font-size:14px;display:block;overflow-wrap:anywhere;user-select:all;padding-bottom:4px}
 #missing{background:#ffefcb;color:#603615;padding:24px;scroll-margin:20px}
-.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.columns{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
 .feedback{display:block;width:min(600px,100%);height:auto;margin:0 auto 24px}.note{margin:16px 0 24px;max-width:950px}
 footer{padding:0 0 32px;color:#38554e}
 @media(max-width:850px){
@@ -64,12 +64,13 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <p>Start with a product description. Follow one fictional design tool through eight steps for TikTok and Instagram Reels. You decide what gets published.</p>
 </div></header>
 <main>
+<p class="hint"><strong>One command from description to local review</strong><code>node "$agent" run --slug my-product --brief ./description.md</code>For an existing workspace use <code>node "$agent" run</code>Resume the same job after interruptions. Automatic narration is in English.</p>
 <p class="hint">Open any step to see its commands, outputs and example. This guide runs no commands.</p>
 <section aria-label="Workflow">
 <div class="labels"><span>Workflow</span><span>✓ Built in today</span><span>What you or Codex provide</span></div>
 <details>
 <summary><span class="step"><b>01</b>Product setup</span>
-<span class="built">Creates a separate workspace and validates the profile.</span>
+<span class="built">Builds an English profile from a description or JSON.</span>
 <span class="need">Give Codex a README, audience and conversion goal.</span></summary>
 <div class="example"><div><small>Example</small>A designer needs to find the approved mockup. Success means sharing a first proof.</div>
 <div><small>Commands</small><code>node "$agent" init my-product</code><code>node "$agent" status</code></div>
@@ -94,7 +95,7 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <details>
 <summary><span class="step"><b>04</b>Scripts &amp; briefs</span>
 <span class="built">Drafts two hooks and compiles timed scenes and voice lines.</span>
-<span class="need">Codex writes the shooting brief and seven-day plan.</span></summary>
+<span class="need">Review the generated brief. Codex can plan a full week.</span></summary>
 <div class="example"><div><small>Example</small>A asks “Which mockup did they approve?” B starts with “Version three has the sign-off.” Both use the same proof shot.</div>
 <div><small>Commands</small><code>node "$agent" plan tiktok screen</code><code>node "$agent" research</code></div>
 <div><small>Files or results</small>direction.json → production/briefs.json</div></div>
@@ -102,7 +103,7 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <details>
 <summary><span class="step"><b>05</b>Video production</span>
 <span class="built">Renders vertical video with voice, captions and an optional avatar.</span>
-<span class="need">Provide footage, an edit recipe and a voice model or recording.</span></summary>
+<span class="need">Set up voice and scoring. Add optional product media.</span></summary>
 <div class="example"><div><small>Example</small>Show the two thumbnails, zoom in on the approval, then show the Share button. This requires the actual screen recording.</div>
 <div><small>Commands</small><code>node "$agent" render intro-A</code></div>
 <div><small>Files or results</small>video.mp4 · subtitles.srt · cover.jpg</div></div>
@@ -148,7 +149,7 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 <text x="240" y="120" fill="#142f2a" font-size="18">06–07 · Review and publish</text>
 </g></svg>
 <section id="missing"><h2>Not built yet</h2><div class="columns">
-<div><h3>One run from brief to cut</h3><p>Run research, briefing, production and review as one resumable job. Today Codex coordinates these steps.</p></div>
+
 <div><h3>Auto-edits from comments</h3><p>Turn review notes into targeted edits and retry the audit. Today an editor or Codex changes the recipe first.</p></div>
 <div><h3>Choosing hooks by sales</h3><p>Compare two hooks using retention and attributed sales. Today the feedback rules prioritize entire stories.</p></div>
 </div></section>

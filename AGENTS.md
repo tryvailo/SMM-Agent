@@ -28,3 +28,7 @@ After preparing the weekly brief, run `node "$agent" metrics status` in the prod
 ## Monitor results
 
 Read the [operations guide](ops/README.md). Distinguish a local schedule from permission to visit public pages. Attribute payments only with a valid code, confirmed placement and trusted event. Keep orders, domains, codes and schedules out of shared code. Report actual sales, competitor hypotheses and test events separately.
+
+## One video from a description
+
+For a requested single video, use the [resumable runner](README.md#run-a-video-from-a-description) from the product folder. Supply a focused description or a validated profile for a new product. On an existing workspace, use the current profile and review its approved assets. Use --plan-only for a brief request. Report the evidence, limitations, score and exact output path. Keep held cuts private and stop at local review.

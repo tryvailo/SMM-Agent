@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="736" viewBox="0 0 960 736" role="img" aria-labelledby="workflow-title workflow-desc">
 <title id="workflow-title">SMM Agent capabilities and gaps</title>
-<desc id="workflow-desc">Read each row from the workflow stage to its built-in tools and required inputs. Product setup leads to competitor research, hook analysis, a shooting brief, video production, review and scheduling. Coded orders can change the next plan. Missing automation includes a single end-to-end job, scene fixes from comments and A/B winner selection by sales.</desc>
+<desc id="workflow-desc">Read each row from the workflow stage to its built-in tools and required inputs. Product setup leads to competitor research, hook analysis, a shooting brief, video production, review and scheduling. Coded orders can change the next plan. Missing automation includes scene fixes from comments and A/B winner selection by sales.</desc>
 <style>
   .built {font:18px Geist,Arial,sans-serif;fill:#173930}
   .stage {font:bold 20px Geist,Arial,sans-serif;fill:#112f26}
@@ -25,8 +25,8 @@
 <circle cx="48" cy="98" r="18" fill="#1d5949"/>
 <text x="48" y="104" class="num" text-anchor="middle">01</text>
 <text x="80" y="104" class="stage" text-anchor="start">Product setup</text>
-<text x="284" y="92" class="built" text-anchor="start">Creates a separate workspace</text>
-<text x="284" y="116" class="built" text-anchor="start">and validates the profile.</text>
+<text x="284" y="92" class="built" text-anchor="start">Builds an English profile</text>
+<text x="284" y="116" class="built" text-anchor="start">from a description or JSON.</text>
 <text x="636" y="92" class="need" text-anchor="start">Give Codex a README, audience</text>
 <text x="636" y="116" class="need" text-anchor="start">and conversion goal.</text>
 <path d="M80 132H944" stroke="#c7dbd0"/>
@@ -54,8 +54,8 @@
 <text x="80" y="308" class="stage" text-anchor="start">Scripts &amp; briefs</text>
 <text x="284" y="296" class="built" text-anchor="start">Drafts two hooks and compiles</text>
 <text x="284" y="320" class="built" text-anchor="start">timed scenes and voice lines.</text>
-<text x="636" y="296" class="need" text-anchor="start">Codex writes the shooting brief</text>
-<text x="636" y="320" class="need" text-anchor="start">and seven-day plan.</text>
+<text x="636" y="296" class="need" text-anchor="start">Review the generated brief.</text>
+<text x="636" y="320" class="need" text-anchor="start">Codex can plan a full week.</text>
 <path d="M80 336H944" stroke="#c7dbd0"/>
 <path d="M43 334l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
 <circle cx="48" cy="370" r="18" fill="#1d5949"/>
@@ -63,8 +63,8 @@
 <text x="80" y="376" class="stage" text-anchor="start">Video production</text>
 <text x="284" y="364" class="built" text-anchor="start">Renders vertical video with voice,</text>
 <text x="284" y="388" class="built" text-anchor="start">captions and an optional avatar.</text>
-<text x="636" y="364" class="need" text-anchor="start">Provide footage, an edit recipe</text>
-<text x="636" y="388" class="need" text-anchor="start">and a voice model or recording.</text>
+<text x="636" y="364" class="need" text-anchor="start">Set up voice and scoring.</text>
+<text x="636" y="388" class="need" text-anchor="start">Add optional product media.</text>
 <path d="M80 404H944" stroke="#c7dbd0"/>
 <path d="M43 402l5 5 5-5" stroke="#326858" fill="none" stroke-width="2"/>
 <circle cx="48" cy="438" r="18" fill="#1d5949"/>
@@ -92,13 +92,15 @@
 <text x="284" y="592" class="built" text-anchor="start">stories and can rebuild videos.</text>
 <text x="636" y="568" class="need" text-anchor="start">Log posts, export tagged orders</text>
 <text x="636" y="592" class="need" text-anchor="start">and enable rebuilds per story.</text>
-<rect y="608" width="960" height="128" fill="#fff0cf"/>
-<path d="M0 608H960" stroke="#e1b577" stroke-width="2"/>
-<circle cx="48" cy="644" r="12" fill="none" stroke="#884310" stroke-width="2"/>
-<path d="M42 644h12" stroke="#884310" stroke-width="2.5"/>
-<path d="M328 672v40M640 672v40" stroke="#d9b683"/>
-<text x="80" y="652" class="gap" text-anchor="start">Not built yet</text>
-<text x="168" y="696" class="gaptext" text-anchor="middle">One run from brief to cut</text>
+<rect y="608" width="332" height="128" fill="#dafa81"/>
+<rect x="332" y="608" width="628" height="128" fill="#fff0cf"/>
+<path d="M332 608H960" stroke="#e1b577" stroke-width="2"/>
+<circle cx="376" cy="644" r="12" fill="none" stroke="#884310" stroke-width="2"/>
+<path d="M370 644h12" stroke="#884310" stroke-width="2.5"/>
+<path d="M640 672v40" stroke="#d9b683"/>
+<text x="36" y="652" class="stage">✓  One command</text>
+<text x="408" y="652" class="gap" text-anchor="start">Not built yet</text>
+<text x="168" y="696" class="built" text-anchor="middle">Description → review</text>
 <text x="480" y="696" class="gaptext" text-anchor="middle">Auto-edits from comments</text>
 <text x="792" y="696" class="gaptext" text-anchor="middle">Choosing hooks by sales</text>
 </svg>

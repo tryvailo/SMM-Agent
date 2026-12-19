@@ -134,10 +134,10 @@ const server = createServer(async (req, res) => {
     const study = /^\/media\/([a-f0-9]{64})\/research$/.exec(p);
     if (req.method === 'GET' && study) {
       const v = board.entry(study[1]);
-      const data = loadResearch(join(root, 'products', v.brand), v.week);
       const meta = JSON.parse(
         readFileSync(join(dirname(v.file), 'timeline.json'), 'utf8'),
       );
+      const data = loadResearch(join(root, 'products', v.brand), v.week, meta.pipeline);
       check(
         meta.sha256 === v.digest && forClip(data, meta),
         'ТЗ или видео изменилось. Обновите календарь.',

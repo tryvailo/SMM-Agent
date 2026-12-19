@@ -91,6 +91,12 @@ def soundtrack(blocks,shots,length):
     return audio
 
 
+def synthesize(tasks,voice_home):
+    if tasks:
+        sp.run(['node',str(Path(__file__).with_name('speak.mjs')),str(voice_home)],
+               input=json.dumps(tasks).encode(),check=True)
+
+
 def produce(blocks,cfg,media,voice_home,tmp,out):
     shots=cfg['scenes']
     tasks=[]
@@ -111,9 +117,7 @@ def produce(blocks,cfg,media,voice_home,tmp,out):
             b['source_seconds']=source['start']
         elif b['track']!='NAT' or b['spoken']:
             raise ValueError('Unrecognised track')
-    if tasks:
-        sp.run(['node',str(Path(__file__).with_name('speak.mjs')),str(voice_home)],
-               input=json.dumps(tasks).encode(),check=True)
+    synthesize(tasks,voice_home)
     sound=np.zeros(round(blocks[-1]['end']*SR))
     for i,p in paths.items():
         b,s=blocks[i],shots[i]

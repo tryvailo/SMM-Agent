@@ -38,11 +38,13 @@ def plan(briefs,variant,recipe):
 
 
 def encode(blocks,cfg,media,signal,tmp,out):
+    # loudnorm can introduce timestamp gaps on fractional-second cuts.
+    # Use the contiguous output samples as the AAC clock after resampling.
     cmd=['ffmpeg','-v','error','-nostdin','-y','-f','rawvideo','-s','1080x1920','-pix_fmt','rgb24',
          '-framerate',str(FPS),'-i','pipe:0','-i',str(tmp/'mix.wav'),'-map','0:v','-map','1:a',
          '-filter_threads','1','-vf','scale=out_color_matrix=bt709,format=yuv420p',
          '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-c:v','libx264',
-         '-threads','2','-preset','veryfast','-crf','17','-af','loudnorm=I=-15:TP=-1.8:LRA=6',
+         '-threads','2','-preset','veryfast','-crf','17','-af','loudnorm=I=-15:TP=-1.8:LRA=6,aresample=48000,asetpts=N/SR/TB',
          '-ar','48000','-c:a','aac','-b:a','192k','-movflags','+faststart',str(out/'video.mp4')]
     with sp.Popen(cmd,stdin=sp.PIPE) as proc:
         try:
@@ -89,10 +91,10 @@ def main():
     build(args)
 
 
-def build(args, job=None):
+def build(args, job=None, *, pipeline=None):
     product=args.product.resolve()
     root=Path(__file__).resolve().parents[2]
-    brief=product/'production/briefs.json'
+    brief=(pipeline or product)/'production/briefs.json'
     if args.week:
         if not re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}',args.week):p.error('Invalid week')
         brief=product/'production/weeks'/(args.week+'.json')
@@ -133,6 +135,8 @@ def build(args, job=None):
         log=dict(variant=args.variant,state='local_draft',voice=cfg.get('voice','recorded'),scenes=blocks,
             recipe_sha256=hashlib.sha256(instructions).hexdigest(),
             brief_sha256=hashlib.sha256(raw).hexdigest(),**verified)
+        if pipeline:
+            log['pipeline']=pipeline.name
         if job:
             log['production']={k:v for k,v in job.items() if k!='blocks'}
             (out/'script.json').write_text(json.dumps(job,ensure_ascii=False,indent=2))
@@ -142,6 +146,10 @@ def build(args, job=None):
         log['sha256']=hashlib.sha256((out/'video.mp4').read_bytes()).hexdigest()
         (out/'timeline.json').write_text(json.dumps(log,ensure_ascii=False,indent=2))
         target=parent/(args.variant+'-'+tmp.name[3:])
+        if pipeline:
+            # The resumable runner audits this private checkpoint before admission.
+            out.rename(parent/'encoded')
+            return
         # A failed or interrupted audit must never admit a clip to the review queue.
         from production.audience import evaluate, save
         from ops.feedback import publish_cut

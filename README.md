@@ -2,7 +2,7 @@
 
 **SMM Agent helps Codex turn competitor research into short videos for TikTok and Instagram Reels.** It ranks posts, prepares A/B scripts, renders narrated videos with subtitles and an optional avatar, and checks each cut before you approve it. Tagged sales can change what it makes next.
 
-[Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [See what’s missing](#what-still-needs-automation) · [Download the PDF](diagrams/workflow.pdf)
+[Run a video](#run-a-video-from-a-description) · [Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [See what’s missing](#what-still-needs-automation) · [Download the PDF](diagrams/workflow.pdf)
 
 ![Eight connected steps from product setup to sales. The green column shows built-in tools, the right column lists inputs, and the amber section identifies missing automation. Sales feed back into the next brief.](diagrams/workflow.svg)
 
@@ -26,11 +26,31 @@ Run these commands in your product folder using the [setup instructions](#connec
 
 </details>
 
+## Run a video from a description
+
+From a **new product folder** beside SMM Agent, give the runner a short English description or a complete [product profile](templates/product.json). It creates the workspace, reads local research, picks a topic, compiles two hooks, narrates one cut, renders the MP4 and submits a passing version for **local owner review**. It never approves, schedules or publishes.
+
+```sh
+agent=../SMM-Agent/smm.mjs
+node "$agent" run --slug my-product --brief ./description.md
+```
+
+Use a 10–5,000 character document with the exact name, audience, market, goal, action, observable outcome, call to action and constraints. The [local evaluator](production/engine/README.md#check-the-finished-cut) also drafts the initial profile from prose. Verify the generated claims before approving a cut. JSON profiles skip extraction. A changed source cannot silently replace the workspace. Edit the active profile shown by `status` instead.
+
+For an **existing product**, run `node "$agent" run`. Add `--channel reels` or `--take B` to choose a different platform or opening. Defaults are TikTok and A. In the legacy agent checkout, use `node smm.mjs run --studio <slug>` for a specific existing studio product.
+
+- **Preview first.** Add `--plan-only` to stop after the brief. With a structured profile this skips local inference. Read `evidence.json` and `production/briefs.json` under the printed job path. Run again without the flag to continue.
+- **Prepare once.** Install the [render dependencies](production/engine/README.md), calendar dependencies and local Kokoro voice. Set the local evaluator paths. Automated narration currently supports English. Without approved media, the output is an animated text video. Add an optional [asset manifest](production/README.md#automatic-video-inputs) for real product proof.
+- **Use local research.** The runner reads existing competitor sources, measurements, keyword exports and feedback. To refresh external data, run [competitor discovery](ci/README.md) separately. With no comparable evidence it uses a product hypothesis.
+- **Resume safely.** Repeat the same command after an interruption. Each product has its own `jobs/<id>/status.json`. Matching inputs reuse the completed brief, narration, encoded video and audit. A failed evaluator resumes from the private MP4. Changes to the profile, assets, channel, take or research produce a different job.
+- **Read the result.** `review` means the audit passed and the cut is available in [the calendar](#review-and-publish). Refresh an open calendar. `held` (exit 2) retains the video and reasons in the job folder. Edit the inputs before trying again. Technical errors return a nonzero exit. A passing audit never grants approval.
+
+The single-video runner keeps its own brief and recipe. Existing weekly schedules, other renders and approved profiles stay intact.
+
 ## What still needs automation
 
 | Missing capability | How it works today |
 | --- | --- |
-| **One run from brief to finished cut** | Codex coordinates research, the weekly brief, media selection and rendering. Scheduled monitoring and [rebuilds](ops/README.md#automatic-production) cover parts of that process. |
 | **Automatic fixes from review notes** | The calendar records a comment. Codex or an editor updates the scene or recipe, then renders a new version for review. |
 | **Choosing a winning hook by sales** | The agent can prioritize a story using attributed sales. Comparing its two openings still requires a separate analysis of retention and conversions. |
 

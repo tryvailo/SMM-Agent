@@ -115,7 +115,9 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
         const id = hash(JSON.stringify([brand, run, digest]));
         let basis = null;
         try {
-          basis = forClip(meta.week ? weekly.get(meta.week) : research, meta);
+          const source = meta.pipeline !== undefined ? loadResearch(home, undefined, meta.pipeline)
+            : meta.week ? weekly.get(meta.week) : research;
+          basis = forClip(source, meta);
         } catch {
           warnings.push(brand + ' · разбор варианта недоступен');
         }
@@ -124,10 +126,10 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
         if (parent===roots[1] && (!meta.production || !day || meta.production.date!==day.date ||
             run!==meta.variant+'-'+meta.production.key.slice(0,20))) basis=null;
         const title = basis?.title || titles[meta.variant] || meta.variant;
-        // An old weekly story still has a valid audit of its original file.
-        // Keep it outside the current review list once its source brief changes.
-        if (!audit.passed || (meta.week && !basis)) {
-          held.push({brand,product:profile.name,run,title,audit,stale:!!(meta.week && !basis)});
+        // Both weekly and single-video cuts must still match their source brief.
+        const stale = !!(meta.week || meta.pipeline !== undefined) && !basis;
+        if (!audit.passed || stale) {
+          held.push({brand,product:profile.name,run,title,audit,stale});
           continue;
         }
         if (day && meta.production) {
@@ -148,7 +150,7 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
           run,
           title: basis?.title || titles[meta.variant] || meta.variant,
           hook: meta.scenes[0].spoken,
-          cta: profile.cta,
+          cta: meta.pipeline ? meta.scenes.at(-1).spoken : profile.cta,
           hashtags: Array.isArray(profile.hashtags) ? profile.hashtags.join(' ') : '',
           duration: meta.frames / meta.fps,
           width: meta.width,

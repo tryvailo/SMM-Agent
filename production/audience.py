@@ -192,7 +192,7 @@ def request(port,key,path,body=None):
 
 
 @contextmanager
-def local_model(product=None):
+def local_model(product=None, *, system=PROMPT):
     # The model can push macOS into swap. Keep a reserve and abort on pressure.
     reserve=2*1024**3
     if shutil.disk_usage(Path.home()).free < reserve:
@@ -235,7 +235,7 @@ def local_model(product=None):
                 raise TimeoutError('Model unavailable')
             def judge(sample):
                 body=dict(temperature=0,seed=71,max_tokens=1450,
-                     messages=[dict(role='system',content=PROMPT),
+                     messages=[dict(role='system',content=system),
                                dict(role='user',content=json.dumps(sample,ensure_ascii=False))],
                      response_format={'type':'json_object'})
                 raw=request(port,key,'/v1/chat/completions',body)['choices'][0]

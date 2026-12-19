@@ -4,13 +4,14 @@ import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {parseArgs} from 'node:util';
 import studio from './engine.js';
 
 const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--slug id --brief description.md] [--studio id] [--plan-only] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -28,25 +29,66 @@ function execute(program,args,extra={}){
   if(result.error)throw result.error;
   process.exitCode=result.status??1;
 }
+function initialize(brand,profile,source=null){
+  if(profile.demo)throw Error('Для реального запуска нужен собственный профиль без demo.');
+  mkdirSync(home,{mode:0o700});
+  create(join(home,'.gitignore'),'*\n');
+  const dir=join(home,'products',brand);
+  for(const part of ['media','recipes','production/weeks','renders','runs'])mkdirSync(join(dir,part),{recursive:true,mode:0o700});
+  create(join(dir,'product.json'),profile);
+  create(join(dir,'sources.md'),'# Источники и ограничения\n\n');
+  create(join(dir,'discovery.json'),{searches:[],sites:[],watch:[]});
+  create(join(dir,'links.json'),[]);
+  create(join(dir,'observations.csv'),studio.columns.join(',')+'\n');
+  create(marker,{version:1,brand,source});
+}
+
+function run(args){
+  const str={type:'string'};
+  const {values:v}=parseArgs({args,options:{slug:str,brief:str,studio:str,channel:str,take:str,'plan-only':{type:'boolean'}}});
+  const channel=v.channel??'tiktok', take=v.take??'A';
+  if(!['tiktok','reels'].includes(channel)||!['A','B'].includes(take))throw Error(usage);
+  let dir;
+  if(project===agent){
+    if(!v.studio||v.slug||v.brief)throw Error('Use --studio <slug> only for an existing studio product.');
+    dir=plain(join(plain(join(agent,'products')),slug(v.studio)));
+  }else{
+    if(v.studio)throw Error('Run --studio only in the agent checkout.');
+    const file=v.brief===undefined?null:plain(resolve(v.brief));
+    if(file && (!lstatSync(file).isFile() || lstatSync(file).size>256000))throw Error('Supply a short document.');
+    const source=file?createHash('sha256').update(readFileSync(file)).digest('hex'):null;
+    if(!existsSync(home)){
+      const brand=slug(v.slug);
+      if(!file)throw Error('New workspace requires --slug and --brief.');
+      let profile;
+      if(file.endsWith('.json'))profile=read(file);
+      else{
+        const r=spawnSync('python3',['-B','-m','production.pipeline','--extract',file],
+          {cwd:agent,encoding:'utf8',stdio:['ignore','pipe','inherit']});
+        if(r.status!==0)throw Error('Could not extract the profile. Check your local model and description.');
+        profile=JSON.parse(r.stdout);
+      }
+      initialize(brand,studio.validate(profile),source);
+    }
+    const cfg=read(plain(join(plain(home),'workspace.json')));
+    if(cfg.version!==1||(v.slug!==undefined&&v.slug!==cfg.brand)||(source&&source!==cfg.source))
+      throw Error('Workspace mismatch. Edit the existing profile or choose a new product folder.');
+    dir=plain(join(plain(join(home,'products')),slug(cfg.brand)));
+  }
+  const profile=studio.validate(read(plain(join(dir,'product.json'))));
+  if(profile.demo)throw Error('Use a real product profile.');
+  execute('python3',['-B','-m','production.pipeline',dir,'--channel',channel,'--take',take,
+    ...(v['plan-only']?['--plan-only']:[])]);
+}
 function main([action,...args]){
+  if(action==='run')return run(args);
   if(!action||action==='--help')return console.log(usage);
   if(project===agent)throw Error('Запустите из папки продукта, а не из репозитория агента.');
   if(action==='init'){
-    const brand=slug(args[0]);
     if(args.length>2)throw Error(usage);
-    if(existsSync(home))throw Error('Рабочая папка уже существует. Используйте status. Ничего не перезаписано.');
-    const profile=args[1]?studio.validate(read(resolve(args[1]))):read(join(agent,'templates/product.json'));
-    if(profile.demo)throw Error('Для реального запуска нужен собственный профиль без demo.');
-    mkdirSync(home,{mode:0o700});
-    create(join(home,'.gitignore'),'*\n');
-    const dir=join(home,'products',brand);
-    for(const part of ['media','recipes','production/weeks','renders','runs'])mkdirSync(join(dir,part),{recursive:true,mode:0o700});
-    create(join(dir,'product.json'),profile);
-    create(join(dir,'sources.md'),'# Источники и ограничения\n\n');
-    create(join(dir,'discovery.json'),{searches:[],sites:[],watch:[]});
-    create(join(dir,'links.json'),[]);
-    create(join(dir,'observations.csv'),studio.columns.join(',')+'\n');
-    create(marker,{version:1,brand});
+    const brand=slug(args[0]);
+    if(existsSync(home))throw Error('Workspace exists. Use status.');
+    initialize(brand,args[1]?studio.validate(read(resolve(args[1]))):read(join(agent,'templates/product.json')));
   }
   if(!existsSync(marker))throw Error('В этой папке нет контекста. '+usage);
   plain(home);
