@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" role="img" aria-labelledby="title2 desc2">
 <title id="title2">Review</title>
-<desc id="desc2">Only a current audit with a score of at least eight and zero blockers admits a video to review. Fix a held cut or revise it using owner notes, then render and score again. Approval still requires a separate publishing confirmation.</desc>
+<desc id="desc2">Only a current audit with a score of at least eight and zero blockers admits a video to review. The single-video runner revises weak lines and retries up to the attempt limit. An editor handles owner comments. Approval still requires a separate publishing confirmation.</desc>
 <defs>
   <marker id="tip2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#326858" d="M0 1 7 4 0 7Z"/></marker>
   <style>
@@ -30,12 +30,12 @@
 <rect x="708" y="180" width="80" height="28" fill="#f5f6f1"/>
 <text x="748" y="200" class="label" text-anchor="middle">Yes</text>
 <rect x="356" y="300" width="80" height="28" fill="#f5f6f1"/>
-<text x="396" y="320" class="label" text-anchor="middle">Hold</text>
+<text x="396" y="320" class="label" text-anchor="middle">Retry</text>
 <rect x="648" y="300" width="80" height="28" fill="#f5f6f1"/>
 <text x="688" y="320" class="label" text-anchor="middle">Revise</text>
 <path d="M344 136L452 212L344 288L236 212Z" fill="#fff" stroke="#326858" stroke-width="2"/>
-<text x="344" y="208" class="cap" text-anchor="middle">Audit</text>
-<text x="344" y="232" class="" text-anchor="middle">passed?</text>
+<text x="344" y="208" class="cap" text-anchor="middle">8/10 or more</text>
+<text x="344" y="232" class="" text-anchor="middle">no blockers?</text>
 <path d="M628 136L720 212L628 288L536 212Z" fill="#fff" stroke="#326858" stroke-width="2"/>
 <text x="628" y="208" class="cap" text-anchor="middle">Owner</text>
 <text x="628" y="232" class="" text-anchor="middle">approved?</text>
@@ -46,8 +46,8 @@
 <text x="852" y="208" class="cap" text-anchor="middle">Confirm</text>
 <text x="852" y="232" class="" text-anchor="middle">Per channel</text>
 <rect x="244" y="344" width="200" height="88" rx="8" class="box"/>
-<text x="344" y="384" class="cap" text-anchor="middle">Fix the cut</text>
-<text x="344" y="408" class="" text-anchor="middle">Check the audit</text>
+<text x="344" y="384" class="cap" text-anchor="middle">Auto-rewrite</text>
+<text x="344" y="408" class="" text-anchor="middle">3 cuts by default</text>
 <rect x="528" y="344" width="200" height="88" rx="8" class="box"/>
 <text x="628" y="384" class="cap" text-anchor="middle">Edit the cut</text>
 <text x="628" y="408" class="" text-anchor="middle">Use review notes</text>

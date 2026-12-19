@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--slug id --brief description.md] [--studio id] [--plan-only] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -45,9 +45,11 @@ function initialize(brand,profile,source=null){
 
 function run(args){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{slug:str,brief:str,studio:str,channel:str,take:str,'plan-only':{type:'boolean'}}});
+  const {values:v}=parseArgs({args,options:{slug:str,brief:str,studio:str,channel:str,take:str,'max-attempts':str,'from-job':str,'plan-only':{type:'boolean'}}});
   const channel=v.channel??'tiktok', take=v.take??'A';
   if(!['tiktok','reels'].includes(channel)||!['A','B'].includes(take))throw Error(usage);
+  const attempts=v['max-attempts']??'3', from=v['from-job'];
+  if(!/^[1-5]$/.test(attempts)||(from!==undefined&&(!/^[a-f0-9]{24}$/.test(from)||v.brief||v.slug)))throw Error(usage);
   let dir;
   if(project===agent){
     if(!v.studio||v.slug||v.brief)throw Error('Use --studio <slug> only for an existing studio product.');
@@ -78,6 +80,7 @@ function run(args){
   const profile=studio.validate(read(plain(join(dir,'product.json'))));
   if(profile.demo)throw Error('Use a real product profile.');
   execute('python3',['-B','-m','production.pipeline',dir,'--channel',channel,'--take',take,
+    '--max-attempts',attempts,...(from?['--from-job',from]:[]),
     ...(v['plan-only']?['--plan-only']:[])]);
 }
 function main([action,...args]){

@@ -32,3 +32,5 @@ Read the [operations guide](ops/README.md). Distinguish a local schedule from pe
 ## One video from a description
 
 For a requested single video, use the [resumable runner](README.md#run-a-video-from-a-description) from the product folder. Supply a focused description or a validated profile for a new product. On an existing workspace, use the current profile and review its approved assets. Use --plan-only for a brief request. Report the evidence, limitations, score and exact output path. Keep held cuts private and stop at local review.
+
+The run command allows three total attempts by default, including the initial cut. Respect the owner’s limit of one to five. Resume from the same root job. Report scores, edits, stop reason and best video. Owner revision comments stay separate.

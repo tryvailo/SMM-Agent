@@ -110,11 +110,11 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 </details>
 <details>
 <summary><span class="step"><b>06</b>Quality review</span>
-<span class="built">Requires a current score of 8/10 or higher and zero blockers.</span>
+<span class="built">Rewrites weak lines and scores each new cut. Review needs 8/10 and zero blockers.</span>
 <span class="need">Set up the local evaluator. Review the cut and approve or comment.</span></summary>
-<div class="example"><div><small>Example</small>If the approval mark is too small to read, request a tighter crop. The next render needs its own audit and approval.</div>
-<div><small>Commands</small><code>node "$agent" calendar</code><code>node "$agent" revisions</code></div>
-<div><small>Files or results</small>audience.json · revision queue</div></div>
+<div class="example"><div><small>Example</small>A weak ending can trigger a new call to action. The default is three cuts in total. If none passes, all three stay private.</div>
+<div><small>Commands</small><code>node "$agent" run --max-attempts 3</code><code>node "$agent" calendar</code></div>
+<div><small>Files or results</small>attempts.json · audience.json · revision queue</div></div>
 </details>
 <details>
 <summary><span class="step"><b>07</b>Publishing</span>
@@ -150,7 +150,7 @@ header>div{padding:24px 0}.top{font-size:12px}.hint{padding:14px 4px}
 </g></svg>
 <section id="missing"><h2>Not built yet</h2><div class="columns">
 
-<div><h3>Auto-edits from comments</h3><p>Turn review notes into targeted edits and retry the audit. Today an editor or Codex changes the recipe first.</p></div>
+<div><h3>Edits from owner comments</h3><p>The automatic loop uses evaluator feedback. Codex or an editor still handles comments you leave in the calendar.</p></div>
 <div><h3>Choosing hooks by sales</h3><p>Compare two hooks using retention and attributed sales. Today the feedback rules prioritize entire stories.</p></div>
 </div></section>
 <p class="note"><strong>Verify in each product.</strong> Test the live Buffer channels and check that a real checkout preserves the post code. These depend on the connected accounts and the product's event export.</p>

@@ -70,8 +70,8 @@
 <circle cx="48" cy="438" r="18" fill="#1d5949"/>
 <text x="48" y="444" class="num" text-anchor="middle">06</text>
 <text x="80" y="444" class="stage" text-anchor="start">Quality review</text>
-<text x="284" y="432" class="built" text-anchor="start">Requires a current score of 8/10</text>
-<text x="284" y="456" class="built" text-anchor="start">or higher and zero blockers.</text>
+<text x="284" y="432" class="built" text-anchor="start">Rewrites weak lines and retries.</text>
+<text x="284" y="456" class="built" text-anchor="start">Review needs 8/10, no blockers.</text>
 <text x="636" y="432" class="need" text-anchor="start">Set up the local evaluator. Review</text>
 <text x="636" y="456" class="need" text-anchor="start">the cut and approve or comment.</text>
 <path d="M80 472H944" stroke="#c7dbd0"/>
@@ -101,6 +101,6 @@
 <text x="36" y="652" class="stage">✓  One command</text>
 <text x="408" y="652" class="gap" text-anchor="start">Not built yet</text>
 <text x="168" y="696" class="built" text-anchor="middle">Description → review</text>
-<text x="480" y="696" class="gaptext" text-anchor="middle">Auto-edits from comments</text>
+<text x="480" y="696" class="gaptext" text-anchor="middle">Edits from owner comments</text>
 <text x="792" y="696" class="gaptext" text-anchor="middle">Choosing hooks by sales</text>
 </svg>

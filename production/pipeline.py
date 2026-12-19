@@ -15,6 +15,7 @@ import tempfile
 import time
 
 from ci.report import build as collect
+from . import revise
 from .build import compile_kit, read
 from .engine.audio import asset, decode, SR
 from .engine.__main__ import build
@@ -71,10 +72,21 @@ def media_files(product, config):
 
 
 def inputs(product, args):
-    cfg = optional(product/'pipeline.json')
+    # A historical starting point may reuse its local manifest only. Profile,
+    # research, channel, take and each media byte still have to match the live product.
+    source = getattr(args, 'from_job', None)
+    manifest = product/'pipeline.json'
+    if source is not None:
+        if not re.fullmatch('[a-f0-9]{24}', source):
+            raise ValueError('Expected a root job id')
+        checkpoint = product/'jobs'/source
+        manifest = checkpoint/'pipeline.json'
+        if checkpoint.is_symlink() or not checkpoint.is_dir() or manifest.is_symlink():
+            raise ValueError('Unknown job')
+    cfg = optional(manifest)
     files = {}
     for name in SOURCES:
-        path = product/name
+        path = manifest if name == "pipeline.json" else product/name
         if path.is_file():
             if not path.resolve().is_relative_to(product):
                 from ops.schedule import runtime
@@ -89,6 +101,8 @@ def inputs(product, args):
     hashes = {name:digest(path) for name,path in files.items()}
     identity = dict(version=1,channel=args.channel,take=args.take,files=hashes)
     key = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:24]
+    if source is not None and key != source:
+        raise ValueError('Historical job no longer matches this product and selection')
     return key,files,identity
 
 
@@ -114,7 +128,7 @@ def snapshot(product, job, files, identity):
         folder.rename(job)
 
 
-def plan(job, args):
+def plan(job, args, script=None):
     profile=read(job/'product.json')
     if profile.get('demo'):
         raise ValueError('Demo profiles cannot enter review')
@@ -165,12 +179,18 @@ def plan(job, args):
     media={name.split('/')[1].split('.')[0]:Path(name).name for name in read(job/'inputs.json')['files'] if name.startswith('media/')}
     if any(k in media for k in ('image','capture','clip','avatar')) and not cfg.get('keyword'):
         raise ValueError('Bind story-specific assets to a keyword in pipeline.json.')
+    if script:
+        hooks[args.take=='B']=script['hook']
+        topic=dict(topic, action=script['action'], result=script['result'])
+        if example:
+            example=dict(example, question=hooks[0], action=script['action'],
+                         result=script['result'], cta=script['cta'])
     scenes=[('hook',hooks[0], 'Open with the question or outcome.'),
             ('action',topic['action'],topic['proof'])]
     if 'clip' in media:
         line=read(job/'media'/media['transcript'])[cfg['row']]['text']
         scenes.append(('clip',line,'Play the approved excerpt.'))
-    scenes.extend([('result',topic['result'],'Show the outcome.'),('cta',example.get('cta',profile['cta']),'Show the next step.')])
+    scenes.extend([('result',topic['result'],'Show the outcome.'),('cta',script['cta'] if script else example.get('cta',profile['cta']),'Show the next step.')])
     lines=[hooks[args.take=='B']]+[v[1] for v in scenes[1:]]
     rows=[]
     shots=[]
@@ -237,7 +257,7 @@ def narrate(job, variant):
 
 
 def ensure_current(job, product, args, folder, variant):
-    if inputs(product,args)[0]!=job.name:
+    if inputs(product,args)[0]!=read(job/'inputs.json').get('root',job.name):
         raise ValueError('Product inputs changed. Run again for the new version.')
     meta=read(folder/'timeline.json')
     if (meta.get('pipeline')!=job.name or meta['variant']!=variant or
@@ -258,64 +278,125 @@ def run(product,args):
     if (jobs/'run.lock').is_symlink():raise ValueError('Invalid job lock')
     with (jobs/'run.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        key,files,identity=inputs(product,args)
-        job=jobs/key
-        snapshot(product,job,files,identity)
-        journal=job/'status.json'
-        state=optional(journal)
-        def record(stage,**values):
-            if stage!='failed':
-                state.pop('failedStage',None)
-                state.pop('error',None)
-            state.update(stage=stage,updated=int(time.time()),**values)
-            write(journal,state)
-        try:
-            if not state.get('variant'):
-                record('research')
-                variant=plan(job,args)
-                record('planned',variant=variant)
-            variant=state['variant']
-            if variant!='story-'+key[:12]+'-'+args.take:
-                raise ValueError('Unexpected checkpoint variant')
-            target=renders/(variant+'-'+key[12:])
-            if target.is_symlink() or (job/'encoded').is_symlink():
-                raise ValueError('Invalid output folder')
+        limit = getattr(args, 'max_attempts', 3)
+        if type(limit) is not int or not 1 <= limit <= 5:
+            raise ValueError('Choose 1 to 5 attempts including the original cut')
+        root,files,original = inputs(product,args)
+        key,identity = root,original
+        history = []
+        for number in range(1, limit+1):
+            result = attempt(product,args,key,files,identity)
             if args.plan_only:
-                return dict(stage='planned',job=str(job),variant=variant)
-            folder=target if target.exists() else job/'encoded'
-            if not folder.exists():
-                if not state.get('voiced'):
-                    record('narrating')
-                    narrate(job,variant)
-                    record('voiced',voiced=True)
-                record('rendering')
-                build(argparse.Namespace(product=product,variant=variant,week=None,
-                      output=job,recipe=job/'recipe.json',supersedes=None),pipeline=job)
-            ensure_current(job,product,args,folder,variant)
-            if not (folder/'audience.json').exists():
-                record('evaluating')
-                save(folder,evaluate(folder,product))
-            report=read(folder/'audience.json')
-            value,passed=score(report['criteria'],report['blockers'])
-            # Use the same evidence validator as the calendar, including file hashes.
-            verify="""import {audience} from './calendar/audience.mjs';
-              const [product,folder,hash]=process.argv.slice(1);
-              console.log(JSON.stringify(audience(product,'',hash,folder)));"""
-            gate=json.loads(sp.check_output(['node','--input-type=module','-e',verify,
-                            str(product),str(folder),digest(folder/'video.mp4')],cwd=ROOT))
-            if gate['score']!=value or gate['passed']!=passed:
-                raise ValueError('Stale or incomplete audit. Check the review evidence.')
-            ensure_current(job,product,args,folder,variant)
-            if passed and folder!=target:
-                folder.rename(target)
-                folder=target
-            record('review' if passed else 'held',score=value)
-            return dict(stage=state['stage'],score=value,variant=variant,job=str(job),
-                        video=str(folder/'video.mp4'),audit=str(folder/'audience.json'),
-                        calendarQuery=f'?brand={product.name}&run={target.name}' if passed else None)
-        except Exception as error:
-            record('failed',failedStage=state.get('stage'),error=type(error).__name__)
-            raise
+                return result
+            report = read(Path(result['audit']))
+            history.append(dict(result, attempt=number, script=revise.script(result),
+                                blockers=report['blockers'], changes=identity.get('changes', {})))
+            best = max(history, key=lambda h: (not h['blockers'], h['score']))
+            if result['stage']=='review':
+                reason = 'passed'
+                break
+            if number == limit:
+                reason = 'attempt_limit'
+                break
+            report = read(Path(best['audit']))
+            allowed = revise.targets(report)
+            if not allowed:
+                reason = 'technical_blocker'
+                break
+            # Freeze a proposal before starting the next render, even if generation
+            # yields nothing usable. Resuming cannot reroll an assessment or script.
+            job = Path(result['job'])
+            proposal = job/'revision.json'
+            status = read(job/'status.json')
+            if 'revision' in status and (not proposal.is_file() or digest(proposal) != status['revision']):
+                raise ValueError('Changed revision checkpoint')
+            source = dict(base=Path(best['job']).name, audit=digest(Path(best['audit'])),
+                          previous=digest(Path(result['audit'])), editable=allowed)
+            other = read(Path(best['job'])/'direction.json')[0]['hooks'][args.take=='A']
+            if proposal.exists():
+                saved = read(proposal)
+                changes = saved['changes']
+                if (saved['source'] != source or changes != revise.edits(changes, allowed,
+                        [h['script'] for h in history], other)):
+                    raise ValueError('Invalid revision checkpoint')
+            else:
+                model, changes = revise.propose(product,best,history,report,allowed,other)
+                write(proposal,dict(source=source,model=model,changes=changes))
+            if 'revision' not in status:
+                write(job/'status.json', dict(status, revision=digest(proposal)))
+            if not changes:
+                reason = 'no_valid_edit'
+                break
+            identity = dict(original, root=root, parent=key, revision=digest(proposal),
+                            changes=changes, script={**best['script'], **changes})
+            key = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:24]
+        summary = dict(root=root, maxAttempts=limit, stopReason=reason, attempts=history,
+                       bestJob=Path(best['job']).name)
+        log = jobs/root/'attempts.json'
+        if not log.exists() or len(read(log)['attempts']) <= len(history):
+            write(log,summary)
+        return dict(best, **summary, historyFile=str(log))
+
+
+def attempt(product,args,key,files,identity):
+    jobs, renders = product/'jobs', product/'renders'
+    job=jobs/key
+    snapshot(product,job,files,identity)
+    journal=job/'status.json'
+    state=optional(journal)
+    def record(stage,**values):
+        if stage!='failed':
+            state.pop('failedStage',None)
+            state.pop('error',None)
+        state.update(stage=stage,updated=int(time.time()),**values)
+        write(journal,state)
+    try:
+        if not state.get('variant'):
+            record('research')
+            variant=plan(job,args,identity.get('script'))
+            record('planned',variant=variant)
+        variant=state['variant']
+        if variant!='story-'+key[:12]+'-'+args.take:
+            raise ValueError('Unexpected checkpoint variant')
+        target=renders/(variant+'-'+key[12:])
+        if target.is_symlink() or (job/'encoded').is_symlink():
+            raise ValueError('Invalid output folder')
+        if args.plan_only:
+            return dict(stage='planned',job=str(job),variant=variant)
+        folder=target if target.exists() else job/'encoded'
+        if not folder.exists():
+            if not state.get('voiced'):
+                record('narrating')
+                narrate(job,variant)
+                record('voiced',voiced=True)
+            record('rendering')
+            build(argparse.Namespace(product=product,variant=variant,week=None,
+                  output=job,recipe=job/'recipe.json',supersedes=None),pipeline=job)
+        ensure_current(job,product,args,folder,variant)
+        if not (folder/'audience.json').exists():
+            record('evaluating')
+            save(folder,evaluate(folder,product))
+        report=read(folder/'audience.json')
+        value,passed=score(report['criteria'],report['blockers'])
+        # Use the same evidence validator as the calendar, including file hashes.
+        verify="""import {audience} from './calendar/audience.mjs';
+          const [product,folder,hash]=process.argv.slice(1);
+          console.log(JSON.stringify(audience(product,'',hash,folder)));"""
+        gate=json.loads(sp.check_output(['node','--input-type=module','-e',verify,
+                        str(product),str(folder),digest(folder/'video.mp4')],cwd=ROOT))
+        if gate['score']!=value or gate['passed']!=passed:
+            raise ValueError('Stale or incomplete audit. Check the review evidence.')
+        ensure_current(job,product,args,folder,variant)
+        if passed and folder!=target:
+            folder.rename(target)
+            folder=target
+        record('review' if passed else 'held',score=value)
+        return dict(stage=state['stage'],score=value,variant=variant,job=str(job),
+                    video=str(folder/'video.mp4'),audit=str(folder/'audience.json'),
+                    calendarQuery=f'?brand={product.name}&run={target.name}' if passed else None)
+    except Exception as error:
+        record('failed',failedStage=state.get('stage'),error=type(error).__name__)
+        raise
 
 
 def main():
@@ -324,6 +405,8 @@ def main():
     parser.add_argument('--extract',type=Path)
     parser.add_argument('--channel',choices=['tiktok','reels'],default='tiktok')
     parser.add_argument('--take',choices=['A','B'],default='A')
+    parser.add_argument('--max-attempts',type=int,choices=range(1,6),default=3)
+    parser.add_argument('--from-job')
     parser.add_argument('--plan-only',action='store_true')
     args=parser.parse_args()
     if args.extract:
@@ -337,6 +420,11 @@ def main():
         parser.exit(1,'This product already has an active job. Run again when it finishes.\n')
     except (ValueError, RuntimeError, OSError, sp.CalledProcessError) as error:
         parser.exit(1,f'Run stopped: {error}\n')
+    if 'attempts' in result:
+        result['attempts'] = [dict(attempt=h['attempt'], score=h['score'], changed=list(h['changes']),
+                                   blockers=h['blockers']) for h in result['attempts']]
+        for name in ('script','changes'):
+            result.pop(name, None)
     print(json.dumps(result,indent=2))
     if result['stage']=='held':raise SystemExit(2)
 

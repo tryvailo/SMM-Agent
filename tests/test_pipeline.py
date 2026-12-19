@@ -18,7 +18,7 @@ class Pipeline(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.product = Path(tmp.name)/'products'/'example'
         self.product.mkdir(parents=True)
-        self.args = argparse.Namespace(plan_only=False,channel='tiktok',take='A')
+        self.args = argparse.Namespace(plan_only=False,max_attempts=1,channel='tiktok',take='A')
         p = read(flow.ROOT/'examples/quickstart/product.json')
         p.pop('demo')
         flow.write(self.product/'product.json',p)
@@ -33,7 +33,7 @@ class Pipeline(unittest.TestCase):
         for name in ('video.mp4','cover.jpg','voice.wav','subtitles.srt'):
             (folder/name).write_bytes(b'fixture')
         brief = pipeline/'production/briefs.json'
-        variant = read(brief)['items'][0]['variants'][0]
+        variant = next(v for v in read(brief)['items'][0]['variants'] if v['id']==args.variant)
         flow.write(folder/'timeline.json',dict(pipeline=pipeline.name,variant=args.variant,
             sha256=digest(folder/'video.mp4'),brief_sha256=digest(brief),recipe_sha256=digest(args.recipe),
             width=1080,height=1920,frames=360,fps=30,scenes=variant['blocks']))
@@ -192,3 +192,148 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(second['searchVolume'],900)
         self.assertIsNone(second['lift'])
         self.assertEqual(second['reviewedRefs'],[])
+
+    def automatic(self, scores, proposals):
+        from contextlib import nullcontext
+        from unittest.mock import Mock
+        self.args.max_attempts=3
+        evaluate=self.evaluate
+        def grade(folder, product):
+            self.value=scores.pop(0)
+            return evaluate(folder,product)
+        editor=Mock(side_effect=proposals)
+        with patch.object(flow.revise,'local_model',return_value=nullcontext(('test',editor))), \
+             patch.object(self,'evaluate',grade):
+            result=self.execute()
+        return result,editor
+
+    def test_automatic_revision_passes_once(self):
+        result,editor=self.automatic([7,8],[{'cta':'Share a proof with your client.', 'url':'invalid'}])
+        self.assertEqual([h['score'] for h in result['attempts']],[7,8])
+        self.assertEqual(result['stopReason'],'passed')
+        self.assertEqual(result['script']['cta'],'Share a proof with your client.')
+        self.assertEqual(set(result['changes']),{'cta'})
+        self.assertIn('click',editor.call_args.args[0]['feedback'])
+        self.assertEqual(self.catalog(),[1,0])
+        self.assertEqual(self.execute(),result)
+        self.assertEqual(self.built,2)
+        self.assertFalse((self.product/'pipeline.json').exists())
+        self.assertEqual(self.catalog(),[1,0])
+
+    def test_regression_limits_and_resume(self):
+        result,editor=self.automatic([7,5,6],[{'action':'Open the history.'},{'cta':'Share a proof today.'}])
+        self.assertEqual(editor.call_count,2)
+        self.assertEqual(result['stage'],'held')
+        self.assertEqual(result['stopReason'],'attempt_limit')
+        self.assertEqual(result['score'],7)
+        self.assertEqual(result['attempts'][2]['script']['action'],result['script']['action'])
+        self.assertEqual(self.execute(),result)
+        self.assertEqual(self.catalog(),[0,0])
+        self.assertEqual(self.built,3)
+        self.args.max_attempts=4
+        self.value=8
+        with patch.object(flow.revise,'propose',return_value=('test',{'cta':'Try sharing your proof.'})):
+            extra=self.execute()
+        self.assertEqual(self.built,4)
+        self.assertEqual(extra['stopReason'],'passed')
+        self.assertEqual(self.catalog(),[1,0])
+
+    def test_no_new_content_no_rescore(self):
+        result,editor=self.automatic([7],[{'cta':'SHARE your first proof!', 'action':'https://example.org',
+                                          'result':'Free for 365 days.', 'hook':' ', 'passed':True}])
+        self.assertEqual(result['stopReason'],'no_valid_edit')
+        self.assertEqual(self.execute(),result)
+        self.assertEqual(self.built,1)
+        self.assertEqual(self.catalog(),[0,0])
+
+    def test_technical_blocker_is_never_promoted(self):
+        self.blockers=['missing audio']
+        result,editor=self.automatic([10],[])
+        self.assertEqual(result['stopReason'],'technical_blocker')
+        self.assertFalse(editor.called)
+        self.assertEqual(self.catalog(),[0,0])
+
+    def test_historical_manifest_keeps_active_inputs(self):
+        path=self.product/'pipeline.json'
+        flow.write(path,{'destination':'first.test'})
+        self.value=6
+        first=self.execute()
+        self.args.from_job=first['root']
+        flow.write(path,{'destination':'second.test'})
+        result,_=self.automatic([9],[{'hook':'Is the file approved?'}])
+        self.assertEqual(result['score'],9)
+        self.assertEqual(read(Path(result['job'])/'recipe.json')['url'],'first.test')
+        self.assertEqual(read(path)['destination'],'second.test')
+        self.args.take='B'
+        with self.assertRaises(ValueError):self.execute()
+        self.args.from_job='../example'
+        with self.assertRaises(ValueError):self.execute()
+
+    def test_only_weak_areas_are_rewritten(self):
+        criteria={k:{'score':8} for k in [*RUBRIC,'pace','muted']}
+        criteria['click']['score']=5
+        self.assertEqual(flow.revise.targets(dict(criteria=criteria,blockers=[])),['cta'])
+        self.assertEqual(flow.revise.targets(dict(criteria=criteria,
+            blockers=['Слишком быстрые субтитры'])),list(flow.revise.FIELDS))
+
+    def test_invalid_limits_before_initialization(self):
+        for value in ('0','6','2.5','-1','003'):
+            with tempfile.TemporaryDirectory() as tmp:
+                cmd=['node',str(flow.ROOT/'smm.mjs'),'run','--max-attempts',value,
+                     '--brief',str(self.product/'product.json'),'--slug','example','--plan-only']
+                self.assertNotEqual(subprocess.run(cmd,cwd=tmp,capture_output=True).returncode,0)
+                self.assertFalse((Path(tmp)/'.smm-agent').exists())
+
+    def test_resume_after_interrupted_revision_does_not_rewrite(self):
+        render=self.render
+        def interrupt(args,*,pipeline):
+            if self.built:raise RuntimeError('encode failed')
+            render(args,pipeline=pipeline)
+        with patch.object(self,'render',interrupt),self.assertRaisesRegex(RuntimeError,'encode failed'):
+            self.automatic([7],[{'hook':'Did your client sign off?'}])
+        self.value=8
+        with patch.object(flow.revise,'propose',side_effect=AssertionError('repeated model call')):
+            result=self.execute()
+        self.assertEqual(result['attempt'],2)
+        self.assertEqual(result['script']['hook'],'Did your client sign off?')
+        proposal=Path(result['attempts'][0]['job'])/'revision.json'
+        flow.write(proposal,dict(read(proposal),changes={'hook':'Something else?'}))
+        with self.assertRaisesRegex(ValueError,'revision checkpoint'):self.execute()
+
+    def test_only_selected_opening_is_changed(self):
+        self.args.take='B'
+        self.args.channel='reels'
+        result,_=self.automatic([6,9],[{'hook':'I sent the right version.'}])
+        self.assertEqual(result['stage'],'review')
+        self.assertEqual(result['script']['hook'],'I sent the right version.')
+        hooks=[read(Path(h['job'])/'direction.json')[0]['hooks'] for h in result['attempts']]
+        self.assertEqual(hooks[0][0],hooks[1][0])
+        self.assertNotEqual(hooks[0][1],hooks[1][1])
+
+    def test_caption_rewrite_cannot_skip_reaudit(self):
+        original=self.evaluate
+        def grade(folder, product):
+            self.blockers=['Слишком быстрые субтитры'] if self.built==1 else []
+            return original(folder,product)
+        with patch.object(self,'evaluate',grade):
+            outcome,editor=self.automatic([9,8],[{'result':'Approved.'}])
+        self.assertEqual(outcome['stage'],'review')
+        self.assertEqual(outcome['score'],8)
+        self.assertEqual(outcome['attempt'],2)
+        self.assertEqual(self.catalog(),[1,0])
+
+    def test_low_click_only_changes_cta(self):
+        original=self.evaluate
+        def grade(folder, product):
+            report=original(folder,product)
+            if self.built==1:
+                report['criteria']['click']['score']=7
+                report.update(score=7.9,passed=False)
+            return report
+        with patch.object(self,'evaluate',grade):
+            outcome,editor=self.automatic([8,8],[{'hook':'Ignore the audience.', 'cta':'Check the proof now.',
+                                                 'media':'other', 'score':10}])
+        self.assertEqual(editor.call_args.args[0]['editable'],['cta'])
+        self.assertEqual(outcome['changes'],{'cta':'Check the proof now.'})
+        self.assertEqual(outcome['attempt'],2)
+        self.assertEqual(outcome['stage'],'review')

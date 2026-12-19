@@ -20,7 +20,7 @@ Run these commands in your product folder using the [setup instructions](#connec
 | 03 · [Hooks and keywords](production/README.md) | `research --media` scans clips. Codex reviews openings and compares them with supplied keyword data. | `production/shortlist.json` and `visuals.json` |
 | 04 · [Creative brief](#make-a-video) | `plan` drafts two hooks. Codex writes scenes and a weekly plan. `research` compiles timed briefs. | `direction.json` and `production/briefs.json` |
 | 05 · [Video](production/engine/README.md) | `render intro-A` assembles approved media, narration, graphics and subtitles. | `video.mp4`, `voice.wav`, `subtitles.srt` and `cover.jpg` |
-| 06 · [Review](#review-and-publish) | The evaluator scores ten criteria. `revisions` retrieves your comments. | `audience.json` and the revision queue |
+| 06 · [Review](#review-and-publish) | The evaluator scores ten criteria. `run` can rewrite and retry. `revisions` retrieves owner comments. | `audience.json` and the revision queue |
 | 07 · [Publishing](calendar/README.md#schedule-through-buffer) | `calendar` saves local plans. You confirm each Buffer submission. | A local slot or a submitted Buffer job |
 | 08 · [Feedback](ops/README.md#how-the-plan-changes) | `metrics run` matches sales and may swap eligible stories. Rebuilding requires an enabled recipe. | `metrics/feedback.json` and the production log |
 
@@ -43,15 +43,31 @@ For an **existing product**, run `node "$agent" run`. Add `--channel reels` or `
 - **Prepare once.** Install the [render dependencies](production/engine/README.md), calendar dependencies and local Kokoro voice. Set the local evaluator paths. Automated narration currently supports English. Without approved media, the output is an animated text video. Add an optional [asset manifest](production/README.md#automatic-video-inputs) for real product proof.
 - **Use local research.** The runner reads existing competitor sources, measurements, keyword exports and feedback. To refresh external data, run [competitor discovery](ci/README.md) separately. With no comparable evidence it uses a product hypothesis.
 - **Resume safely.** Repeat the same command after an interruption. Each product has its own `jobs/<id>/status.json`. Matching inputs reuse the completed brief, narration, encoded video and audit. A failed evaluator resumes from the private MP4. Changes to the profile, assets, channel, take or research produce a different job.
-- **Read the result.** `review` means the audit passed and the cut is available in [the calendar](#review-and-publish). Refresh an open calendar. `held` (exit 2) retains the video and reasons in the job folder. Edit the inputs before trying again. Technical errors return a nonzero exit. A passing audit never grants approval.
+- **Read the result.** `review` means the audit passed and the cut is available in [the calendar](#review-and-publish). Refresh an open calendar. `held` (exit 2) retains the video and reasons in the job folder. Check the stop reason and the attempt history. Technical errors return a nonzero exit. A passing audit never grants approval.
 
 The single-video runner keeps its own brief and recipe. Existing weekly schedules, other renders and approved profiles stay intact.
+
+### Automatic edits after a low score
+
+```sh
+node "$agent" run --max-attempts 3
+```
+
+The default budget covers **one original and up to two revisions**. Use 1 to turn off retries or set a total of up to 5. This applies to `run`. Direct renders, weekly production and owner comments keep their existing workflows.
+
+1. The evaluator checks the actual MP4. A score of at least **8/10 with zero blockers** ends the loop and opens local review.
+2. For a held cut, the local editor sees the weakest criteria, notes and previous scripts. It can rewrite the opening, action, payoff and call to action. The product profile, media, recorded quote and destination stay fixed. The runner rebuilds the brief, voice, timing, subtitles and video, then audits the new export.
+3. If a rewrite scores worse, the next edit uses the strongest available cut, preferring unblocked cuts. The runner stops early for technical blockers it cannot fix through speech or if no valid new line remains. A held series stays private. Check factual claims, avatar timing and the final call to action yourself.
+
+Read `jobs/<root>/attempts.json` for the scores, changes, best job and stop reason. The CLI prints the best video and its audit. Each job retains its own brief and MP4. Repeating the command reuses prior work. Raising the limit adds only the remaining attempts. A runtime failure stops the command so you can fix the dependency and resume.
+
+To revisit an older series, pass `--from-job` with its 24-character root ID and the same channel and take. This uses the original manifest without overwriting the current one. The profile, research and referenced media must still match. Start a new series after changing those inputs.
 
 ## What still needs automation
 
 | Missing capability | How it works today |
 | --- | --- |
-| **Automatic fixes from review notes** | The calendar records a comment. Codex or an editor updates the scene or recipe, then renders a new version for review. |
+| **Automatic edits from owner comments** | The calendar records a comment. Codex or an editor updates the scene or recipe, then renders a new version for review. |
 | **Choosing a winning hook by sales** | The agent can prioritize a story using attributed sales. Comparing its two openings still requires a separate analysis of retention and conversions. |
 
 **Verify for each product.** Check coverage for the accounts you track, confirm a live Buffer post on each channel and verify that checkout preserves the post code. Public view counts reveal reach. Only your own order data can establish attributed sales.
