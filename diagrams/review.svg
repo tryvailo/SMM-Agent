@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" role="img" aria-labelledby="title2 desc2">
+<title id="title2">Review</title>
+<desc id="desc2">Only a current audit with a score of at least eight and zero blockers admits a video to review. Fix a held cut or revise it using owner notes, then render and score again. Approval still requires a separate publishing confirmation.</desc>
+<defs>
+  <marker id="tip2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#326858" d="M0 1 7 4 0 7Z"/></marker>
+  <style>
+    text {font: 16px Geist,Arial,sans-serif;fill:#526760}
+    .label {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#326858}
+    .heading {font: 36px 'Instrument Serif',Georgia,serif;fill:#fff}
+    .cap {font: bold 20px Geist,Arial,sans-serif;fill:#142f2a}
+    .count {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#dafa81}
+    .route2 {stroke:#326858;stroke-width:2;fill:none;marker-end:url(#tip2)}
+    .box {stroke:#bbd0c6;stroke-width:1.5;fill:white}
+  </style>
+</defs>
+<rect width="960" height="492" fill="#f5f6f1"/>
+<rect width="960" height="88" fill="#142f2a"/>
+<path fill="#dafa81" d="M32 28 56 44 32 60Z"/>
+<text x="76" y="56" class="heading">Which cuts reach the calendar?</text>
+<text x="928" y="48" text-anchor="end" class="count">REVIEW  /  02</text>
+<path class="route2" d="M184 212H236"/>
+<path class="route2" d="M452 212H536"/>
+<path class="route2" d="M720 212H776"/>
+<path class="route2" d="M344 288V344"/>
+<path class="route2" d="M628 288V344"/>
+<path class="route2" d="M244 388H116Q108 388 108 380V256"/>
+<path class="route2" d="M628 432V452Q628 460 620 460H80Q72 460 72 452V256"/>
+<rect x="456" y="180" width="80" height="28" fill="#f5f6f1"/>
+<text x="496" y="200" class="label" text-anchor="middle">Pass</text>
+<rect x="708" y="180" width="80" height="28" fill="#f5f6f1"/>
+<text x="748" y="200" class="label" text-anchor="middle">Yes</text>
+<rect x="356" y="300" width="80" height="28" fill="#f5f6f1"/>
+<text x="396" y="320" class="label" text-anchor="middle">Hold</text>
+<rect x="648" y="300" width="80" height="28" fill="#f5f6f1"/>
+<text x="688" y="320" class="label" text-anchor="middle">Revise</text>
+<path d="M344 136L452 212L344 288L236 212Z" fill="#fff" stroke="#326858" stroke-width="2"/>
+<text x="344" y="208" class="cap" text-anchor="middle">Audit</text>
+<text x="344" y="232" class="" text-anchor="middle">passed?</text>
+<path d="M628 136L720 212L628 288L536 212Z" fill="#fff" stroke="#326858" stroke-width="2"/>
+<text x="628" y="208" class="cap" text-anchor="middle">Owner</text>
+<text x="628" y="232" class="" text-anchor="middle">approved?</text>
+<rect x="32" y="168" width="152" height="88" rx="8" class="box"/>
+<text x="108" y="208" class="cap" text-anchor="middle">Render</text>
+<text x="108" y="232" class="" text-anchor="middle">New MP4</text>
+<rect x="776" y="168" width="152" height="88" rx="8" fill="#dafa81" stroke="#91b74b"/>
+<text x="852" y="208" class="cap" text-anchor="middle">Confirm</text>
+<text x="852" y="232" class="" text-anchor="middle">Per channel</text>
+<rect x="244" y="344" width="200" height="88" rx="8" class="box"/>
+<text x="344" y="384" class="cap" text-anchor="middle">Fix the cut</text>
+<text x="344" y="408" class="" text-anchor="middle">Check the audit</text>
+<rect x="528" y="344" width="200" height="88" rx="8" class="box"/>
+<text x="628" y="384" class="cap" text-anchor="middle">Edit the cut</text>
+<text x="628" y="408" class="" text-anchor="middle">Use review notes</text>
+</svg>

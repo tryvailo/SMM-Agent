@@ -1,67 +1,187 @@
 # SMM Agent
 
-Один репозиторий с инструментами для разных продуктов. Откройте в Codex **папку продукта** и укажите путь к агенту. При расположении проектов рядом достаточно такого запроса.
+**Turn a product brief into short videos for TikTok and Instagram Reels with Codex.** Research competing posts, try two openings for the same demo, and review the finished cut in a local calendar. Once you publish, use tagged orders and competitor trends to decide what to make next.
 
-> Используй ../SMM-Agent/AGENTS.md для текущего проекта. Возьми README, уточни аудиторию и цель, подготовь план на неделю и первый ролик на согласование. Работай локально, без публикации.
+[Try the example](#try-the-example) · [Connect a product](#connect-a-product) · [Make a video](#make-a-video) · [Review and publish](#review-and-publish) · [Download both diagrams](diagrams/workflow.pdf)
 
-Codex собирает профиль и редакционные материалы в сессии продукта. Команды выполняют повторяемые шаги. Папка агента не выбирает последний использованный бренд. Автообнаружение в произвольной сессии не требуется.
+![The owner supplies a brief. Codex researches and plans. Local tools render and check each cut. The owner reviews and publishes. Sales and competitor trends feed back into the weekly plan.](diagrams/workflow.svg)
 
-[Карта процесса](diagrams/index.html) · [PDF](diagrams/smm-flow.pdf) · [Студия для ручного импорта](studio.html) · [Бриф](templates/product.md) · [Профиль](templates/product.json)
+**One checkout serves multiple products.** Open the product folder in Codex. Its audience, sources, recordings, orders and calendar stay in that project's workspace. The shared repository supplies the commands, instructions and templates.
 
-## Запуск из проекта
+## Try the example
 
-Нужны Node.js 24+ и Python 3.9+. Один раз установите зависимости календаря из корня агента командой `npm ci --prefix calendar --ignore-scripts --no-audit --no-fund`. Команды ниже запускайте в папке продукта. Путь к агенту может быть абсолютным.
+With **Node.js 24+** and Git, run this from the folder where you keep your projects. After cloning, the example runs locally without accounts, API keys or a model download.
+
+```sh
+git clone https://github.com/tryvailo/SMM-Agent.git
+cd SMM-Agent
+node plan.js examples/quickstart/product.json - tiktok screen
+```
+
+The [fictional product](examples/quickstart/product.json) helps designers find the approved version of a mockup. The command prints a new folder under `examples/quickstart/runs/`. Open `campaign.json` or compare the two `.txt` voiceover drafts. The folder also contains a storyboard, estimated `.srt` subtitles and a results CSV.
+
+| Time | What the viewer sees or hears |
+| --- | --- |
+| 0–3 s · A | “Which mockup did they approve?” |
+| 0–3 s · B | “Version three has the sign-off.” |
+| 3–9 s | Open the version history and look for the green check. |
+| 9–12 s | Zoom in on the approval beside version three. |
+| 12–15 s | “Share your first proof.” |
+
+Only the opening changes. The `-` skips competitor measurements, so this is an original test idea. The [example shooting brief](examples/quickstart/direction.json) shows how an editor could compress it into a 13-second cut. Rendering comes later.
+
+### Why the biggest post can lose
+
+Run the example again from the agent checkout with [three synthetic posts](examples/quickstart/observations.csv).
+
+```sh
+node plan.js examples/quickstart/product.json examples/quickstart/observations.csv tiktok screen
+```
+
+The point-of-view post has 60,000 views, three times its creator's baseline. Two demos have 20,000 and 9,000 views, reaching 2× and 1.8× their respective baselines. **The planner selects the demo** because two creators cleared the 1.5× threshold. Look for `format: "demo"`, `support: 2` and `lift: 1.9` in the first idea in `campaign.json`. Sales remain unknown.
+
+## Connect a product
+
+### 1. Open your product folder in Codex
+
+Keep the clone next to an existing project, or create a folder containing only a [product brief](templates/product.md). The examples below assume this layout. An absolute path to SMM Agent works too.
+
+```text
+Projects/
+├── SMM-Agent/           Shared tools
+└── my-product/          Open this folder in Codex
+    ├── README.md        Or your own product brief
+    └── .smm-agent/      Created on first use
+```
+
+### 2. Give Codex a starting point
+
+Paste this into the product session. Replace `README.md` with the document you want Codex to use.
+
+```text
+Read ../SMM-Agent/AGENTS.md and follow it for this product.
+Use README.md as the source. Check workspace status, then initialize
+my-product only if no workspace exists. Keep all work in this project.
+
+Draft an English profile for the US market. Identify the audience,
+one conversion goal and three moments we can demonstrate on screen.
+Record sources, assumptions and missing facts. Give me two hooks per
+moment for TikTok and Reels. Use local files only. Stop before rendering.
+```
+
+Codex reads the source, writes the profile and can run the commands below. If you prefer to run them yourself, start a shell **in the product folder**. Set `agent` again in each new shell.
 
 ```sh
 agent=../SMM-Agent/smm.mjs
-node "$agent" init my-project
+node "$agent" init my-product
 node "$agent" status
 ```
 
-Вместо пустого профиля можно сразу передать заполненный JSON третьим аргументом после `init my-project`. Повторный init отказывается перезаписывать рабочую папку. Поле ready относится к заполнению профиля. До продолжения заполните product.json по пути из status. Для текста ролика доступны ru и en. Сайт, хештеги, список известных конкурентов и сторонние подключения необязательны.
+Run `init` once. With a completed [JSON profile](templates/product.json), use `node "$agent" init my-product ./profile.json` instead. Demo profiles are reserved for examples. For an existing workspace, start with `status` and edit the reported `profile` in place.
+
+### 3. Check the profile and generate drafts
+
+Fill in the product name, description, audience, market, language (`en` or `ru`), goal and call to action. Add a `competitors` array (it can be empty) and at least one topic with a unique `keyword`, a `pain`, an `action`, a `result` and visible `proof`. A website and hashtags are optional.
+
+When `status` reports `"ready": true`, the profile is valid. Check media and model availability separately. All product file paths below are relative to the `directory` printed by `status`.
+
+```sh
+node "$agent" plan tiktok screen
+node "$agent" plan reels avatar
+```
+
+Each run creates a fresh draft package in `runs/`. The `avatar` option plans shots with a presenter. You supply or generate the presenter during production. The profile controls the language of your copy. Some CLI messages, generated report headings and calendar controls are in Russian.
+
+## Find an opening worth testing
+
+With Python 3.9+ installed, rebuild the local [competitor report](ci/README.md) and [video shortlist](production/README.md) from your product files.
 
 ```sh
 node "$agent" ci
 node "$agent" research
-node "$agent" plan reels screen
-node "$agent" plan tiktok avatar
 ```
 
-- [Исследование](ci/README.md) работает с файлами проекта. Обновление через сеть требует явного выбора источников и флагов. [Рейтинг](production/README.md) использует локальные снимки. Если нет сопоставимых замеров, агент предлагает собственные гипотезы.
-- plan создаёт в runs/ варианты реплик, раскадровку и черновые субтитры. В сессии Codex выбирает тему и готовит [direction.json](templates/direction.json). Повторный research собирает production/briefs.json. Для недельного плана действуют [правила календаря](calendar/README.md).
-- Для [монтажа](production/engine/README.md) нужны материалы в media/ и заполненный [рецепт](templates/recipe.json) в recipes/ под именем сюжета. Названия файлов шаблона условные. Отдельно настройте локальную модель оценки. Внешняя генерация по умолчанию не нужна.
+Start with reviewed accounts in `discovery.json` or post URLs in `links.json`. With permission to query public sources, use `ci --discover --watch --refresh`. For authorized local clips, use `research --media /absolute/path/to/clips`. Serpstat exports and OpenOutlier are optional. Neither service is required for planning.
+
+| Question | Evidence to use |
+| --- | --- |
+| Which posts attracted attention? | Compare measured views within each platform in `production/ranking.json`. |
+| How did the opening work? | Review the first frames, spoken promise and time to product proof. Record visible evidence in `visuals.json`. |
+| Which words do customers search for? | Record the query, market, date and source. Search volume measures search demand. |
+| Did a format outperform the creator's usual posts? | Supply comparable 72-hour observations using the [CSV rules](ci/README.md#compare-formats). |
+| Did our video sell? | Match confirmed posts to first-party orders and refunds using [campaign codes](ops/README.md#attribute-sales). |
+
+```text
+Review the available clips for this product. For each proposed hook,
+show the source ID, first visible frame, promise and time to proof.
+Separate full reviews from partial clips and metadata. Use the supplied
+keyword export where relevant. Propose seven stories with two openings
+each. Flag ideas that still need evidence. Do not publish.
+```
+
+## Make a video
+
+1. **Choose a story.** Have Codex prepare `direction.json` using the [template](templates/direction.json). Include two hooks, shot instructions, spoken lines and end times. Set `refs` to reviewed post IDs, or `[]` for an original idea. Run `node "$agent" research` again to build `production/briefs.json` and `production/kit.zip`.
+2. **Choose a cut.** Use an ID from the compiled brief, such as `intro-A`. For a campaign, have Codex write the [seven-day plan](calendar/README.md#weekly-plans) in `production/weeks/YYYY-MM-DD.json` and run `node "$agent" metrics status`. Check `issues` before continuing.
+3. **Prepare the edit.** Put approved footage and recordings in `media/` and adapt the [recipe](templates/recipe.json) in `recipes/intro.json`. Match the scene count and durations. Configure the [rendering tools and local evaluator](production/engine/README.md) before running the next command.
 
 ```sh
-node "$agent" research
 node "$agent" render intro-A
+```
+
+For a weekly cut, append `--week YYYY-MM-DD` using the actual week start. Each completed render has its own folder under `renders/` with `video.mp4`, `cover.jpg`, `voice.wav`, `subtitles.srt` and `timeline.json`. Check `audience.json` for the score and reasons.
+
+| Stage | What you need |
+| --- | --- |
+| Drafts and calendar | Node.js 24+. Install the calendar packages once using the command below. |
+| Local research and metrics | Python 3.9+. Public collection also uses curl and yt-dlp. |
+| Editing and review | macOS with SFNS, FFmpeg, ffprobe, Pillow, NumPy, Tesseract with the relevant language data, llama-server and a compatible local model. |
+| Optional production tools | Kokoro for local speech, or a prepared voice track. Portrait animation needs Playwright, Chrome with WebGPU and an initial download. |
+
+## Review and publish
+
+![A failed audit sends the cut back for fixes. A passing audit sends it to the owner, who can request changes or approve. Each channel requires a separate confirmation.](diagrams/review.svg)
+
+```sh
+npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node "$agent" calendar
 ```
 
-Откройте локальный адрес из вывода calendar. При конфликте порта укажите SMM_PORT. В очередь допускаются только проверенные версии с оценкой от 8/10 без блокировок. Публикация требует подключения канала, согласования и подтверждения владельца. Команда revisions выводит замечания к роликам. [Мониторинг и продажи](ops/README.md) работают локально. Запустите `node "$agent" metrics run` для чтения файлов. Для ежедневной проверки публичных профилей на Mac используйте `node "$agent" metrics schedule --at 09:00 --public`. В календаре после обновления появится «Аналитика». Входящие заказы берутся из локального файла продукта.
+Open the printed URL. Set `SMM_PORT` if the port is busy. A current score of **8/10 or higher with no blockers** unlocks review. The score estimates clarity and readability. Watch the video with sound to check facial motion, claims and the reason to click.
 
-## Где лежат данные
+- **Request changes** with a comment. Run `node "$agent" revisions` in a second shell with `agent` set. A new render needs a new review.
+- **Approve a cut** and save a local time and caption for each platform. Local plans stay on your machine.
+- **Schedule through Buffer** by connecting the intended account, checking the final package and confirming each channel. See the [calendar guide](calendar/README.md) for reminders and uncertain delivery.
 
-В проекте каталог `.smm-agent/products/<slug>/` хранит профиль, источники, замеры, сценарии и медиа. У каждого проекта собственная база `.smm-agent/.local/calendar/`. Вся рабочая папка по умолчанию игнорируется Git. Используйте резервные копии для переноса истории. Студия в браузере импортирует данные вручную. Она не читает другие проекты.
+## Let results guide the next week
 
-В агенте остаются общие команды, инструкции, шаблоны и тесты. Прежний автономный режим с `products/<slug>/` и отдельным календарём сохранён. Его данные и машинные зависимости в `.local/` исключены из Git. Новые рабочие папки ничего из него не импортируют.
+Run `node "$agent" metrics run` to read local measurements and generate per-channel codes for eligible cuts. Carry each code through checkout, register the published post, and import trusted sales and refunds. A shared profile link alone cannot identify which video drove a purchase.
 
-## Что учитывает отбор
+The [feedback rules](ops/README.md#how-the-plan-changes) can reorder eligible future stories. Review `metrics/feedback.json` for the evidence. Daily monitoring on macOS and [automatic production](ops/README.md#automatic-production) are separate opt-ins. Both leave publishing with the owner.
 
-[CSV](templates/observations.csv) содержит одну строку на пост, см. [учебную выборку](examples/observations.csv). Имена колонок фиксированы. platform принимает tiktok или reels, market совпадает с профилем. creator — автор, post_id — ID на площадке. topic точно совпадает с keyword без учёта регистра. format принимает demo, pov или before_after. В source указывайте ссылку на пост, а в отдельной заметке сохраняйте дату и способ замера.
+```text
+Read the latest feedback for this product. Show which stories moved
+and why. Separate paid orders, competitor growth and untested ideas.
+For the next eligible story, prepare one revised cut using approved
+assets. Stop at owner review and report any quality blockers.
+```
 
-Для первичной проверки используем organic, age_hours = 72 и просмотры views. baseline_median — медиана просмотров того же автора по предыдущим сопоставимым постам на той же площадке и в том же возрасте. baseline_n — их число, минимум 10. Базу пока готовит исследователь. При неизвестных данных поле остаётся пустым. Для повторного ID в рамках рынка и площадки приоритет у последней строки. Посты разных авторов не дублируйте под одним ID.
+## Reuse the agent
 
-Внутри каждой темы сравниваем форматы по числу авторов, у которых медиана отношений просмотров к базе достигла 1,5. Затем по величине медианы между авторами. Рабочий порог выбран для отбора идей. Он не подтверждает рост продаж. Если подходящих строк нет, генерируем раскадровку по профилю без числовой оценки.
+To add another product, open its folder and repeat the [setup](#connect-a-product) with a different slug. The agent uses the current directory to select the workspace. It never selects a brand from your last session.
 
-## Проверка
+- `.smm-agent/products/<slug>/` holds the profile, research, drafts, media, renders and metrics.
+- `.smm-agent/.local/calendar/` holds that project's decisions and publishing plans.
+- Git ignores the workspace by default. Back it up separately, including the [scheduled metrics directory](ops/README.md#scheduled-storage).
+- The [standalone studio](studio.html) supports manual imports. Legacy agent-local `products/` and `.local/` data stay separate.
+
+### Run the tests
+
+From the agent checkout, after installing the calendar packages, run the following suites.
 
 ```sh
 node --test tests/*.test.js
-npm --prefix calendar test
+node --test calendar/*.test.mjs
 python3 -m unittest discover -s production
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
-
-## Обратная связь
-
-После запуска мониторинга и сверки заказов агент [пересматривает порядок недельных сюжетов](ops/README.md#автоматический-пересмотр-плана). Обновите календарь и откройте «Аналитика» для сравнения дат и оснований. Перед первым фоновым запуском для новой недели выполните `node ../SMM-Agent/smm.mjs metrics status` из папки продукта. По умолчанию пересмотр меняет только план. Если вы [включили автоматическое производство](ops/README.md#производство-после-пересмотра), агент собирает переставленные сюжеты после `metrics run` или ежедневной проверки. Для обработки текущей версии без опроса конкурентов используйте `node "$agent" metrics produce`. Внутренний просмотр доступен в `metrics/production.html` в рабочей папке профиля. Отправка публикаций остаётся отдельным действием.

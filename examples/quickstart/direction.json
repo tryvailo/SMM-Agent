@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "intro",
+    "name": "Which version ships?",
+    "channel": "tiktok",
+    "keyword": "design approval",
+    "refs": [],
+    "why": "Test whether a handoff question or a visible answer makes the demo clearer.",
+    "props": "Two fictional mockups and a screen capture of the approval history.",
+    "hooks": ["Which mockup did they approve?", "Version three has the sign-off."],
+    "scenes": [
+      [3, "Show both mockups.", "Ready to ship?", "hook", "VO"],
+      [9, "Zoom in on the check beside version three.", "Version 3 approved", "Open the version history and look for the green check.", "VO"],
+      [13, "Show the share button.", "Share a proof", "cta", "VO"]
+    ]
+  }
+]

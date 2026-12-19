@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" role="img" aria-labelledby="title1 desc1">
+<title id="title1">Workflow</title>
+<desc id="desc1">The owner supplies the brief. Codex researches competitors and plans stories. Local tools render and score each cut. The owner reviews and confirms publishing. Attributed orders and competitor trends can reorder future stories.</desc>
+<defs>
+  <marker id="tip1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#326858" d="M0 1 7 4 0 7Z"/></marker>
+  <style>
+    text {font: 16px Geist,Arial,sans-serif;fill:#526760}
+    .label {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#326858}
+    .heading {font: 36px 'Instrument Serif',Georgia,serif;fill:#fff}
+    .cap {font: bold 20px Geist,Arial,sans-serif;fill:#142f2a}
+    .count {font: bold 16px 'Geist Mono','Courier New',monospace;fill:#dafa81}
+    .route1 {stroke:#326858;stroke-width:2;fill:none;marker-end:url(#tip1)}
+    .box {stroke:#bbd0c6;stroke-width:1.5;fill:white}
+  </style>
+</defs>
+<rect width="960" height="492" fill="#f5f6f1"/>
+<rect width="960" height="88" fill="#142f2a"/>
+<path fill="#dafa81" d="M32 28 56 44 32 60Z"/>
+<text x="76" y="56" class="heading">From a product brief to the next video</text>
+<text x="928" y="48" text-anchor="end" class="count">WORKFLOW  /  01</text>
+<path class="route1" d="M232 184h32"/>
+<path class="route1" d="M264 392h-32"/>
+<path class="route1" d="M464 184h32"/>
+<path class="route1" d="M496 392h-32"/>
+<path class="route1" d="M696 184h32"/>
+<path class="route1" d="M728 392h-32"/>
+<path class="route1" d="M828 248V328"/>
+<path class="route1" d="M132 328V296Q132 288 140 288H588Q596 288 596 280V248" stroke-dasharray="6 4"/>
+<rect x="178" y="272" width="372" height="28" fill="#f5f6f1"/>
+<text x="364" y="292" class="label" text-anchor="middle">Sales and trends update the plan</text>
+<rect x="32" y="120" width="200" height="128" rx="8" class="box"/>
+<text x="48" y="148" class="label" text-anchor="start">01 / OWNER</text>
+<text x="48" y="180" class="cap" text-anchor="start">Product brief</text>
+<text x="48" y="208" class="" text-anchor="start">Audience, goal</text>
+<text x="48" y="228" class="" text-anchor="start">and constraints</text>
+<rect x="264" y="120" width="200" height="128" rx="8" class="box"/>
+<text x="280" y="148" class="label" text-anchor="start">02 / CODEX</text>
+<text x="280" y="180" class="cap" text-anchor="start">Research</text>
+<text x="280" y="208" class="" text-anchor="start">Competitor clips,</text>
+<text x="280" y="228" class="" text-anchor="start">hooks and keywords</text>
+<rect x="496" y="120" width="200" height="128" rx="8" fill="#dafa81" stroke="#91b74b"/>
+<text x="512" y="148" class="label" text-anchor="start">03 / CODEX</text>
+<text x="512" y="180" class="cap" text-anchor="start">Weekly plan</text>
+<text x="512" y="208" class="" text-anchor="start">Two openings and</text>
+<text x="512" y="228" class="" text-anchor="start">one product demo</text>
+<rect x="728" y="120" width="200" height="128" rx="8" class="box"/>
+<text x="744" y="148" class="label" text-anchor="start">04 / LOCAL</text>
+<text x="744" y="180" class="cap" text-anchor="start">Production</text>
+<text x="744" y="208" class="" text-anchor="start">Footage, voice</text>
+<text x="744" y="228" class="" text-anchor="start">and subtitles</text>
+<rect x="728" y="328" width="200" height="128" rx="8" class="box"/>
+<text x="744" y="356" class="label" text-anchor="start">05 / LOCAL</text>
+<text x="744" y="388" class="cap" text-anchor="start">Quality check</text>
+<text x="744" y="416" class="" text-anchor="start">Current score ≥ 8/10</text>
+<text x="744" y="436" class="" text-anchor="start">and zero blockers</text>
+<rect x="496" y="328" width="200" height="128" rx="8" class="box"/>
+<text x="512" y="356" class="label" text-anchor="start">06 / OWNER</text>
+<text x="512" y="388" class="cap" text-anchor="start">Review</text>
+<text x="512" y="416" class="" text-anchor="start">Watch the cut and</text>
+<text x="512" y="436" class="" text-anchor="start">approve or revise</text>
+<rect x="264" y="328" width="200" height="128" rx="8" class="box"/>
+<text x="280" y="356" class="label" text-anchor="start">07 / OWNER</text>
+<text x="280" y="388" class="cap" text-anchor="start">Publish</text>
+<text x="280" y="416" class="" text-anchor="start">Confirm each post</text>
+<text x="280" y="436" class="" text-anchor="start">and channel</text>
+<rect x="32" y="328" width="200" height="128" rx="8" class="box"/>
+<text x="48" y="356" class="label" text-anchor="start">08 / LOCAL</text>
+<text x="48" y="388" class="cap" text-anchor="start">Measure</text>
+<text x="48" y="416" class="" text-anchor="start">Match post codes to</text>
+<text x="48" y="436" class="" text-anchor="start">orders and refunds</text>
+</svg>

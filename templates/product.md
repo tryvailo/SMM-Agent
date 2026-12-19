@@ -1,22 +1,22 @@
-# Название продукта
+# Product name
 
-## Описание
-Что делает продукт и для кого? Ссылка на сайт или публичная документация, если есть.
+## Product
+What does it do, and for whom? Include approved documentation or a website if available.
 
-## Аудитория
-Кто выбирает? Какую задачу решает? Страна и язык ролика.
+## Audience
+Who chooses the product? What are they trying to do? Specify the market and video language.
 
-## Конверсия
-Какое одно событие считаем успехом? Какой призыв можно использовать?
+## Conversion
+Which single event counts as success? What should the viewer do next?
 
-## Ситуации
-Для каждой ситуации укажите проблему, действие в продукте, видимый результат и способ показать его в кадре.
+## Situations
+For each situation, describe the problem, one action in the product, a visible result and how to prove it on screen.
 
-## Конкуренты
-Известные альтернативы и ссылки. Если неизвестны, агент предложит список для проверки.
+## Competitors
+List known alternatives and verified links. Leave this open if Codex should suggest candidates for review.
 
-## Ограничения
-Стиль, неподтверждённые обещания, доступные материалы и права на голос и аватар.
+## Constraints
+Describe the tone, claims to avoid, available materials and rights to any voice or likeness.
 
-## Каналы и материалы
-Выберите площадки, часовой пояс и формат. Укажите допустимые ссылки и хештеги, если нужны. Какие исходники, голос и ведущего можно использовать? Какие источники данных доступны?
+## Channels and assets
+Specify platforms, time zone and format. List approved URLs and hashtags, recordings, presenters and data sources. Identify which tools may access the network.

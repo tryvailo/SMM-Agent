@@ -1,63 +1,77 @@
-# Мониторинг и продажи
+# Monitoring, attribution and feedback
 
-Все данные принадлежат текущему продукту. Из его каталога выполните команды с Node.js 24+ и системным Python 3.9+. Для самостоятельного каталога вместо `node "$agent" metrics` используйте `python3 -m ops "$PRODUCT"` в корне агента, где PRODUCT указывает на папку с product.json.
+Run commands from your product folder with Node.js 24+ and Python 3.9+. In standalone mode, use `python3 -m ops "$PRODUCT"` from the agent checkout in place of `node "$agent" metrics`. Set `PRODUCT` to the directory containing `product.json`.
 
 ```sh
 agent=../SMM-Agent/smm.mjs
 node "$agent" metrics run
-node "$agent" metrics schedule --at 09:00 --public
 node "$agent" metrics status
-node "$agent" metrics stop
 ```
 
-Последняя команда отключает расписание. Для смены времени остановите его и установите снова. Разовый прямой опрос запускается через `metrics run --public`. Без флага читаются только локальные файлы. Состояние расписания выводит status. Эта команда также обновляет отчёт и перечитывает выгрузки. Отчёт сохраняется в metrics/index.html и доступен из обновлённого календаря. База metrics/metrics.sqlite и CSV находятся в каталоге продукта. Сохраняйте их вместе с резервной копией профиля. Сбой одного CSV откатывает весь импорт этого файла, помечает отчёт и возвращает код 2.
+`run` reads local files by default. Add `--public` for a single public check. `status` also rereads exports, updates the report and shows the schedule. Open `metrics/index.html` or refresh the calendar. Back up `metrics/metrics.sqlite` and the CSV files with your profile. A malformed CSV rolls back that file's import, marks the report and returns exit code 2.
 
-## Хранение фоновой задачи
+## Schedule monitoring
 
-При установке на macOS задача получает собственный каталог в ~/Library/Application Support/SMM-Agent/ с идентификатором пути продукта. Команда переносит туда выделенную директорию metrics и оставляет на её месте ссылку. Вся работа ведётся с одной базой. Резервная копия должна включать содержимое по ссылке. stop снимает расписание и сохраняет историю. Перед переносом проекта на другой компьютер остановите задачу, скопируйте содержимое metrics как обычную папку и заново установите расписание.
+On macOS, `node "$agent" metrics schedule --at 09:00` installs a daily local check. Append `--public` to enable direct public requests. Use `node "$agent" metrics stop` to stop the schedule while keeping history. Stop and reinstall to change the time.
 
-В фоновом каталоге есть автономная копия обработчика, имя и рынок продукта, правила ссылок и выбранные публичные источники. По умолчанию медиатека, содержимое встреч и учётные записи туда не переносятся. После добавления роликов, изменения целей, источников или обновления кода выполните metrics status в проекте. Команда синхронизирует обработчик, источники и коды. Входящие CSV читаются напрямую при каждом срабатывании.
+The user LaunchAgent runs in an active session at local time when the Mac is available. Inspect `metrics/heartbeat.json` for the last scheduled result. Further automatic runs on a day with a public measurement only reconcile local files. Runs for the same product exclude one another. Use a single `run` with other schedulers.
 
-## Расписание и источники
+### Scheduled storage
 
-Пользовательский LaunchAgent на macOS запускает задачу по местному времени в активном сеансе. Компьютер должен быть доступен. Результат последнего запуска планировщика хранится в metrics/heartbeat.json. Повторный автоматический запуск в день публичного замера только сверяет локальные данные. Задачи одного продукта защищены от одновременного запуска. Для другого планировщика подходит разовый run.
+Installation creates a directory under `~/Library/Application Support/SMM-Agent/` keyed by product path. It moves `metrics/` there and leaves a symlink to keep one database. Include the target contents in backups. Before migrating, stop the job, copy the actual contents as a regular directory and reinstall the schedule on the new computer.
 
-Список берётся из accounts.json, discovery.json → watch и links.json. Для профиля задайте creator без @, brand и platform (tiktok или reels). Для официального аккаунта укажите official=true, для стороннего автора перечислите допустимые упоминания в terms. За запуск проверяется до 16 профилей по 20 последних записей и до 4 отдельных ссылок на площадку с ротацией. Поиск и обновление списков выполняются отдельно.
+The background copy includes the worker, product name, market, link rules and selected public sources. Media, private recordings and accounts are excluded by default. Run `metrics status` after adding cuts or changing goals, sources or code to sync the worker, sources and codes. Each tick reads incoming CSV files directly.
 
-Публичный опрос требует установленного yt-dlp. Данные запрашиваются напрямую у площадок без cookies, авторизации и скачивания роликов. Вход или лимит останавливает оставшиеся запросы к площадке. При отсутствии доступа добавьте разрешённую выгрузку в metrics/observations.csv по заголовку из файла. Время measured указывайте по источнику, для даты без времени допустим YYYY-MM-DD. Один пост и один момент замера дают одну запись. В отчёте «новые» означает впервые встреченные после исходного снимка. При разных интервалах абсолютный прирост нельзя сравнивать как скорость. После мониторинга команды ci и research используют последние замеры. Утверждённые материалы не пересобираются по расписанию.
+## Choose competitors
 
-## Привязка продаж
+The worker reads `accounts.json`, `discovery.json` → `watch` and `links.json`. Give each account a `creator` without `@`, `brand` and `platform` (`tiktok` or `reels`). Set `official` to true for brand accounts. List allowed mentions in `terms` for independent creators. Each run rotates through up to 16 profiles with 20 recent posts each and up to four individual links per platform. Discover and curate sources separately.
 
-1. В metrics.json рядом с product.json можно задать channels (по умолчанию tiktok и instagram), destination (полная HTTPS-ссылка на собственный путь заказа), parameter (имя параметра кода, по умолчанию campaign), decimals (число знаков после запятой по коду валюты, по умолчанию 2). Без ссылки остаётся код для передачи вместе с заказом.
-2. Запустите metrics run после оценки ролика. Для каждого допущенного видео и канала создаётся независимый код. Ссылка в отчёте требует переноса параметра до записи заказа. Проверьте этот путь в продукте. Общая ссылка в профиле без кода конкретного ролика не даёт такой детализации. Повторное размещение того же файла требует отдельного кода через `metrics repeat <каталог-рендера> <новая-метка>`.
-3. После фактического выпуска внесите code,post_id,published_at,views_7d в metrics/posts.csv либо используйте `metrics post <код> <ID> <время-ISO> [--views N]`. Время в ISO 8601 с часовым поясом. Не указывайте просмотры до истечения 7 дней. Это регистрация факта размещения. Отправки в соцсети не происходит.
-4. Продукт или его оператор предоставляет в metrics/events.csv проверенную выгрузку в UTF-8. Расписание импортирует её автоматически. Пишите сначала во временный файл и затем переименовывайте. Не включайте почту, ключи, IP, имена, токены и необработанные данные клиентов. Используйте непрозрачные ID событий и заказов. Сама выгрузка остаётся на диске владельца. В базе ID заказа и события сохраняются в виде хешей.
+Public polling uses yt-dlp without cookies, sign-in or video downloads. Login requirements or rate limits stop remaining requests to that platform. Alternatively, import an authorized export into `metrics/observations.csv` using its generated header. Use the source timestamp for `measured` or `YYYY-MM-DD` when only the date is known. One post and timestamp make one observation. A new post is one first seen after the baseline snapshot. Compare growth rates over equivalent intervals.
+
+The `ci` and `research` commands can use updated measurements. The scheduler leaves approved cuts intact.
+
+## Attribute sales
+
+1. Optionally create `metrics.json` beside `product.json`. Set `channels` (defaults to `tiktok` and `instagram`), `destination` (your HTTPS checkout path), `parameter` (defaults to `campaign`) and `decimals` by currency (defaults to two). Without a URL, pass the code with the order directly.
+2. Run `metrics run` after evaluation. Each eligible video and channel receives its own code. Verify that your product carries the code through checkout. A shared profile link without a code cannot identify an individual video. For a repost, use `metrics repeat <render-directory> <new-label>`.
+3. Once live, record `code,post_id,published_at,views_7d` in `metrics/posts.csv` or use `metrics post <code> <post-id> <ISO-time> [--views N]`. Include the time zone. Wait seven days before supplying views. This records an existing publication.
+4. Have your product or operator supply trusted UTF-8 events in `metrics/events.csv`. Write a temporary file and rename it into place. Use opaque event and order IDs. Exclude emails, keys, IP addresses, names, tokens and raw customer data. The file stays on disk. The database stores hashes of event and order IDs.
 
 ```csv
 event_id,event,at,code,order_id,amount_minor,currency
 ```
 
-Для click, download, install заполните первые четыре поля и оставьте последние три пустыми. Для paid передайте только подтверждённую оплату, ID заказа, положительную сумму в минимальных единицах валюты и трёхбуквенный код валюты. Для refund нужен отдельный event_id с тем же order_id, суммой возврата и валютой. Без кода оставьте поле пустым. Повтор неизменной строки безопасен. Вторая оплата с тем же заказом и несовместимые возвраты отклоняются. Импорт добавляет события, удаление строки не удаляет историю.
+| Event | Fields |
+| --- | --- |
+| `click`, `download`, `install` | Supply the first four fields. Leave the last three empty. |
+| `paid` | Supply a confirmed order ID, positive amount in minor units and three-letter currency. |
+| `refund` | Use a new event ID, the same order ID and currency, and the refund amount. |
 
-Правило зачёта — точный код размещения, подтверждённая дата и оплата в интервале от публикации включительно до 30 суток исключительно. Возврат уменьшает сумму и снимает продажу при полном возврате даже после 30 дней. Валюты не суммируются между собой. Без ID публикации, кода или даты продажа остаётся вне привязки. Подтверждение при последующем импорте пересчитывает результат. При наличии views_7d считаем продажи после полных возвратов на тысячу просмотров. Клик, скачивание и установка учитываются отдельно и только по явно переданным событиям. Связь с кодом не доказывает причинное влияние видео.
+Leave missing codes empty. Repeated identical rows are safe. The importer rejects duplicate payments for one order and incompatible refunds. Removing a row leaves imported history intact.
 
-Сам агент не подключается к банковским, платёжным или аналитическим API, не меняет сайт и не проверяет подлинность файла заказов во внешней системе. Если продукт не выгружает события, без первоначальной настройки экспорта доступны только имеющиеся файлы и ручное пополнение.
+An exact placement code, post ID and confirmed publication time are required. The payment window starts at publication and ends just before day 30. Later confirmation recalculates attribution. Refunds reduce revenue even after 30 days. A full refund also removes the sale. Currencies stay separate. With `views_7d`, the report shows net sales per thousand views. Clicks, downloads and installs count only when supplied. A code establishes a match without proving causality.
 
-## Автоматический пересмотр плана
+SMM Agent reads your exports. It does not modify checkout, verify orders against external systems or connect to banking, payment or analytics APIs. Arrange a trusted export or enter verified events manually.
 
-После каждой сверки заказов агент проверяет недельные ТЗ и обновляет раздел «Пересмотр плана» в аналитике. Команды metrics run и metrics status запускают тот же расчёт, что и фоновая задача. Выполните metrics status после создания или изменения исходной недели. В фоне доступны сохранённые названия, ключевые слова, хуки, расписание и ID примеров. База календаря остаётся в проекте. Для сборки видео требуется явный список разрешённых файлов.
+## How the plan changes
 
-- **Продажи.** Основа решения — подтверждённые посты с датой размещения от 30 до 180 суток назад и ненулевыми просмотрами на седьмой день. Используем точную атрибуцию из раздела выше. Суммируем продажи за вычетом полных возвратов и делим на сумму просмотров. Каждую площадку считаем отдельно. Минимум для приоритета — 2 разных поста, 1 000 просмотров и 3 продажи. Для двух подходящих тем требуется преимущество более 25% на сопоставимой площадке. Противоречие между каналами сохраняет порядок.
-- **Конкуренты.** При отсутствии достаточных данных о продажах разрешён эксперимент по явно перечисленным refs. Берём последнюю пару замеров одного ролика у одного автора и провайдера с интервалом 6–96 часов. Последний замер не старше 48 часов. Исходная база от 100 просмотров, прирост не менее 25 и 5%. Исключаем платное размещение, неоднозначные ID, даты без времени и неполные замеры. Неизвестное размещение допускается как гипотеза. При нескольких источниках по теме выбираем наибольший прирост за сутки. Если сигнал есть у обеих соседних тем, одного роста просмотров для перестановки недостаточно.
-- **Границы.** Не более одного обмена соседних сюжетов относительно исходной недели. Время и набор каналов должны совпадать. Переносятся сценарии, обе версии хука, ссылки и подписи. Дата, время и код дня остаются в слоте. Защищены сутки до ближайшего размещения, прошлые дни, все смонтированные сюжеты, ручные закрепления и вторая половина уже закреплённой пары. Значения порогов — редакционные ограничения для пробного запуска. Они не показывают статистическую значимость.
-- **История.** При повторном запуске с теми же данными версия не дублируется. Предыдущий эксперимент остаётся при пропуске замера. Новые достаточные данные по продажам могут его заменить. При возвратах пересчитываем приоритет продаж. Если ошибка в выгрузке или есть несопоставленные возвраты, автоматические изменения приостанавливаются. История и даты решений хранятся в таблице editorial_log. Интерфейс показывает 14 последних записей.
-- **Применение.** Действующий порядок находится в metrics/feedback.json и читается календарём вместе с исходным ТЗ. Календарь проверяет контрольную сумму исходной недели и соответствие всех семи сюжетов. Изменение исходного файла делает прежнюю перестановку недействительной. Для нового статического экспорта используйте calendar/export-week.mjs. Проверьте даты после обновления календаря. Агент не меняет согласования, сохранённые задания и отправленные публикации. Команда plan приоритизирует подтверждённые темы по точному совпадению ключевой фразы для запрошенной площадки в течение 48 часов после расчёта.
+After each reconciliation, the agent checks weekly briefs and refreshes `metrics/feedback.json`. Run `metrics status` after creating or editing a week. The scheduler uses synchronized titles, keywords, hooks, slots and reference IDs. The calendar database stays in the project.
 
-Необязательные поля задаются внутри feedback файла metrics.json. Поле enabled со значением false приостанавливает следующие изменения. В pin перечислите slug закреплённых сюжетов или установите pinned в исходном ТЗ. В groups укажите соответствие slug одной редакционной теме для повторных тестов в разные недели. По умолчанию используется точный slug, общий для A и B. В topics можно передать соответствие ключевой фразы объекту с полями slug и refs, даже если ещё нет недельного плана. Приоритет темы не означает, что выбран лучший хук. Производство можно включить отдельно. Согласование и публикация остаются у редактора.
+**Sales take priority.** Use confirmed posts aged 30–180 days with positive seven-day views. Divide sales after full refunds by total views, separately for each platform. A priority requires at least two distinct posts, 1,000 views and three sales. When both topics qualify, one must lead by more than 25% on a comparable platform. Conflicting channels preserve the order.
 
-## Производство после пересмотра
+**Competitor growth can suggest an experiment.** With insufficient sales evidence, use explicit `refs`. Compare the latest two samples of the same post, creator and provider, 6–96 hours apart. The latest must be at most 48 hours old. Require at least 100 starting views and growth of at least 25 views and 5%. Exclude paid posts, ambiguous IDs, date-only samples and incomplete measurements. Unknown placement supports a hypothesis only. Use the highest daily gain per topic. Growth alone cannot swap two neighboring topics when both show a signal.
 
-Без файла autoproduction.json ничего не рендерится. Подготовьте его рядом с product.json только для готовых сюжетов. Имена ниже условные.
+**Only one adjacent pair can swap relative to the original week.** Channel sets and times must match. Scripts, both hooks, references and captions travel with the story. Dates, times and day codes stay in their slots. Past dates, the next 24 hours, rendered stories, manual pins and the other half of a locked pair are protected. These editorial thresholds do not establish statistical significance.
+
+**History survives recalculation.** Identical input creates no duplicate revision. A missed measurement preserves an existing experiment. Sufficient sales data can supersede it. Refunds trigger recalculation. Import errors or unmatched refunds pause changes. The `editorial_log` table stores decisions and dates. The interface shows the latest 14.
+
+The calendar validates the original week's digest and all seven stories. Editing that source invalidates the previous permutation. Regenerate static exports with [the calendar exporter](../calendar/README.md#weekly-plans) and verify dates. Approvals, saved jobs and submitted posts stay unchanged. For 48 hours after calculation, `plan` can prioritize matching keywords for the requested channel. A topic priority alone cannot select a winning hook.
+
+Optional `feedback` fields inside `metrics.json` control the rules. Set `enabled` to false to pause changes. List story slugs in `pin` or set `pinned` in the original brief. Map slugs to a shared topic in `groups` for repeat tests across weeks. The default uses one exact slug for A and B. Map keywords to objects containing `slug` and `refs` in `topics` even before you have a week.
+
+## Automatic production
+
+This is opt-in. Create `autoproduction.json` beside `product.json` for prepared stories only. Replace the placeholder names and assets with your own.
 
 ```json
 {
@@ -68,26 +82,24 @@ event_id,event,at,code,order_id,amount_minor,currency
 }
 ```
 
-Рецепт recipes/example.json использует обычный формат Production Engine. Дополнительный объект scripts задаёт список сцен для default и при необходимости для sales, experiment или shift. Первая реплика сценария берётся из выбранного варианта A. В каждой сцене укажите seconds (кратно кадру 1/30 с), spoken, overlay, action. Например, для двух сцен внутри рецепта можно использовать такой блок.
+Use a [production recipe](../production/engine/README.md) in `recipes/example.json`. Add `scripts` with a `default` sequence and optional `sales`, `experiment` or `shift` sequences. The following fragment assumes a two-scene recipe. Set `seconds` in multiples of 1/30 second.
 
 ```json
 {
   "scripts": {
     "default": [
-      {"seconds": 3, "spoken": "@hook", "overlay": "Before", "action": "Показать исходный вопрос"},
-      {"seconds": 4, "spoken": "@cta", "overlay": "Try it", "action": "Показать действие и адрес"}
+      {"seconds": 3, "spoken": "@hook", "overlay": "Before", "action": "Show the original question"},
+      {"seconds": 4, "spoken": "@cta", "overlay": "Try it", "action": "Show the action and URL"}
     ]
   }
 }
 ```
 
-- Длина списка совпадает с scenes. Первая реплика всегда @hook. Дальше можно брать @1, @2 и другие номера исходных блоков с нуля, @cta из профиля или заранее проверенный текст. Используются только VO. Локальная запись recording должна иметь expected с точной репликой. Иначе движок останавливается. Для синтеза оставьте recording пустым и установите локальный голос. Необязательное поле week ограничивает рецепт одной неделей, notes описывает фактическую демонстрацию.
-- Включите localVoice для синтеза в фоне. При синхронизации установленные зависимости голоса копируются один раз средствами APFS. Список assets задаёт точные относительные пути внутри media, включая фоны, логотип, звук, доказательства и при необходимости подготовленную мимику. На Mac фоновый обработчик получает только указанные медиа, профиль, ТЗ, рецепты и штатный код. Расширение студии доступно только собственному продукту в каталоге студии. Проверьте настройки локального оценщика. Для новой мимики без кэша движок загружает ресурсы до открытия портрета и звука.
-- После изменения файлов выполните `node "$agent" metrics status` для синхронизации. Из отдельной папки профиля без workspace используйте в корне агента `python3 -B -m ops <папка> status`. Команда produce вместо status сразу обрабатывает актуальную перестановку без повторного сетевого опроса конкурентов. Автоматически обработка запускается после run и ежедневного tick. Смена профиля, ТЗ, рецепта, медиа, даты или приоритета во время сборки отменяет сохранение. Перед фоновым запуском действует последний синхронизированный снимок.
-- Журнал находится в metrics/production.json. needs_recipe означает, что история ещё не разрешена для производства. failed повторяется при следующем запуске, если приоритет сохраняется и осталось больше суток. Успешные сборки хранятся в metrics/produced с материалами и script.json. Готовая версия закрепляет дату, включая результат held. Доработка выполняется отдельной версией. Изменения в календарь попадают после обновления списка. Для согласования нужна актуальная оценка от 8/10 без блокеров. Одобрение, планирование и отправка сюда не входят.
+- Match the scene count. Begin with `@hook` from variant A. Subsequent lines can use zero-based original blocks such as `@1` and `@2`, the profile's `@cta` or reviewed text. Only `VO` is supported. A local `recording` needs matching `expected` text. For synthesis, omit the recording and configure local voice. Use `week` to restrict a recipe and `notes` to describe the actual demonstration.
+- Enable `localVoice` for background speech. The Mac copies installed voice dependencies once using APFS. List exact relative paths in `assets` for backgrounds, logos, sound, proof and cached performances. The worker gets only selected media, the profile, briefs, recipes and standard code. Studio extensions are restricted to their own studio product. Verify the local evaluator. Uncached portrait animation loads resources before opening the image or audio.
+- Run `node "$agent" metrics status` after changes. The scheduler uses the latest synchronized snapshot. Use `node "$agent" metrics produce` to process the current revision without polling competitors. Enabled production also follows `run` and the daily tick. Changes to the profile, brief, recipe, assets, date or priority during a build cancel the save.
+- Inspect `metrics/production.json`. A `needs_recipe` story lacks production authorization or preparation. A `failed` run retries on the next pass if the priority remains and more than a day is left. Completed runs in `metrics/produced/` include assets and `script.json`. Even a `held` result locks the date.
+- To rework a held cut, change its recipe and run `metrics produce --rework <run-name>`. The worker verifies the earlier score, hashes, date and current assignment. It creates another version while preserving the old file. This path cannot replace an accepted cut.
+- An encoded cut waiting for evaluation stays in `metrics/pending/`. After evaluator failure, rerun with the same inputs and the same `--rework` argument if applicable. The next run resumes evaluation. A missing audit keeps the cut out of the calendar.
 
-Для доработки held измените рецепт и выполните `metrics produce --rework ИМЯ_СБОРКИ`. Команда проверяет оценку и хеши предыдущего видео, прежнюю дату и актуальность задания. Она создаёт отдельную версию, сохраняя старый файл. Принятую работу этим способом заменить нельзя.
-
-Проверенный монтаж ждёт оценки отдельно в metrics/pending. При сбое оценщика следующий запуск с теми же входными данными продолжит с оценки. Доработку после сбоя запускайте с тем же --rework. Пока оценка отсутствует, файл недоступен в календаре.
-
-Внутренний просмотр доступен в metrics/production.html после запуска производства. Там видны последние версии, в том числе находящиеся вне согласования. Календарь независимо проверяет файлы и результаты оценки.
+Open `metrics/production.html` for internal previews including held cuts. Refresh the calendar to see eligible versions. It independently checks files and the current audit. Review requires at least 8/10 and zero blockers. Approval, scheduling and publication remain separate owner actions.

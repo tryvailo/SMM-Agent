@@ -1,54 +1,56 @@
-# Контент-календарь
+# Content calendar
 
-Из папки продукта выполните `node ../SMM-Agent/smm.mjs calendar` и откройте адрес из вывода. База в .smm-agent/.local/calendar/ относится только к этому проекту. Для команд из корня агента ниже задайте PRODUCT равным directory из status и WEEK равным дате начала недели.
+Install the calendar packages once, then run the server from the **product folder**. Open the printed address and leave the process running. Each project uses its own `.smm-agent/.local/calendar/` database.
 
-## Прежний автономный режим
+```sh
+npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
+node ../SMM-Agent/smm.mjs calendar
+```
 
-Откройте двойным щелчком **Content Calendar.command** в корне SMM Agent и оставьте окно Терминала открытым. В браузере откроется [календарь](http://127.0.0.1:47841/). При повторном запуске открывается тот же календарь. Для ручного запуска на другой машине установите Node.js 24+ и выполните в корне студии
+## Review a cut
+
+1. Select the product and refresh after rendering. A standard run needs `video.mp4`, `cover.jpg` and `timeline.json` in `renders/<run>/`. Hashes must match. The video limit is 100 MB.
+2. Watch the video with sound. Expand the viewer assessment for all ten criteria. Only a current audit with **at least 8/10 and no blockers** qualifies for owner review. Changes to video, voice, subtitles, timeline or profile invalidate the audit. Weekly cuts must also match the active script. Older files and history remain available outside review.
+3. To request changes, leave a comment. Find it in the revision queue or run `node ../SMM-Agent/smm.mjs revisions` in the product folder. The JSON contains the product, variant, checksum, timeline path and comment. Ask Codex to rebuild separately. Returning a cut to review keeps its version. A new render gets a separate card and requires fresh approval. Keep previous directories for history.
+4. To repeat an assessment, set `PRODUCT` to the absolute `directory` from `status` and `RUN` to the render directory name. From the agent checkout run `python3 -m production.audience "$PRODUCT" "$PRODUCT/renders/$RUN"`. Refresh the calendar. A changed brief requires a new edit.
+
+The evaluator uses production lines and Tesseract text recognition. It compares the audio mix to the voice track and checks subtitle timing. Screen URLs may be misread. Review claims, facial expression and lip sync yourself. Measure actual clicks separately.
+
+## Schedule through Buffer
+
+1. Choose TikTok or Instagram Reels. Check caption, date, time, time zone, publishing mode and disclosures. Save one local plan per channel and version, even before approval. The grid uses browser time and the form retains your chosen zone. A saved plan stays local even after its due time.
+2. Connect Buffer through OAuth. Add the intended channels in Buffer first. Select the organization, load its channels, explicitly choose the destination account and save the plan again.
+3. After approving the cut, open the Buffer handoff and review the final package. Confirm the exact version, account and time. The final scheduling button uploads the video and calls `create_post`. Repeat for each channel. This integration uses reminders for personal Instagram accounts. Finish reminders on the phone with appropriate disclosures. Check third-party brand disclosures separately.
+4. Request a status update and verify the scheduled time in Buffer. Edit or cancel sent jobs there. If the response is lost, retries are blocked. The calendar checks for a unique match on account, time, text and video ID. Inspect the queue manually if uncertain to avoid duplicate posts.
+
+The built-in [Buffer MCP](https://developers.buffer.com/guides/integrations/mcp.html) client uses the [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) independently of global Codex settings. MP4 uploads use a temporary URL on `uploads.buffer.com`. A confirmation lasts five minutes and is bound to the version, plan and session. Changes invalidate it.
+
+## Weekly plans
+
+Have Codex prepare `production/weeks/YYYY-MM-DD.json` in the product directory. Use the week start as `week`, set `zone` and supply seven consecutive `items`. Give each day a unique story slug, date, code, two hooks, script variants with blocks, references and two slots. Use `tiktok` and `instagram` for slot platforms, local date and time in `local`, and a caption in `text`. Use research from the same product. See the [week reader](weeks.mjs) and [test cases](weeks.test.mjs).
+
+Run `node ../SMM-Agent/smm.mjs metrics status` from the product folder. Check the effective order before rendering. The grid uses browser time and the HTML export uses campaign time. A saved MP4 plan overrides its corresponding suggested slot until you delete the local plan. An internal day code alone cannot attribute orders. Use [placement codes](../ops/README.md#attribute-sales).
+
+For direct commands from the agent checkout, set `PRODUCT` as above and `WEEK` to the week start. Replace `intro-A` with an actual variant backed by a recipe and media. Keep the original weekly brief after rendering because its hash binds the cut.
+
+```sh
+python3 -m production.engine "$PRODUCT" intro-A --week "$WEEK"
+node calendar/export-week.mjs "$PRODUCT" "$WEEK"
+```
+
+## Research links
+
+The opening's research link requires the SHA-256 of `production/briefs.json` to match `brief_sha256` in `timeline.json` and the opening line to match the variant. Sources include `intel.json`, `visuals.json`, the briefs and optional `keyword-research.json` and `hook-research.json`. Set shared captions in `series` by slug. Saved plans take precedence. Rebuild the standalone report with `node calendar/research.mjs "$PRODUCT"` from the agent root.
+
+## Storage and standalone mode
+
+The server listens on `127.0.0.1`. Decisions persist in `calendar.sqlite`. OAuth and one-time confirmations live in memory. Reconnect after restarting. Disconnecting leaves submitted jobs intact. Refresh their status manually.
+
+For legacy standalone data under the agent's `products/<brand>/`, open `Content Calendar.command` on macOS or run the commands below from the agent checkout. The default [standalone calendar](http://127.0.0.1:47841/) uses `.local/calendar/`. Use `SMM_PORT`, `STUDIO_ROOT` and `SMM_DATA` to isolate another instance. Run one server per database.
 
 ```sh
 npm ci --prefix calendar --ignore-scripts --no-audit --no-fund
 node calendar/server.mjs
 ```
 
-## Работа с видео
-
-1. Выберите продукт. Нажмите ↻ после сборки. Проект читает каталоги `products/<brand>/renders/<run>/` с файлами video.mp4, cover.jpg и timeline.json. Требуется совпадение SHA-256. Максимальный размер видео 100 МБ.
-2. Посмотрите ролик со звуком. «На доработку» требует комментарий. Он попадёт в историю и очередь. Фильтр «На доработке» показывает такие ролики. Кнопка «Вернуть на проверку» относится к той же версии. После пересборки новый ролик появится отдельной карточкой. Согласование старой версии не переносится.
-3. Во вкладке «Публикация» выберите TikTok или Instagram Reels. Проверьте предложенную подпись, дату, время, часовой пояс, режим и маркировки. «Сохранить план» записывает локальный черновик даже до согласования. Можно сохранить по одному заданию на каждую площадку для каждой версии. На неделе указано время вашего браузера, в форме сохранён выбранный часовой пояс.
-4. Нажмите «Подключить Buffer» и войдите через OAuth. В Buffer должны быть добавлены нужные каналы. Для нескольких организаций выберите нужную и нажмите «Загрузить каналы». В форме публикации явно выберите аккаунт и ещё раз сохраните план.
-5. После согласования ролика нажмите «В Buffer». Сверьте финальный пакет и отметьте подтверждение. Только кнопка «Запланировать в Buffer» загружает видео и вызывает create_post. Повторите для второй площадки. В режиме напоминания завершите публикацию с маркировками в приложении на телефоне. Личный Instagram требует напоминания. Для интеграций с чужим брендом автоматические маркировки этого проекта не подходят.
-6. «Проверить статус» запрашивает состояние задания. Сверьте дату в очереди Buffer. Изменение и отмена отправленных заданий доступны в самом Buffer. При потере ответа повтор заблокирован. Календарь ищет единственное совпадение аккаунта, времени, текста и ID видео. При неопределённости вручную проверьте очередь. Не создавайте дубликат.
-
-## Очередь доработок для Codex
-
-Команда `node ../SMM-Agent/smm.mjs revisions` в папке продукта выводит JSON с комментарием, продуктом, вариантом, контрольной суммой и путём к монтажному плану. Это локальные задачи. Пересборка по комментарию выполняется отдельно по запросу владельца. Сохраняйте предыдущие каталоги рендеров для доступа к истории.
-
-## Данные и проверка
-
-Локальный сервер слушает только 127.0.0.1. Пользовательские решения сохраняются в .local/calendar/calendar.sqlite в папке проекта. База исключена из Git. Сеанс OAuth и одноразовые подтверждения хранятся в памяти. После перезапуска потребуется повторно войти. Отключение сеанса не отменяет отправленные задания. Статусы обновляйте вручную. Локальный план сам по себе никогда не отправляется, даже если наступило его время.
-
-Встроенный клиент [Buffer MCP](https://developers.buffer.com/guides/integrations/mcp.html) использует официальный [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk). Подключение отдельное от глобальной конфигурации Codex. Передача MP4 выполняется по временному адресу uploads.buffer.com. Подтверждение действует пять минут и привязано к версии видео, плану и сеансу. Изменения аннулируют прежнее подтверждение.
-
-Для проверки выполните `npm --prefix calendar test`. Тесты используют временную базу и имитацию ответов Buffer, без публикации в соцсетях. Переменные SMM_PORT, STUDIO_ROOT и SMM_DATA позволяют запустить изолированную копию. Не запускайте несколько процессов для одной базы.
-
-## Конкуренты и ключевые слова
-
-Ссылка под вступлением требует совпадения SHA-256 production/briefs.json с brief_sha256 в timeline.json и первой реплики с вариантом ТЗ. Данные берутся из intel.json, visuals.json, production/briefs.json и дополнительных keyword-research.json и hook-research.json в каталоге продукта. Общая подпись задаётся в series по slug. Сохранённые планы имеют приоритет. Для обновления автономного HTML выполните из корня `node calendar/research.mjs "$PRODUCT"`.
-
-## Недельный план
-
-
-Файл production/weeks/YYYY-MM-DD.json внутри продукта содержит семь последовательных дней, два хука на сюжет и отдельные предложения по времени и подписи для TikTok и Reels. Источники по ID и частоты берутся из исследования того же продукта. На календарной сетке время браузера, в недельном HTML исходное время кампании. Код сюжета внутренний, автоматическая атрибуция целевых действий не подключена.
-
-Рендер для основного хука запускается из корня студии командой `python3 -m production.engine "$PRODUCT" intro-A --week "$WEEK"`. Другие сюжеты потребуют соответствующих материалов и рецептов. Сохраняйте исходное ТЗ после рендера, привязка проверяет его хеш. Чтобы заново выгрузить HTML, выполните `node calendar/export-week.mjs "$PRODUCT" "$WEEK"`.
-
-«ТЗ к съёмке» и «Время по ТЗ» показывают редакционные предложения. Отдельно сохранённый план MP4 заменяет предложение на соответствующей площадке. При удалении локального плана исходное предложение снова видно. Задания Buffer требуют согласования и подтверждения.
-
-## Глазами зрителя
-
-После рендера SMM Agent автоматически проверяет MP4. В очередь согласования попадают только версии с проходной оценкой от 8,0/10 и без технических блокировок. Если изменились видео, голосовая дорожка, субтитры, таймлайн или профиль продукта, отчёт теряет силу. Недельный ролик также должен соответствовать действующему сценарию. У прежних карточек сохраняются локальная история и исходники. Их разбор доступен в разделе «Вне согласования». На странице ролика раскройте «Глазами зрителя», чтобы увидеть все десять критериев. Отдельное одобрение владельцем обязательно.
-
-Для повторной проверки конкретного каталога из корня студии выполните `python3 -m production.audience "$PRODUCT" "$PRODUCT"/renders/<имя-каталога>`, подставив настоящее имя. Обновите календарь. Низкий результат сохраняется вместе с пояснениями. Смена ТЗ требует нового монтажа.
-
-Оценка прогнозирует первое впечатление по фразам, полученным от движка производства, и тексту, который Tesseract распознал на кадрах. Аудиомикс сопоставляется с дорожкой озвучки. Проверяются временные границы и соответствие субтитров. Это косвенная оценка без замеров реальных переходов. Она не проверяет мимику, артикуляцию или точность всех заявлений. Адрес на экране иногда распознаётся с ошибками.
+Run `node --test calendar/*.test.mjs` from the agent checkout. Tests use temporary databases and simulated Buffer responses.

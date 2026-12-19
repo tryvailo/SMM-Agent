@@ -1,0 +1,4 @@
+platform,market,creator,post_id,topic,format,placement,age_hours,views,baseline_median,baseline_n,source
+tiktok,US,SampleStudioA,demo-a,design approval,demo,organic,72,20000,10000,12,synthetic
+tiktok,US,SampleStudioB,demo-b,design approval,demo,organic,72,9000,5000,14,synthetic
+tiktok,US,SampleStudioC,pov-c,design approval,pov,organic,72,60000,20000,15,synthetic

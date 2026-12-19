@@ -1,39 +1,39 @@
-# Production Engine · локальный монтаж
+# Production engine
 
-Монтаж рассчитан на macOS с системным шрифтом SFNS, Node.js, FFmpeg, ffprobe, Python 3.9+, Pillow и NumPy. В проекте выполните `node ../SMM-Agent/smm.mjs render intro-A`. Для недельного ТЗ добавьте --week YYYY-MM-DD. Для прямого вызова из корня агента передайте в PRODUCT путь directory из status.
+Use macOS with the system SFNS font, Node.js 24+, Python 3.9+, Pillow, NumPy, FFmpeg and ffprobe. Configure the [evaluator](#check-the-finished-cut) before rendering. From the product folder, run `node ../SMM-Agent/smm.mjs render intro-A`. Add `--week YYYY-MM-DD` for a weekly brief. For direct commands from the agent checkout, set `PRODUCT` to the `directory` printed by `status`.
 
-## Сцены и звук
+## Assemble the edit
 
-- Подготовьте production/briefs.json через research и сохраните [рецепт](../../templates/recipe.json) в recipes/<slug>.json. Для каждой сцены нужен фон bg в media с достаточной длиной. footage показывает видео, card добавляет заголовок, cta показывает призыв и при наличии адрес. Заголовок берётся из headline или overlay. Вторая строка берётся из message или адреса в url или site профиля для финальной сцены. Логотип logo необязателен.
-- Дорожка VO использует запись recording или recordingByVariant для разных реплик A/B. При синтезе уберите эти поля, задайте voice и speed для локальной модели. Для CLIP нужны clip, transcript и row. NAT оставляет сцену без реплики.
-- Без avatar и performance монтаж обходится без ведущего. Для готового avatar задайте perform в секундах для каждой сцены (начало, конец речи, конец паузы). Для синтеза из портрета предусмотрен отдельный адаптер performance с portrait, seed, emotion и headMotion. Используйте только разрешённые исходники.
+- Run `research` with a completed direction file to build `production/briefs.json`. Save a matching [recipe](../../templates/recipe.json) in `recipes/<slug>.json`. Each scene needs a `bg` file in the configured media folder long enough for the shot. For the example ending at 3, 9 and 13 seconds, provide at least 3, 6 and 4 seconds respectively.
+- `footage` shows the clip, `card` adds a heading, and `cta` adds the closing action and optional URL. Set `headline` or use the overlay. The second line uses `message` or, for the final shot, `url` or the profile's `site`. A `logo` is optional.
+- For `VO` use `recording` or `recordingByVariant` to provide distinct A/B lines. For synthesis, remove recording fields and set `voice` and `speed`. `CLIP` requires `clip`, `transcript` and `row`. `NAT` has no spoken line.
+- Omit `avatar` and `performance` for a screen-only edit. For a prepared `avatar`, set each scene's `perform` times in seconds for start, speech end and pause end. For portrait animation, configure `performance` with `portrait`, `seed`, `emotion` and `headMotion`. Use only approved materials.
 
-## Необязательные модели
+## Optional voice and portrait models
 
-На новом компьютере после установки системных зависимостей выполнить один раз `sh production/engine/install-voice.sh`. Потребуется сеть и около 500 МБ на диске для зависимостей и модели. Скрипт ставит зафиксированные пакеты через npm ci с отключёнными установочными скриптами и проверяет SHA-256 модели. Модель и зависимости расположены в .local/voice. При синтезе запросы за моделями в сеть отключены.
+For local speech, run `sh production/engine/install-voice.sh` once from the agent checkout. Allow network access and about 500 MB of storage. The installer uses locked npm packages with install scripts disabled and verifies the model's SHA-256. Files live in `.local/voice`. Model downloads are disabled during synthesis.
 
-При новом голосе, настройках или портрете нужны Playwright для Python, Chrome с WebGPU на Mac и подключение к сети для загрузки кода и моделей. Проверяется SHA-256 engine.js. Вкладка уходит в офлайн до выбора фото или WAV. При изменении версии движка проверьте изменения до обновления контрольной суммы. Кэш в media/performances привязан к входным данным и содержит дубль, голос ведущей и sync.json. При повторном монтаже с тем же ключом проверяются хеш дубля и его продолжительность. При повреждении кэша сборка завершается ошибкой.
+The voice stack uses [Kokoro](https://github.com/hexgrad/kokoro), kokoro-js 1.2.1, `af_heart`, the [Q8 model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231), [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime on CPU. [FFmpeg](https://github.com/FFmpeg/FFmpeg) handles decoding, normalization, encoding and track checks. [Pillow](https://github.com/python-pillow/Pillow) and [NumPy](https://github.com/numpy/numpy) handle composition, timing and audio mixing.
 
-## Версии
+A new portrait performance requires Python Playwright, Chrome with WebGPU on Mac and network access to load code and models. The adapter checks `engine.js` by SHA-256 and takes the tab offline before selecting the portrait or WAV. Review upstream changes before updating that hash. The input-specific cache in `media/performances` contains the take, presenter voice and `sync.json`. Reuse checks the take's hash and duration. Corrupt cache entries stop the build.
 
-Для замены локального монтажа используйте `python3 -m production.engine "$PRODUCT" intro-A --week "$WEEK" --supersedes "$RUN"`. Для дополнительной проверки лица доступна команда `python3 -m production.engine.check_lips .local/face-check "$PRODUCT/renders/$RUN"`.
+## Check the finished cut
 
-Ссылка на предыдущую версию входит в проверяемый timeline.json. После успешной оценки от 8/10 новый монтаж поступает на согласование без прежнего статуса одобрения. Календарь сохраняет историю и переносит прежний локальный черновик того же бренда, недели и варианта в раздел вне согласования. Одобренные карточки и слоты, переданные в Buffer, остаются в списке.
+Configure Tesseract with the profile language. Set `SMM_LLAMA_SERVER` and `SMM_AUDIENCE_MODEL` to your local llama-server executable and compatible model file, or set `server` and `model` in the agent's `.local/runtime.json`. The executable can also be on `PATH`. The evaluator uses a temporary loopback port and a single-use key.
 
-[MediaPipe](https://github.com/google-ai-edge/mediapipe) загружается перед отключением сети. Затем распознаются ориентиры на каждом кадре итогового MP4. Обрезка рассчитана на крупные планы в первой и последней сценах и круглый портрет в остальных. В отчёте сохранены хеш видео, пропуски детектора, расстояние между губами относительно ширины рта, раскрытие глаз, корреляция раскрытия рта с громкостью речи и сдвиг максимума в пределах шести кадров. Эти показатели чувствительны к ракурсу и форме лица. По ним нельзя подтвердить точное произношение фонем или естественность мимики. Для этого просмотрите крупные планы со звуком.
+Each `renders/<variant>-<id>/` contains `video.mp4`, `voice.wav` (speech and clip audio without music), `subtitles.srt`, `cover.jpg` and `timeline.json`. Burned-in captions and SRT share timing. Within-line timing uses text length unless the recipe supplies it. Check resolution, frame count, codecs and track durations. A `local_draft` still needs a review of claims, rights, final lines and disclosures.
 
-## Выход и проверка
+After track validation, `production.audience` writes `audience.json` with hashes, OCR evidence, voice-to-mix checks, scores, comments and blockers. Eight criteria cover the opening, problem, curiosity, product clarity, demonstration, trust, benefit and reason to click. Two measure subtitle readability and pace. Each contributes up to ten points. Review requires at least 80/100 and zero blockers. If evaluation fails, the command reports an error and preserves the video outside the approval queue.
 
-Каждый запуск создаёт новую папку renders/<вариант>-<код> с video.mp4, voice.wav (диктор и звук клипа без музыки), subtitles.srt, cover.jpg и timeline.json. Встроенные субтитры и SRT используют одну разметку. Время внутри фразы оценивается по длине текста, если в рецепте не задано явно. После рендера проверяются разрешение, число кадров, кодеки и длительность двух дорожек. Статус local_draft означает локальный черновик. Перед распространением проверить финальные реплики, права на материалы, требования к маркировкам и допустимые утверждения о продукте.
+## Replace a cut and check the presenter
 
-## Компоненты
+Set `WEEK` to the week start and `RUN` to the previous render directory name. For a replacement, the new timeline records the previous version. For facial checks, use the name of the run you want to inspect.
 
-- [Kokoro](https://github.com/hexgrad/kokoro), kokoro-js 1.2.1, голос af_heart. [Модель Q8](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231), [Transformers.js](https://github.com/huggingface/transformers.js) и ONNX Runtime. Используется локальный процессор.
-- [FFmpeg](https://github.com/FFmpeg/FFmpeg) и ffprobe для декодирования, нормализации, кодирования и проверки.
-- [Pillow](https://github.com/python-pillow/Pillow) и [NumPy](https://github.com/numpy/numpy) для композитинга, выравнивания темпа и аудиомикса.
+```sh
+python3 -m production.engine "$PRODUCT" intro-A --week "$WEEK" --supersedes "$RUN"
+python3 -m production.engine.check_lips .local/face-check "$PRODUCT/renders/$RUN"
+```
 
-## Проверка после кодирования
+A passing replacement needs fresh owner approval. The calendar retains history and removes the superseded local draft for that brand, week and variant from active review. Approved cards and slots already sent to Buffer remain visible.
 
-Рендер запускает production.audience после проверки дорожек. Нужны Tesseract с языком профиля и локальная модель. Задайте SMM_LLAMA_SERVER и SMM_AUDIENCE_MODEL или укажите поля server и model в .local/runtime.json на машине агента. Сервер также можно установить в PATH. Модель слушает 127.0.0.1 на временном порту с одноразовым ключом.
-
-В audience.json хранятся контрольные суммы, оценки и замечания, распознанные фрагменты, совпадение голоса с миксом и технические причины блокировки. Модель оценивает завязку, проблему, интерес к развязке, ясность продукта, демонстрацию, доверие, пользу и повод перейти. Две проверки измеряют читаемость и скорость субтитров. Десять оценок от 0 до 10 имеют одинаковый вес, порог суммы 80. Балл не связан с автоматической публикацией. При ошибке анализа видео сохраняется вне очереди, а команда рендера возвращает ошибку.
+The optional check loads [MediaPipe](https://github.com/google-ai-edge/mediapipe) before taking the page offline. It measures landmarks in every final frame, expecting close-ups at the start and end and a circular portrait in between. Results include the video hash, missed detections, lip gap relative to mouth width, eye opening, correlation with speech volume and peak offset within six frames. Angle and face shape affect the measurements. Watch close-ups with sound to judge expression and phoneme timing.

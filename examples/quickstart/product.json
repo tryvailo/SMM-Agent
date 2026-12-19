@@ -1,0 +1,20 @@
+{
+  "demo": true,
+  "name": "Proofpin",
+  "description": "A fictional design review tool that records approvals on individual versions.",
+  "audience": "Freelance designers handing off final files to clients",
+  "market": "US",
+  "language": "en",
+  "goal": "First proof shared",
+  "cta": "Share your first proof.",
+  "competitors": ["SampleStudioA", "SampleStudioB", "SampleStudioC"],
+  "topics": [
+    {
+      "keyword": "design approval",
+      "pain": "Which mockup did they approve?",
+      "action": "Open the version history and look for the green check.",
+      "result": "Version three has the sign-off.",
+      "proof": "Show two similar thumbnails and zoom in on the approval beside version three."
+    }
+  ]
+}
