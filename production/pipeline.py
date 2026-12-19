@@ -268,6 +268,31 @@ def ensure_current(job, product, args, folder, variant):
         raise ValueError('Invalid or stale render checkpoint')
 
 
+def revision(product,job,best,history,report,allowed,other,source,*,fallback=False):
+    key = 'fallback' if fallback else 'revision'
+    path = job/(key+'.json')
+    status = read(job/'status.json')
+    if key in status and (not path.is_file() or digest(path) != status[key]):
+        raise ValueError('Changed revision checkpoint')
+    if path.exists():
+        saved = read(path)
+        changes = saved['changes']
+        if (saved['source'] != source or changes != revise.edits(changes, allowed,
+                [h['script'] for h in history], other)):
+            raise ValueError('Invalid revision checkpoint')
+    else:
+        if fallback:
+            model = 'product-copy'
+            changes = revise.fallback(best,history,report,allowed,other)
+        else:
+            model,changes = revise.propose(product,best,history,report,allowed,other)
+        write(path,dict(source=source,model=model,changes=changes))
+    if key not in status:
+        status[key]=digest(path)
+        write(job/'status.json',status)
+    return path,changes
+
+
 def run(product,args):
     product=product.resolve()
     jobs=product/'jobs'
@@ -306,24 +331,13 @@ def run(product,args):
             # Freeze a proposal before starting the next render, even if generation
             # yields nothing usable. Resuming cannot reroll an assessment or script.
             job = Path(result['job'])
-            proposal = job/'revision.json'
-            status = read(job/'status.json')
-            if 'revision' in status and (not proposal.is_file() or digest(proposal) != status['revision']):
-                raise ValueError('Changed revision checkpoint')
             source = dict(base=Path(best['job']).name, audit=digest(Path(best['audit'])),
                           previous=digest(Path(result['audit'])), editable=allowed)
             other = read(Path(best['job'])/'direction.json')[0]['hooks'][args.take=='A']
-            if proposal.exists():
-                saved = read(proposal)
-                changes = saved['changes']
-                if (saved['source'] != source or changes != revise.edits(changes, allowed,
-                        [h['script'] for h in history], other)):
-                    raise ValueError('Invalid revision checkpoint')
-            else:
-                model, changes = revise.propose(product,best,history,report,allowed,other)
-                write(proposal,dict(source=source,model=model,changes=changes))
-            if 'revision' not in status:
-                write(job/'status.json', dict(status, revision=digest(proposal)))
+            proposal,changes = revision(product,job,best,history,report,allowed,other,source)
+            if not changes:
+                proposal,changes = revision(product,job,best,history,report,allowed,other,
+                                            dict(source,primary=digest(proposal)),fallback=True)
             if not changes:
                 reason = 'no_valid_edit'
                 break

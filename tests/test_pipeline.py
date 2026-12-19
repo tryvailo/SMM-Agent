@@ -337,3 +337,14 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(outcome['changes'],{'cta':'Check the proof now.'})
         self.assertEqual(outcome['attempt'],2)
         self.assertEqual(outcome['stage'],'review')
+
+    def test_stalled_editor_uses_product_copy_once(self):
+        flow.write(self.product/'pipeline.json',dict(keyword='design approval',
+            example=dict(context='File',before='Draft',after='Final',action='Find the mark.',
+                         result='I sent the final.',button='Check the version',cta='Open the file.')))
+        result,editor=self.automatic([7,8],[{}])
+        self.assertEqual(editor.call_count,1)
+        self.assertEqual(result['attempt'],2)
+        self.assertEqual(result['changes'],{'cta':'Check the version. Share your first proof.'})
+        self.assertEqual(result,self.execute())
+        self.assertEqual(self.built,2)

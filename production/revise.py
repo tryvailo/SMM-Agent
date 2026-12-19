@@ -81,8 +81,9 @@ def propose(product, best, history, report, allowed, other_hook):
     shots = {k: v for k, v in cfg['example'].items()
              if k in ('context', 'prompt', 'before', 'after', 'instruction', 'source', 'button', 'descriptor')}
     sample = dict(product={k: str(profile.get(k, ''))[:400] for k in
-                          ('name','description','audience','restrictions','cta')},
-                  visuals=shots, quote=[s['spoken'] for s in meta['scenes'] if s['track']=='CLIP'],
+                          ('name','audience','restrictions','cta')},
+                  visuals=shots, proof=read(job/'direction.json')[0]['props'][:350],
+                  quote=[s['spoken'] for s in meta['scenes'] if s['track']=='CLIP'],
                   script=best['script'], editable=allowed, blockers=report['blockers'],
                   scores={k:v['score'] for k,v in report['criteria'].items()},
                   feedback={k: v for k, v in report['criteria'].items() if v['score'] < 8},
@@ -94,3 +95,35 @@ def propose(product, best, history, report, allowed, other_hook):
     with local_model(product, system=EDITOR) as (model, generate):
         draft = generate(sample)
     return model, edits(draft, allowed, [h['script'] for h in history], other_hook)
+
+
+def fallback(best, history, report, allowed, other_hook):
+    """If copy stalls, use only lines already in this product's source material."""
+    job = Path(best['job'])
+    profile = read(job/'product.json')
+    cfg = read(job/'recipe.json')
+    topic = next(t for t in profile['topics'] if t['keyword'] == cfg['keyword'])
+    button = cfg['example'].get('button','').strip()
+    cta = profile['cta'].strip()
+    calls = [cta,button]
+    # Pair a concrete on-screen benefit with the approved CTA when they differ.
+    if button and normalized(profile['name']) not in normalized(button):
+        calls.insert(0,button.rstrip('. ')+'. '+cta)
+    alternatives = {'cta':calls, 'action':[topic['action']], 'result':[topic['result']],
+                    'hook':[topic['pain']]}
+    if cfg['example']:
+        # A product topic may use a different demonstration. Its story lines
+        # cannot replace the corresponding facts of a configured example.
+        alternatives = {'cta':calls}
+    previous = [h['script'] for h in history]
+    for criterion in sorted(report['criteria'],key=lambda k:report['criteria'][k]['score']):
+        if report['criteria'][criterion]['score'] >= 8:
+            continue
+        for field in TARGETS[criterion]:
+            if field not in allowed:
+                continue
+            for line in alternatives.get(field, []):
+                change = edits({field:line}, [field], previous, other_hook)
+                if change:
+                    return change
+    return {}
