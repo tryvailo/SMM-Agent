@@ -1,0 +1,20 @@
+{
+  "name": "Sprig",
+  "description": "Набор для выращивания пряных трав на подоконнике.",
+  "market": "GB",
+  "language": "en",
+  "audience": "First-time gardeners in small apartments",
+  "goal": "Оплаченный заказ",
+  "cta": "Choose your first herb kit",
+  "topics": [
+    {
+      "keyword": "indoor basil kit",
+      "pain": "No space for a garden?",
+      "action": "Place the seed disc in the pot. Add water and set it by the window.",
+      "result": "Basil fits on your windowsill",
+      "proof": "Снять комплект, показать посадку, затем отдельный взрослый образец с пометкой о времени роста."
+    }
+  ],
+  "competitors": [],
+  "demo": true
+}

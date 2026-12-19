@@ -1,0 +1,95 @@
+// Launch from the product checkout. The agent owns code, the caller owns data.
+import {readFileSync,writeFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {join,dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import studio from './engine.js';
+
+const agent=dirname(fileURLToPath(import.meta.url));
+const project=realpathSync(process.cwd());
+const home=join(project,'.smm-agent');
+const marker=join(home,'workspace.json');
+const usage='smm.mjs init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+function create(file,value){
+  writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
+}
+function slug(value){
+  if(typeof value!=='string'||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(value))throw Error('Укажите идентификатор продукта из латинских букв нижнего регистра, цифр и дефисов.');
+  return value;
+}
+function plain(path){
+  if(lstatSync(path).isSymbolicLink())throw Error('Рабочая папка и её настройки не должны быть символьными ссылками.');
+  return path;
+}
+function execute(program,args,extra={}){
+  const result=spawnSync(program,args,{cwd:agent,stdio:'inherit',env:{...process.env,...extra}});
+  if(result.error)throw result.error;
+  process.exitCode=result.status??1;
+}
+function main([action,...args]){
+  if(!action||action==='--help')return console.log(usage);
+  if(project===agent)throw Error('Запустите из папки продукта, а не из репозитория агента.');
+  if(action==='init'){
+    const brand=slug(args[0]);
+    if(args.length>2)throw Error(usage);
+    if(existsSync(home))throw Error('Рабочая папка уже существует. Используйте status. Ничего не перезаписано.');
+    const profile=args[1]?studio.validate(read(resolve(args[1]))):read(join(agent,'templates/product.json'));
+    if(profile.demo)throw Error('Для реального запуска нужен собственный профиль без demo.');
+    mkdirSync(home,{mode:0o700});
+    create(join(home,'.gitignore'),'*\n');
+    const dir=join(home,'products',brand);
+    for(const part of ['media','recipes','production/weeks','renders','runs'])mkdirSync(join(dir,part),{recursive:true,mode:0o700});
+    create(join(dir,'product.json'),profile);
+    create(join(dir,'sources.md'),'# Источники и ограничения\n\n');
+    create(join(dir,'discovery.json'),{searches:[],sites:[],watch:[]});
+    create(join(dir,'links.json'),[]);
+    create(join(dir,'observations.csv'),studio.columns.join(',')+'\n');
+    create(marker,{version:1,brand});
+  }
+  if(!existsSync(marker))throw Error('В этой папке нет контекста. '+usage);
+  plain(home);
+  const config=read(plain(marker));
+  if(config.version!==1)throw Error('Неизвестная версия контекста');
+  const brand=slug(config.brand);
+  const dir=plain(join(plain(join(home,'products')),brand));
+  const profile=plain(join(dir,'product.json'));
+  const p=read(profile);
+  let problem;
+  try{studio.validate(p);if(p.demo)throw Error('Учебный профиль');}catch(err){problem=err.message;}
+  const port=process.env.SMM_PORT||String(48000+parseInt(createHash('sha256').update(home).digest('hex').slice(0,4),16)%12000);
+  if(['init','status'].includes(action)){
+    console.log(JSON.stringify({brand,directory:dir,profile,ready:!problem,problem,calendarPort:port},null,2));
+    return;
+  }
+  if(problem)throw Error(problem);
+  const node=(file,a,env)=>execute(process.execPath,[join(agent,file),...a],env);
+  const python=(...a)=>execute('python3',a);
+  switch(action){
+    case 'metrics':
+      return python('-B','-m','ops',dir,...args);
+    case 'plan':
+      if(args.length>2)throw Error(usage);
+      return node('plan.js',[profile,plain(join(dir,'observations.csv')),args[0]||'tiktok',args[1]||'screen'],{SMM_RUNS:plain(join(dir,'runs'))});
+    case 'ci':
+      if(args.some(a=>!['--discover','--watch','--refresh'].includes(a)))throw Error(usage);
+      return python('-m','ci',dir,...args);
+    case 'research': {
+      if(args.length&&!(args.length===2&&args[0]==='--media'))throw Error(usage);
+      const media=args.length?['--media',realpathSync(args[1])]:[];
+      return python('production/run.py',dir,'--local',...media);
+    }
+    case 'render':
+      if(![1,3].includes(args.length)||!/^[-a-z0-9]+-[AB]$/.test(args[0])||(args.length===3&&args[1]!=='--week'))throw Error(usage);
+      return python('-m','production.engine',dir,...args);
+    case 'calendar':
+    case 'revisions':
+      if(args.length)throw Error(usage);
+      return node('calendar/'+(action==='calendar'?'server':'revisions')+'.mjs',[],{
+        STUDIO_ROOT:home,SMM_DATA:join(home,'.local','calendar'),SMM_PORT:port});
+    default: throw Error(usage);
+  }
+}
+try{main(process.argv.slice(2))}catch(e){console.error(e.message);process.exitCode=1}
+

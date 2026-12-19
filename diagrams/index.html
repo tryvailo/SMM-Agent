@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMM Agent · Как устроен выпуск роликов</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:88px}body{--ink:#142f2a;--sub:#526760;--line:#d7dfd9;--mint:#dafa81;--paper:#f5f6f1;background:var(--paper);color:var(--ink);margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}a{color:#155b4d;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}a,button{touch-action:manipulation}button{cursor:pointer;font:inherit;color:inherit;border:0;background:none;padding:0}svg{vertical-align:middle;flex-shrink:0}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #3877e4;outline-offset:4px}p,h1,h2,h3{margin:0}p{color:var(--sub)}h1,h2,h3{line-height:1.1;letter-spacing:-.04em;font-weight:680}h1{font-size:clamp(34px,3.55vw,54px)}h2{font-size:clamp(30px,2.7vw,40px)}h3{font-size:21px;letter-spacing:-.024em}
+.wrap{width:min(1270px,92%);margin:auto}header{background:#142f2a;color:#fff;position:sticky;z-index:4;top:0}.head,.flex,.brand,nav,.tags,.row,.title,.tool,.navbtn,.stat{display:flex;gap:12px;align-items:center}.head,.row,.title{justify-content:space-between}.head{min-height:68px}.brand{font-size:21px;font-weight:680;letter-spacing:-.04em;gap:10px}.brand svg{color:var(--mint)}header a{text-decoration:none;color:inherit}nav{gap:clamp(18px,3vw,44px);font-size:14px;color:#c5d1cb}nav a{border-bottom:2px solid transparent;padding:22px 0 20px}nav a:hover,nav .current{color:var(--mint);border-color:var(--mint)}.navbtn{font-size:14px;font-weight:600;gap:7px;text-decoration:none;border-radius:9px;padding:9px 15px;border:1px solid var(--line);width:fit-content}.navbtn:hover{background:#e7ede6;color:#123f33}.dl{border-color:#536660}.big{background:var(--mint);border:0;color:var(--ink);padding:12px 18px}.big:hover{background:#c4ea5b}
+.mono,.number,.stepnum{font:600 12px/1.3 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em}.mono{color:#48645b;text-transform:uppercase}.mono b{color:#1e6656}.eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:13px}.eyebrow:before{content:"";height:2px;width:25px;background:#429474}
+section{padding:46px 0;border-bottom:1px solid var(--line)}#overview{padding:35px 0 32px}.title{align-items:flex-end;gap:24px}.lead{font-size:17px;margin-top:11px;max-width:860px}.pill{font-size:12px;font-weight:570;display:inline-flex;align-items:center;gap:7px;line-height:1.3;color:var(--tone);white-space:nowrap}.pill:before{content:"";display:block;border-radius:50%;height:8px;width:8px;background:var(--tone)}.manual{--tone:#425eaa;--pale:#edf1ff}.auto{--tone:#087651;--pale:#e0f6ec}.connect{--tone:#955412;--pale:#fff1d8}.plan{--tone:#666579;--pale:#eeeef2}.tags{flex-wrap:wrap;gap:10px 21px}.hint{font-size:13px;color:var(--sub)}.above{margin:26px 0 15px;flex-wrap:wrap}
+#chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 29px}.node{display:flex;flex-direction:column;align-items:stretch;text-align:left;border:1px solid #cedbd3;background:white;border-radius:15px;padding:15px 18px 14px;position:relative;box-shadow:0 2px 3px #19332305;transition:border-color .16s,box-shadow .16s}.node:hover,.node:focus-visible{border-color:var(--tone);box-shadow:0 4px 14px #183f2b12}.node .title{align-items:center;gap:5px}.node .title span:first-child{display:grid;place-items:center;background:var(--pale);color:var(--tone);width:33px;height:33px;border-radius:10px}.node .pill{margin-right:auto;margin-left:5px}.node .number{color:#71827a}.node strong{font-size:clamp(17px,1.48vw,21px);letter-spacing:-.032em;margin:11px 0 5px;line-height:1.22}.sub{color:var(--sub);font-size:14px;line-height:1.33;flex:1}.tool{font-size:12.5px;color:var(--tone);margin-top:12px;font-weight:600;justify-content:space-between;gap:4px}.node.connect{background:#fffaf0;border-color:#e5cfab}.node.plan{border:1.5px dashed #acb4b0;background:#f3f3f4}.arrow{position:absolute;left:calc(100% + 3px);top:calc(50% - 11px);width:24px;height:22px;color:#739186;pointer-events:none}.node:nth-child(4) .arrow,.node:nth-child(8) .arrow{top:calc(100% + 3px);left:calc(50% - 12px);transform:rotate(90deg)}
+.node:nth-child(5){grid-area:2 / 4}.node:nth-child(6){grid-area:2 / 3}.node:nth-child(7){grid-area:2 / 2}.node:nth-child(8){grid-area:2 / 1}.node:nth-child(n+5):nth-child(-n+7) .arrow{left:auto;right:calc(100% + 3px);transform:rotate(180deg)}
+.back{display:flex;gap:14px;align-items:center;margin-top:18px;padding:15px 19px;border-radius:12px;background:#e3ebe1;color:#254b40;font-size:14px}.back b{white-space:nowrap}.back a{margin-left:auto;white-space:nowrap}.start{margin:20px 0 0;display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:14px}.start a{font-size:14px}#pilot .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0;border-radius:16px;background:#173a32;color:white;padding:24px 0}.stat{flex-direction:column;align-items:start;gap:4px;padding:3px 24px;border-right:1px solid #ffffff33}.stat:last-child{border:0}.stat b{display:block;font-size:39px;letter-spacing:-.04em;line-height:1;color:#dcfa93}.stat small{color:#c3d8ce;font-size:13px}.stat strong{font-size:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.case,.note,.road{border:1px solid var(--line);border-radius:16px;background:#fff;padding:24px}.case h3{margin:12px 0 10px;font-size:23px}.case blockquote{margin:15px 0 16px;padding:12px 15px;font-size:17px;font-weight:580;line-height:1.35;background:#f2f6ed;border-left:3px solid #74a26c}.case p,.case .flex{font-size:14px}.case .flex{flex-wrap:wrap;margin-top:14px}.score{font-size:15px;font-weight:650;color:#146e4b}.report{margin:20px 0 0;padding:14px 18px;background:#fff0d9;border-radius:12px;font-size:14px;color:#694716}.report a{color:inherit}.links{display:flex;flex-wrap:wrap;gap:9px 22px;margin-top:18px;font-size:14px}.wrap>section>p:not(.lead){margin-top:14px}.matrix{margin:23px 0 15px;border-radius:14px;border:1px solid var(--line);overflow:hidden}.tr{display:grid;grid-template-columns:22% 20% 32% 26%;background:white;border-bottom:1px solid var(--line);font-size:14px}.tr:last-child{border:0}.tr>*{padding:16px 17px}.tr b{font-size:15px}.tr div{color:#405a52}.tr div:nth-child(2){color:#205b47;font-weight:570}.tr.top{background:#e3ebe1}.top span{font-size:13px;font-weight:600}.steps{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:15px}.road{display:flex;align-items:flex-start;gap:15px;padding:20px}.road h3{font-size:19px;margin:3px 0 8px}.road p{font-size:14px}.road p+p{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;color:#214e42}.stepnum{padding:7px 9px;border-radius:8px;background:var(--mint);color:#193a2c}.road:nth-child(n+3) .stepnum{background:#e7ede6}.note{margin:20px 0 0;color:#244337;background:#e3ebe1;font-size:15px}.note p{margin-top:6px}.timeline{margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.timeline div{padding:13px 8px 0 0;border-top:2px solid #699680;color:#3a574d;font-size:14px}.timeline b{display:block;margin-bottom:5px;color:#133e33}footer{padding:25px 0 50px}.print-only{display:none}
+dialog{width:min(670px,94vw);max-height:91dvh;border:1px solid var(--line);color:inherit;border-radius:22px;padding:0;background:white;box-shadow:0 20px 70px #09282230}dialog::backdrop{background:#102a25a3;backdrop-filter:blur(3px)}body:has(dialog[open]){overflow:hidden}
+.dialog-nav{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:15px 26px}.close{width:36px;height:36px;border-radius:50%;background:#edf2ed;font-size:23px;line-height:1}.dialog-content{padding:25px 30px}.dialog-content h2{font-size:32px;margin:12px 0 18px}.info{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:13px 0;border-top:1px solid #e1e7e1;font-size:15px}.info b{color:#305949;font-size:14px}.info span{overflow-wrap:anywhere}.info:last-child{color:#79501a}.dialog-actions{padding:15px 26px;background:#f6f8f5;border-top:1px solid var(--line)}.dialog-actions button:disabled{opacity:.4;cursor:default}.dialog-actions button{font-weight:600;font-size:15px}.dialog-content .links{padding-top:15px;border-top:1px solid var(--line);margin-top:2px}
+@media screen and (max-width:1050px){.wrap{width:94%}.head{gap:8px}.node{padding:13px}.node .pill{font-size:11px;gap:4px}.node strong{font-size:17px}.node .title span:first-child{width:28px;height:28px}.title{flex-wrap:wrap}.node .title{flex-wrap:nowrap}.stat{padding:0 16px}.case{padding:19px}.tool{font-size:12px}.tr>*{padding:13px 10px}.lead{font-size:16px}.sub{font-size:13px}}
+@media screen and (max-width:900px){header{position:static}html{scroll-padding-top:14px}.head{flex-wrap:wrap;padding:12px 0 0}.brand{margin-right:auto}.dl{padding:7px 10px}nav{order:3;width:100%;justify-content:space-between;gap:7px;font-size:13px}nav a{padding:8px 0 12px}.wrap{width:92%}#chart{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.node:nth-child(n){grid-area:auto;padding:16px}.node:nth-child(4n+3){grid-area:var(--row) / 2}.node:nth-child(4n+4){grid-area:var(--row) / 1}.node:nth-child(n) .arrow{left:100%;right:auto;top:calc(50% - 11px);transform:none}.node:nth-child(4n+3) .arrow{left:auto;right:100%;transform:rotate(180deg)}.node:nth-child(even) .arrow{left:calc(50% - 12px);top:calc(100% + 2px);transform:rotate(90deg)}.node strong{font-size:19px}.sub{font-size:15px}.node .pill,.tool{font-size:13px}.pair,.steps{grid-template-columns:1fr}.back{flex-wrap:wrap;gap:8px}.back a{margin:0}.stat strong{font-size:14px}.stat small{font-size:12px}.stat b{font-size:32px}.tr{grid-template-columns:1fr 1fr;gap:4px 14px;padding:17px}.tr>*{padding:0}.tr.top{display:none}.tr b{grid-column:1/3;font-size:18px}.tr div:nth-child(2){grid-column:1/3}.tr div:nth-child(n+3){margin-top:8px}.tr div:nth-child(n+3):before{display:block;content:attr(data-label);font-size:12px;color:#526760;font-weight:650}.timeline{grid-template-columns:1fr 1fr}.foot{align-items:flex-start;flex-direction:column}}
+@media screen and (max-width:560px){.wrap{width:91%}nav{font-size:12.5px;letter-spacing:-.02em}.title{gap:15px}#overview{padding-top:24px}section{padding:30px 0}.tags{gap:8px 14px}.pill{font-size:11px}.above{margin:18px 0 13px}.node:nth-child(n){grid-area:auto;padding:13px 16px}#chart{grid-template-columns:1fr}.node:nth-child(n) .arrow{left:calc(50% - 12px);top:calc(100% + 2px);transform:rotate(90deg)}.node strong{margin:7px 0 4px}.tool{margin-top:8px}.dialog-content{padding:19px}.dialog-nav,.dialog-actions{padding:12px 18px}.info{grid-template-columns:1fr;gap:3px}.dialog-content h2{font-size:26px}.info b{font-size:13px}#pilot .stats{grid-template-columns:1fr 1fr;row-gap:21px}.stat:nth-child(2){border:0}.stat{padding:0 13px}.tr{display:block}.tr div{margin-top:4px}.road{padding:16px;gap:10px}.road h3{font-size:18px}.back{display:block}.back b,.back a{display:block;margin:5px 0}.case .row{flex-wrap:wrap}.title .navbtn{font-size:13px}.logo{width:25px}}
+@page{size:A4 landscape;margin:10mm 12mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white;font-size:13px}.wrap{width:100%}header,footer,.no-print,dialog,.links,.start,.navbtn,.above .hint{display:none!important}.print-only{display:block}.print-page,section{break-before:page;border:0;padding:8px 0}#overview{break-before:auto;padding:6px 0}h1{font-size:35px}h2{font-size:30px}.lead{font-size:14px;margin-top:6px}.mono{font-size:11px}.eyebrow{margin-bottom:8px}.above{margin:14px 0}.node:nth-child(n){padding:11px 13px}.node strong{font-size:17px;margin:6px 0}.sub{font-size:13px}.tool{margin-top:7px;font-size:12px}.node .title span:first-child{height:27px;width:27px}.node .pill{font-size:11px}.back{padding:12px;margin-top:15px}.back a{display:none}.case{padding:18px}.stat{padding:0 18px}.tr>*{padding:9px 12px}.tr,.tr b,.tr.top span{font-size:12px}.tr{line-height:1.34}.matrix{margin:15px 0}.road{padding:14px}.road h3{font-size:16px}.road p,.timeline div,.note,.report{font-size:12px;line-height:1.35}.steps{gap:10px;margin-top:13px}.note,.timeline,.report{margin-top:12px}.note{padding:12px}.print-page article{border:1px solid var(--line);border-radius:12px;padding:15px}.print-page article h3{margin:0 0 10px;font-size:18px}.print-page .pair{margin-top:15px;gap:13px}.print-page .info{font-size:11.3px;grid-template-columns:85px 1fr;padding:5px 0;gap:6px;line-height:1.34}.print-page .info b{font-size:12px}.case p{font-size:13px}.case h3{font-size:20px}.case blockquote{font-size:15px}.case .flex{font-size:12px}}
+@media print{
+ #overview,#pilot{zoom:.88} #roadmap{zoom:.79}
+ #models{zoom:.84}
+ #overview .node strong{font-size:18px}
+ #overview .tool{font-size:13px}
+ .print-page .info{font-size:12px}
+ .print-page .info:last-child{color:#79501a}
+ #models .tr>*{padding:8px 12px}
+ #pilot .stats{padding:17px 0;margin:16px 0}
+ .road{padding:13px}
+ .dialog-content{display:none}
+}
+</style></head>
+<body>
+<header><div class="wrap head"><a class="brand" href="#overview"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="currentColor"><rect x="1" y="9" width="5" height="14" rx="2.5"/><rect x="9" y="2" width="5" height="28" rx="2.5"/><path d="M18 6q0-2 2-1l11 10q1 1 0 2L20 27q-2 1-2-1Z"/></svg>SMM Agent</a>
+<nav aria-label="Разделы"><a href="#overview" class="current">Поток данных</a><a href="#pilot">Подключение</a><a href="#models">Модели</a><a href="#roadmap">Автоматизация</a></nav>
+<a class="navbtn dl" href="smm-flow.pdf" download>Скачать PDF ↓</a></div></header>
+<main class="wrap">
+<section id="overview">
+<div class="title"><div><div class="mono eyebrow">SMM Agent &nbsp;/&nbsp; Репозиторий и рабочая папка</div><h1>От брифа до результата</h1>
+<p class="lead">Откройте проект в Codex. Агент возьмёт факты, аудиторию и цель из его материалов.<br>Код общий. Исследования, видео и решения владельца остаются в папке проекта.</p></div>
+<a class="navbtn big no-print" href="#roadmap">Что автоматизировать дальше ↓</a></div>
+<div class="row above"><div class="tags" id="legend"></div><span class="hint">Выберите этап, чтобы увидеть вход, обработку и результат</span></div>
+<div id="chart"></div>
+<div class="back"><div><b>09 / 10 → 06</b> &nbsp; Оценка ниже 8, ошибка или замечание владельца требуют доработки. Новый монтаж запускает редактор.<br><b>12 → 06</b> &nbsp; Агент обновляет порядок свободных сюжетов по продажам и динамике конкурентов.</div><a href="#pilot">Как подключить ↓</a></div>
+<div class="start"><b>Начать с продукта</b><a href="../templates/product.md" download>Бриф в Markdown ↓</a><a href="../templates/product.json" download>Шаблон JSON ↓</a><a href="../studio.html">Открыть студию ↗</a></div>
+</section>
+<div id="details-print" class="print-only"></div>
+<section id="pilot">
+<div class="title"><div><div class="mono eyebrow">Подключение &nbsp;/&nbsp; Одна папка на проект</div><h2>Как начать в новом проекте</h2>
+<p class="lead">Откройте в Codex папку продукта. Укажите путь к агенту и один документ, которому можно доверять. Сайт и внешние сервисы для старта не нужны.</p></div></div>
+<div class="stats">
+<div class="stat"><b>01</b><strong>Открыть проект</strong><small>README, бриф или JSON</small></div>
+<div class="stat"><b>02</b><strong>Уточнить цель</strong><small>Аудитория, рынок, действие</small></div>
+<div class="stat"><b>03</b><strong>Подготовить ролики</strong><small>Два хука на одну идею</small></div>
+<div class="stat"><b>04</b><strong>Проверить результат</strong><small>Оценка и решение владельца</small></div>
+</div>
+<div class="pair"><article class="case"><div class="mono">В сессии продукта</div><h3>Запрос к Codex</h3>
+<blockquote>Используй ../SMM-Agent для этого проекта. Возьми README и подготовь план роликов на неделю. Начни локально, без публикации.</blockquote>
+<p>Codex читает инструкции агента, проверяет наличие профиля и уточняет недостающие факты. У существующего проекта сохраняется его собственная история.</p></article>
+<article class="case"><div class="mono">На диске</div><h3>Что хранится отдельно</h3>
+<p><b>SMM-Agent/</b> содержит команды, шаблоны, общие правила оценки и инструменты монтажа.</p>
+<p><b>.smm-agent/</b> внутри проекта хранит профиль, ссылки, конкурентов, сценарии, медиа, результаты и календарь. Папка исключена из Git по умолчанию.</p>
+<p>Для другого продукта откройте его папку и повторите запрос. Данные предыдущего запуска не подставятся.</p></article></div>
+<div class="report"><b>Что считать результатом?</b> В одном проекте можно измерять заявки, в другом — бронирования или покупки. Для продаж передайте код ролика вместе с подтверждённым заказом. Просмотры конкурентов помогают выбрать гипотезу.</div>
+<div class="links"><a href="../README.md">Как запустить ↗</a><a href="../templates/product.md">Бриф ↗</a><a href="../templates/product.json">Профиль JSON ↗</a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</section>
+<section id="models">
+<div class="mono eyebrow">Инструменты &nbsp;/&nbsp; Где обрабатываются данные</div><h2>Что именно делает каждая модель</h2>
+<p class="lead">Это доступные варианты обработки. Для каждого проекта выбираем подходящие источники, язык и медиа. Внешние подключения требуют отдельной настройки.</p>
+<div class="matrix" role="table" aria-label="Модели и инструменты"><div class="tr top" role="row"><span role="columnheader">Компонент</span><span role="columnheader">Где работает</span><span role="columnheader">Вход → результат</span><span role="columnheader">Ограничение</span></div>
+<div id="model-rows" role="rowgroup"></div></div>
+<div class="note"><b>Почему 8/10 не гарантирует клики</b><p>Модель оценивает хук, проблему, удержание интереса, ясность, доказательство, доверие, пользу и повод кликнуть. Ещё две оценки по шкале 0–10 рассчитываются за читаемость и темп титров. У всех десяти критериев одинаковый вес. Перед выпуском владелец проверяет факты и финальный монтаж.</p></div>
+<div class="links"><a href="../production/engine/README.md">Как собирается видео</a><a href="../production/audience.py">Код проверки</a><a href="../production/engine/check_lips.py">Проверка мимики</a><a href="../calendar/README.md">Правила согласования</a></div>
+</section>
+<section id="roadmap">
+<div class="mono eyebrow">План внедрения &nbsp;/&nbsp; Предложение</div><h2>Как замкнуть цикл</h2>
+<p class="lead">Сначала провести одну публикацию до измеримого результата. Затем автоматизировать регулярный выпуск. Владелец сохраняет контроль над расходами, правами и отправкой.</p>
+<div class="steps" id="todo"></div>
+<div class="timeline"><div><b>Через 24 часа</b>Удержание на 3-й секунде и доля досмотров, если площадка отдаёт эти данные.</div><div><b>Через 72 часа</b>Переходы, репосты и сохранения на 1 000 просмотров отдельно по каждой площадке.</div><div><b>Через 7 дней</b>Фиксируем просмотры для единого знаменателя. Органику и рекламу разделяем.</div><div><b>Через 30 дней</b>Целевые действия по коду за 30 дней × 1 000 / просмотры за 7 дней. При нуле просмотров расчёт пропускаем.</div></div>
+<div class="note"><b>Когда считать автоматизацию готовой</b><p>От нового брифа до следующего теста нет ручного переноса данных. По каждому посту видны исходный хук, версия, решение владельца, ID, фактический статус и результат. При слабых данных система предлагает повторить тест и не объявляет победителя.</p></div>
+</section>
+<footer class="row foot"><div class="hint">SMM Agent · Карта данных &nbsp; / &nbsp; <a href="#overview">Вернуться к началу ↑</a></div><div class="tags"><a href="map.png">Карта PNG</a><a href="smm-agent.svg">SVG</a><a href="smm-agent.png">Схема PNG</a><a href="smm-agent.excalidraw" download>Excalidraw ↓</a><a href="smm-agent.mmd" download>Mermaid ↓</a></div></footer>
+</main>
+<dialog aria-labelledby="detail-title" id="detail"><div class="row dialog-nav"><span class="mono" id="counter"></span><button class="close" aria-label="Закрыть" onclick="this.closest('dialog').close()">×</button></div>
+<div class="dialog-content" id="content"></div><div class="dialog-actions row"><button id="prev">← Назад</button><button id="next">Дальше →</button></div></dialog>
+<script>
+const models=[
+ [
+  "Codex",
+  "По запросу в проекте",
+  "Читает бриф, помогает определить аудиторию, размечает хуки и составляет план, сценарии и рецепты монтажа.",
+  "Требуется проверка фактов владельцем."
+ ],
+ [
+  "Поисковые данные",
+  "По выбору проекта",
+  "Список альтернатив и ключевых слов из брифа. Можно добавить экспорт Serpstat или поиск приложений.",
+  "Частотность зависит от рынка."
+ ],
+ [
+  "Импорт публикаций",
+  "Локальная история",
+  "Снимки метрик из файлов. При выборе источника можно использовать yt-dlp или OpenOutlier.",
+  "Нужны дата и источник замера."
+ ],
+ [
+  "FFmpeg и Tesseract",
+  "Локально",
+  "По доступным клипам выделяют кадры, перепады движения и текст. Codex проверяет хук по материалам.",
+  "Подпись не доказывает содержание кадра."
+ ],
+ [
+  "Голос",
+  "Локально",
+  "Запись реплик из папки проекта или синтез речи через установленный Kokoro.",
+  "Язык и права на голос проверяются до монтажа."
+ ],
+ [
+  "Ведущий",
+  "По выбору проекта",
+  "Можно взять разрешённое видео, подготовить синхронизированный аватар через Ampixa или оставить только показ продукта.",
+  "Загрузка моделей требует сети."
+ ],
+ [
+  "Pillow и FFmpeg",
+  "Локально",
+  "Фон, подписи, звук и дополнительные слои → MP4, SRT, обложка, таймлайн. ffprobe проверяет дорожки.",
+  "Размер кадра 1080 × 1920."
+ ],
+ [
+  "MediaPipe",
+  "Дополнительная проверка",
+  "Ориентиры лица помогают оценить движение губ и глаз и сдвиг относительно голоса.",
+  "Мимику проверяет редактор."
+ ],
+ [
+  "LLM и OCR",
+  "Локально · llama-server",
+  "Совместимая модель оценивает восемь критериев. Ещё два рассчитываются по субтитрам.",
+  "Модель задаётся на машине."
+ ],
+ [
+  "Календарь",
+  "Node.js и SQLite",
+  "Сохраняет решение и время в проекте. Для отправки через Buffer нужны авторизация и отдельное подтверждение.",
+  "Без подключения доступен локальный план."
+ ]
+]
+const todo=[
+['Проверить публикацию на двух площадках','Подключить организацию Buffer и каналы через OAuth. После согласования проверить время, подписи и маркировки, затем отдельно подтвердить каждую отправку.','У каждой площадки есть ID задания, подтверждение выхода и ссылка. Потеря ответа не создаёт дубль.'],
+['Проверить реальную покупку','Коды и сверка CSV уже работают. Проверить передачу кода до заказа в выбранном продукте и поступление выгрузки без ручного ввода.','Контрольное действие связано с правильной публикацией.'],
+['Расширить охват мониторинга','На Mac уже работает локальное расписание. Проверить регулярность выгрузок для профилей, которые ограничивают публичный доступ.','Новые посты добавляются один раз. Сбой источника виден, пропуски не превращаются в нули.'],
+['Собрать единый процесс выпуска','Очередь по брендам запускает исследование, план, подготовку материалов, рендер и проверку. Нужны версии моделей, бюджет, контроль диска, журнал ошибок и уведомления.','После сбоя задача продолжается с последнего успешного этапа. Нет повторных затрат и смешения брендов.'],
+['Возвращать замечания в монтаж','Связать низкий балл и комментарий владельца с конкретной сценой. Разрешить ограниченное число исправлений. Ошибки OCR и спорную мимику передавать редактору.','У новой версии есть собственный отчёт. Ниже 8/10 или при технической ошибке она остаётся вне согласования.'],
+['Проверять эффект перестановок','Ежедневный пересмотр уже работает. После публикации проверять, выросли ли продажи на тысячу просмотров. Сравнивать похожие сюжеты внутри одной площадки.','Следующее ТЗ показывает основание выбора или нехватку данных. Сравнение повторяется на разных сюжетах.']
+]
+const stages=[
+ [
+  "Бриф продукта",
+  "Факты, аудитория и цель",
+  "README · Markdown · JSON",
+  "manual",
+  "Папка продукта и выбранный документ.",
+  "В сессии проекта Codex читает бриф и выделяет проверяемые факты, потребности аудитории и ограничения.",
+  "Описание продукта, список источников и вопросы к владельцу.",
+  "Не использовать секреты и пользовательские материалы без разрешения.",
+  [
+   [
+    "Бриф",
+    "../templates/product.md"
+   ],
+   [
+    "Как запустить",
+    "../README.md"
+   ]
+  ]
+ ],
+ [
+  "Рабочая папка",
+  "Отдельный профиль и история",
+  "init · status",
+  "manual",
+  "Уникальное имя в рамках проекта и подтверждённые сведения.",
+  "Создаём .smm-agent/ внутри открытого проекта. Указываем язык, рынок, тему, целевое событие и призыв.",
+  "Профиль product.json и источники sources.md. Сайт необязателен.",
+  "Без заполненного профиля дальнейшие команды остановятся.",
+  [
+   [
+    "Профиль",
+    "../templates/product.json"
+   ]
+  ]
+ ],
+ [
+  "Спрос и конкуренты",
+  "Ключевые фразы и альтернативы",
+  "Файлы · поиск по выбору",
+  "manual",
+  "Задачи аудитории и известные альтернативы.",
+  "Codex формирует список конкурентов, проверяет их связь с задачей. По выбору добавляем данные поиска.",
+  "Список авторов, ключевых фраз и подтверждённых источников в проекте.",
+  "При отсутствии данных обозначаем гипотезы. Частотность поиска не равна охвату.",
+  [
+   [
+    "Исследование",
+    "../ci/README.md"
+   ]
+  ]
+ ],
+ [
+  "Мониторинг",
+  "Новые ролики и динамика",
+  "Расписание · SQLite",
+  "auto",
+  "Подтверждённые ссылки и замеры из файлов проекта.",
+  "По расписанию на Mac читаем местные файлы. При включённом публичном опросе проверяем профили и ссылки без авторизации.",
+  "История замеров, новые публикации и прирост просмотров. Команда ci переносит данные в исследование.",
+  "При ограничении доступа сохраняем дату предыдущего замера. Пропуски оставляем пустыми.",
+  [
+   [
+    "Настроить мониторинг",
+    "../ops/README.md"
+   ]
+  ]
+ ],
+ [
+  "Рейтинг и хуки",
+  "Первые секунды и доказательства",
+  "research · OCR · Codex",
+  "manual",
+  "Измеренные просмотры и доступные ролики или кадры.",
+  "Сортируем отдельно по площадке. Смотрим первый кадр и реплику, фиксируем время показа продукта и призыв.",
+  "Рейтинг, очередь анализа и редакторские заметки.",
+  "Различаем клип, фрагмент и подпись. Продажи по просмотрам определить нельзя.",
+  [
+   [
+    "Методика",
+    "../production/README.md"
+   ]
+  ]
+ ],
+ [
+  "План и сценарии",
+  "Два вступления на один сюжет",
+  "plan · direction.json",
+  "manual",
+  "Темы из профиля, факты и доступные примеры.",
+  "Составляем план. Codex уточняет сцены, тексты A/B, доказательство и призыв. Повторный research собирает ТЗ.",
+  "Сценарии, черновые SRT, тексты озвучки и briefs.json.",
+  "При отсутствии чужих примеров фиксируем собственную гипотезу.",
+  [
+   [
+    "Шаблон ТЗ",
+    "../templates/direction.json"
+   ]
+  ]
+ ],
+ [
+  "Голос и аватар",
+  "Запись или синтез, ведущий по выбору",
+  "Медиа проекта",
+  "manual",
+  "Сценарий и разрешённые исходники.",
+  "Подбираем голос на языке аудитории, проверяем длину реплик. Ведущий и логотип добавляются при наличии материалов.",
+  "Рецепт сцен, локальные дорожки или настройки синтеза.",
+  "Проверяем права, соответствие голоса варианту и синхронизацию лица.",
+  [
+   [
+    "Рецепт",
+    "../templates/recipe.json"
+   ]
+  ]
+ ],
+ [
+  "Монтаж",
+  "Видео, обложка и субтитры",
+  "render · FFmpeg",
+  "auto",
+  "Выбранный вариант, рецепт и медиа текущего проекта.",
+  "Рендерим сцены, сводим звук, накладываем субтитры. Проверяем длительность и параметры дорожек.",
+  "MP4, обложка, SRT, WAV и таймлайн в отдельной папке.",
+  "Техническая ошибка останавливает выпуск.",
+  [
+   [
+    "Монтаж",
+    "../production/engine/README.md"
+   ]
+  ]
+ ],
+ [
+  "Глазами зрителя",
+  "От 8/10 и без ошибок",
+  "Локальная LLM · OCR",
+  "auto",
+  "Готовый ролик, профиль, таймлайн и озвучка.",
+  "Оцениваем хук, понятность, убедительность и мотивацию. Проверяем читаемость и темп.",
+  "Отчёт с баллами, замечаниями и контрольными суммами.",
+  "При низкой оценке или ошибке ролик остаётся вне согласования. Изменения требуют новой проверки.",
+  [
+   [
+    "Проверка",
+    "../production/audience.py"
+   ]
+  ]
+ ],
+ [
+  "Согласование",
+  "Решение владельца и время",
+  "calendar · SQLite",
+  "manual",
+  "Проверенная версия из папки проекта.",
+  "Владелец смотрит ролик и утверждает его или возвращает замечания. Выбираем время для каждой площадки.",
+  "Согласованная версия и локальный план либо задача на доработку.",
+  "Выбор времени сам по себе не отправляет видео.",
+  [
+   [
+    "Календарь",
+    "../calendar/README.md"
+   ]
+  ]
+ ],
+ [
+  "Публикация",
+  "Выбранные каналы и аккаунты",
+  "Подключаемый канал",
+  "connect",
+  "Утверждённый ролик, время и подключённый аккаунт.",
+  "Проверяем целевой канал и подпись. Отправка через настроенный адаптер возможна после отдельного подтверждения.",
+  "Внешний идентификатор и статус при успешной отправке.",
+  "Проверить фактическое размещение. Не повторять отправку с неизвестным результатом.",
+  [
+   [
+    "Подключение",
+    "../calendar/README.md"
+   ]
+  ]
+ ],
+ [
+  "Продажи и пересмотр",
+  "Приоритеты ближайшей недели",
+  "Коды · CSV · SQLite",
+  "auto",
+  "Код кампании, ID публикации и подтверждение из продукта.",
+  "Учитываем оплаты за 30 дней и возвраты по коду. Сравниваем продажи на тысячу просмотров отдельно по площадкам. При нехватке данных используем прирост у конкурентов для теста.",
+  "Обновлённый порядок свободных сюжетов и история решений. У готовых роликов и ближайших суток сохраняются даты.",
+  "При неизвестном источнике оставляем результат без атрибуции.",
+  [
+   [
+    "Как работает пересмотр",
+    "../ops/README.md"
+   ]
+  ]
+ ]
+]
+const icons=[
+'M6 3H14L19 8V21H5V3H6 M14 3V8H19 M9 12H15 M9 16H14',
+'M21 12A9 9 0 1 1 12 3 M17 12A5 5 0 1 1 12 7 M12 12L21 3 M17 3V7H21',
+'M16 16L21 21 M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5 M7 12L10 9L12 11L15 8',
+'M3 6H21V20H3Z M7 3H17 M10 10L15 13L10 16Z',
+'M3 20H21 M6 16V11 M12 16V8 M18 16V4',
+'M3 5H21V21H3Z M3 10H21 M8 3V7 M16 3V7 M8 15H10 M14 15H16',
+'M3 10V14 M7 6V18 M12 3V21 M17 7V17 M21 10V14',
+'M3 5H21V19H3Z M7 5V19 M17 5V19 M3 10H7 M3 14H7 M17 10H21 M17 14H21 M10 9L14 12L10 15Z',
+'M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6Z M8 12L11 15L16 9',
+'M3 3H21V17H10L5 21V17H3Z M8 10L11 13L16 7',
+'M4 14V20H20V14 M12 15V3 M6 9L12 3L18 9',
+'M20 12A8 8 0 1 1 17 6L20 9 M20 4V9H15 M8 14L11 11L13 13L16 10']
+const labels={manual:'С участием человека',auto:'По команде',connect:'Нужно подключить',plan:'В плане'}
+const $=s=>document.getElementById(s)
+function el(tag,cls,text){const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v}
+function icon(d,size=20,cls=''){const x=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(x.namespaceURI,'path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:size,height:size,fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',class:cls}))x.setAttribute(k,v);p.setAttribute('d',d);x.append(p);return x}
+const num=n=>String(n+1).padStart(2,'0')
+const tag=(s,short=false)=>el('span','pill '+s,short?({manual:'С редактором',connect:'Подключить'}[s]||labels[s]):labels[s])
+Object.keys(labels).forEach(s=>$('legend').append(tag(s)))
+const dlg=$('detail')
+function desc(i,print=false){
+ const [title,,,type,...data]=stages[i],box=el(print?'article':'div')
+ const heading=el(print?'h3':'h2','',print?num(i)+'  '+title:title)
+ if(!print){box.append(tag(type));heading.id='detail-title'}
+ box.append(heading)
+ ;['Вход','Что делаем','Выход','Контроль'].forEach((name,k)=>{const r=el('div','info');r.append(el('b','',name),el('span','',data[k]));box.append(r)})
+ if(!print){const group=el('div','links');for(const [name,url] of data[4]){const a=el('a','',name+' ↗');a.href=url;if(url.startsWith('#'))a.onclick=()=>dlg.close();else{a.target='_blank';a.rel='noopener'} group.append(a)} box.append(group)}
+ return box
+}
+let pos=0
+function show(i){if(!stages[i])return;pos=i;$('counter').textContent='Этап '+num(i)+' / 12';$('content').replaceChildren(desc(i));$('prev').disabled=!i;$('next').disabled=i===11;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+$('prev').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1)
+dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(pos-1);if(e.key==='ArrowRight')show(pos+1)})
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})
+stages.forEach(([title,sub,tool,type],i)=>{
+ const b=el('button','node '+type),t=el('span','title'),art=el('span'),u=el('span','tool',tool)
+ b.setAttribute('aria-haspopup','dialog');b.style.setProperty('--row',Math.floor(i/2)+1)
+ art.append(icon(icons[i]));const badge=tag(type,true);if(i===0||i===9)badge.textContent='Владелец';t.append(art,badge,el('span','number',num(i)));u.append(icon('M6 18L18 6 M6 6H18V18',15))
+ b.append(t,el('strong','',title),el('span','sub',sub),u)
+ if(i<11)b.append(icon('M1 12H22 M16 6L22 12L16 18',22,'arrow'))
+ b.onclick=()=>show(i);$('chart').append(b)
+})
+for(let i=0;i<3;i++){
+ const group=el('div','print-page'),pairs=el('div','pair')
+ group.append(el('div','mono eyebrow','SMM Agent   /   '+num(i*4)+' — '+num(i*4+3)),el('h2','',['Исходные данные','От хука до монтажа','От проверки до результата'][i]))
+ for(let k=0;k<4;k++)pairs.append(desc(i*4+k,true))
+ group.append(pairs);$('details-print').append(group)
+}
+models.forEach(row=>{const r=el('div','tr');r.setAttribute('role','row');row.forEach((v,i)=>{const c=el(i?'div':'b','',v);c.setAttribute('role','cell');c.dataset.label=i===2?'Вход → результат':'Ограничение';r.append(c)});$('model-rows').append(r)})
+todo.forEach(([name,work,test],i)=>{const r=el('article','road'),copy=el('div');copy.append(el('h3','',name),el('p','',work),el('p','','Готово, когда '+test[0].toLowerCase()+test.slice(1)));r.append(el('span','stepnum',num(i)),copy);$('todo').append(r)})
+const anchors=[...document.querySelectorAll('nav a')]
+function highlight(){const a=anchors.filter(l=>document.querySelector(l.hash).getBoundingClientRect().top<=130).pop()||anchors[0];anchors.forEach(l=>l.classList.toggle('current',l===a))}
+if(location.hash==='#publish')show(10)
+addEventListener('scroll',highlight,{passive:true});highlight()
+</script></body></html>

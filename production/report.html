@@ -1,0 +1,61 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMM Agent · Разбор и съёмка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#182b28;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1120px;margin:auto;padding:24px 32px 72px}
+header,nav,.line,aside,.numbers{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #c9cfc7;padding-bottom:18px}strong{font-weight:660}a{color:#076155;text-underline-offset:3px}button,a.pill{font:inherit;font-weight:600;cursor:pointer;text-decoration:none;color:inherit;border-radius:24px;background:transparent;border:1px solid #bbc9c2;padding:9px 17px}
+button:hover,a.pill:hover{border-color:#193e35}button.on,.solid{color:white;background:#164b3d;border-color:#164b3d}
+h1,h2,h3,p{margin:0}h1{letter-spacing:-.045em;line-height:1.06;font-size:clamp(37px,5.3vw,68px);max-width:780px;margin:26px 0 18px}h2{font-size:clamp(25px,3vw,38px);letter-spacing:-.037em;line-height:1.13;margin-bottom:10px}h3{line-height:1.24;font-size:22px;letter-spacing:-.02em;margin:8px 0 14px}
+small,.eyebrow,time{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.035em;color:#44615a}small{display:block}.eyebrow{text-transform:uppercase}p{max-width:78ch;margin-bottom:12px}nav{justify-content:start;margin:24px 0;gap:8px}nav a{font-size:14px!important}
+article,.panel{background:#fff;border:1px solid #d9ded6;border-radius:20px;padding:26px;margin:18px 0;break-inside:avoid}aside{background:#123c33;color:#faf9f5;padding:22px 24px;border-radius:16px}aside small{color:#c1d9ce}aside b{font-size:30px;display:block;color:#ddf7a3;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid article{margin:0;min-width:0;padding:22px}section{padding-top:34px}blockquote{margin:16px 0;padding:15px 18px;background:#e5f3ce;border-radius:12px;font-size:21px;font-weight:600}article p{margin-top:10px}
+.cue{display:grid;grid-template-columns:105px 1.35fr 1fr;gap:16px;padding:13px 0;border-bottom:1px solid #e1e3de}.cue b{font-weight:580}.cue small{margin-top:6px}.tabs{display:flex;gap:6px}.tabs button{padding:5px 12px}.sources{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:14px}details{margin-top:18px}summary{cursor:pointer;font-weight:600}.tag{color:#175147;padding:5px 10px;background:#eaf0eb;border-radius:8px;font-size:13px}
+svg{display:block;width:100%;height:54px;margin:12px 0 4px;background:#f6f8f3;border-radius:6px}li{margin:8px 0}article:target{outline:3px solid #6b9b77}#refs{margin:22px 0}footer{margin-top:28px;color:#51625c}
+@media(max-width:760px){main{padding:16px}.grid{grid-template-columns:1fr}article,.panel,.grid article{padding:16px}.cue{grid-template-columns:1fr;gap:5px}aside>div{width:46%}aside b{font-size:25px}aside{padding:16px}button{font-size:14px}nav{gap:5px}.sources{gap:9px}}
+@media print{body{background:white}main{padding:0}.tabs,nav,header button{display:none}article{break-inside:auto}.grid{display:block}.grid article,.cue{break-inside:avoid}aside,blockquote{print-color-adjust:exact}}
+</style>
+<main><header><strong>◩ &nbsp; SMM Agent &nbsp; / &nbsp; <span id="brand"></span></strong><span class="eyebrow" id="market"></span><button onclick="window.print()">Печать / PDF</button></header>
+<h1>От разбора к съёмке</h1>
+<p id="lead"></p>
+<nav><a class="pill" href="#briefs">ТЗ для съёмки ↓</a><a class="pill" href="#analysis">Разбор кадров</a><a class="pill" href="#method">Как измерять</a></nav>
+<aside id="kpi"></aside>
+<section id="briefs"><h2>Сценарии для съёмки</h2>
+<p>Переключите первую реплику A или B. Меняются вступление и его субтитр. Остальная сцена та же.</p>
+<details class="panel" open><summary>Монтаж, аватар и звук</summary><ul id="specs"></ul></details><div id="jobs"></div></section>
+<section id="analysis"><h2>Что видно в кадре</h2><p id="sample"></p>
+<p>График показывает, насколько изменилось изображение за четверть секунды. Янтарные отметки выделяют резкие изменения, включая движение камеры. Точки времени приблизительны. OCR оценивает плотность текста и может пропускать слова.</p>
+<nav id="filters"></nav><div id="refs" class="grid"></div></section>
+<section id="method" class="panel"><h2>Как выбрать победителя</h2><p id="test"></p><p>Рейтинг сортирует сохранённые публикации по накопленным просмотрам внутри каждой площадки. Отбор смещён в сторону популярных роликов, длительность размещения и бюджет различаются. Даты замера внешних счётчиков Instagram могут отличаться от даты сбора. Продажи конкурентов неизвестны.</p><p>Объём проверки указан для каждого примера. Графики рассчитываются локально только при наличии клипов.</p></section>
+<footer>FFmpeg · Tesseract &nbsp; / &nbsp; Черновики для согласования</footer></main>
+<script type="application/json" id="payload">@@DATA@@</script>
+<script>
+const $=id=>document.getElementById(id), d=JSON.parse($('payload').textContent),refs=Object.values(d.refs),full=refs.filter(v=>v.stats),fmt=n=>n.toLocaleString('ru-RU'),ch=k=>k==='instagram'?'Reels':'TikTok';
+function el(p,t,text='',cl=''){const e=document.createElement(t);e.textContent=text;e.className=cl;p.append(e);return e}
+function link(p,name,url){const a=el(p,'a',name);a.href=url;if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}return a}
+$('brand').textContent=d.name;$('market').textContent=[d.market,d.language,d.method,refs.map(r=>r.measured.slice(0,10)).sort().at(-1)].filter(Boolean).join('  /  ');
+$('lead').textContent=d.name+' · '+d.items[0].name+' — первый тест. '+d.items[0].why;
+for(let [n,t] of [[d.counts.tiktok||0,'TikTok'],[d.counts.instagram||0,'Reels'],[full.reduce((n,r)=>n+r.stats.frames,0),'кадров обработано'],[d.items.length+' × 2','сценарии × вступления']]){let a=el($('kpi'),'div');el(a,'b',n);el(a,'small',t)}
+d.specs.forEach(x=>el($('specs'),'li',x));$('test').textContent=d.test;
+$('sample').textContent='Визуально проверено '+refs.length+' роликов. По всей длительности — '+full.length+', по отдельным фрагментам — '+(refs.length-full.length)+'. Место в рейтинге указано в пределах собранной выборки.';
+function show(filter='all'){
+$('filters').replaceChildren();$('refs').replaceChildren();
+for(let [k,t] of [['all','Все'],['tiktok','TikTok'],['instagram','Reels'],['scan','С графиком']]){let b=el($('filters'),'button',t,filter===k?'on':'');b.onclick=()=>show(k)}
+for(let v of refs){
+ if(filter!=='all'&&v.channel!==filter&&!(filter==='scan'&&v.stats))continue;
+ const a=el($('refs'),'article');a.id='v'+v.id;const h=el(a,'div','','line');
+ el(h,'small',ch(v.channel)+' №'+v.rank+' · '+v.brand);el(h,'strong',fmt(v.views)+' просм.');
+ el(a,'h3',v.notes[0]);el(a,'span','@'+v.creator+'  ·  '+(v.stats?v.stats.seconds.toFixed(1)+' с  /  '+v.stats.frames+' кадров':'Отдельные кадры'),'tag');
+ if(v.stats){let s=v.stats,ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'svg');g.setAttribute('viewBox','0 0 '+s.delta.length+' 50');g.setAttribute('preserveAspectRatio','none');g.setAttribute('aria-label','Изменения кадра');a.append(g);
+ s.delta.forEach((x,i)=>{let r=document.createElementNS(ns,'rect'),height=Math.max(1,Math.min(49,x*210));for(let [k,value] of Object.entries({x:i,y:50-height,width:.84,height,fill:s.change_seconds.includes(i/s.fps)?'#d47b25':'#448877'}))r.setAttribute(k,value);g.append(r)});
+ el(a,'small','Пики  '+(s.change_seconds.join(' / ')||'не обнаружены')+'  ·  OCR медиана '+s.wordMedian+' слов/кадр')}
+ v.notes.slice(1,-1).forEach(s=>el(a,'p',s));el(a,'strong',v.notes.at(-1));let f=el(a,'div','','sources');link(f,'Публикация ↗',v.url);link(f,'Замер ↗',v.source);
+}}
+show();
+d.items.forEach((it,i)=>{
+ const a=el($('jobs'),'article'),h=el(a,'div','','line');el(h,'small','0'+(i+1)+' / '+it.channel+' · '+it.keyword+' · '+it.scenes.at(-1)[0]+' с','eyebrow');
+ const tabs=el(h,'div','','tabs');el(a,'h3',it.name);el(a,'p',it.why);const q=el(a,'blockquote'),body=el(a,'div');
+ function select(n){tabs.replaceChildren();body.replaceChildren();q.textContent='“'+it.hooks[n]+'”';it.variants.forEach((v,j)=>{const b=el(tabs,'button',j?'B':'A',j===n?'on':'');b.setAttribute('aria-pressed',j===n);b.onclick=()=>select(j)});
+ for(let b of it.variants[n].blocks){let row=el(body,'div','','cue');el(row,'time',b.start+'–'+b.end+' с');let action=el(row,'div',b.action);if(b.overlay)el(action,'small','Титр · '+b.overlay);let speech=el(row,'div');el(speech,'b',b.spoken||'Звук сцены');el(speech,'small',b.track)}}
+ select(0);el(a,'p',it.props);el(a,'small','Оба вступления  ·  A  '+it.hooks[0]+'   /   B  '+it.hooks[1]);const s=el(a,'div','','sources');el(s,'strong','Разборы');for(let id of it.refs){let v=d.refs[id],l=link(s,v.brand+' · '+ch(v.channel)+' №'+v.rank,'#v'+id);l.onclick=()=>show()}
+});
+window.addEventListener('beforeprint',()=>show());
+</script></html>

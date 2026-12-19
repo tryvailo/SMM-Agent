@@ -1,0 +1,69 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {join}=require('node:path');
+const {tmpdir}=require('node:os');
+const {spawnSync}=require('node:child_process');
+const agent=join(__dirname,'..','smm.mjs');
+const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
+function workspace(t){
+  const cwd=fs.mkdtempSync(join(tmpdir(),'проект с пробелом-'));
+  t.after(()=>fs.rmSync(cwd,{force:true,recursive:true}));
+  function run(...args) {
+    const result=spawnSync(process.execPath,[agent,...args],{cwd,encoding:'utf8'});
+    assert.equal(result.status,0,result.stderr);
+    return result.stdout.trim();
+  }
+  function fails(...args){
+    assert.equal(spawnSync(process.execPath,[agent,...args],{cwd}).status,1);
+  }
+  return {cwd,run,fails};
+}
+function profile(name){
+  return {name,description:'Service',audience:'Owners',market:'GB',language:'en',competitors:[],
+    goal:'Visit '+name,cta:'Try '+name,topics:[{keyword:'test',pain:'Why wait?',action:'Open '+name,result:'Done today',proof:'Live demo'}]};
+}
+test('blank workspace never inherits a demo or overwrites an existing profile',t=>{
+  const {run,fails,cwd}=workspace(t);
+  fails('status');
+  fails('init','../escape');
+  fs.writeFileSync(join(cwd,'demo.json'),JSON.stringify({...profile('Test'),demo:true}));
+  fails('init','test','demo.json');
+  const state=JSON.parse(run('init','test'));
+  assert.equal(state.ready,false);
+  assert.equal(read(state.profile).name,'');
+  fails('plan');
+  fails('init','other');
+  assert.deepEqual(read(join(state.directory,'discovery.json')),{sites:[],searches:[],watch:[]});
+  assert.equal(fs.readFileSync(join(cwd,'.smm-agent','.gitignore'),'utf8').trim(),'*');
+});
+test('same slug in two repositories keeps independent campaigns and local research',t=>{
+  const folders=[];
+  for(const name of ['First','Second']){
+    const {run,cwd}=workspace(t);
+    fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile(name)));
+    run('init','project','input.json');
+    const state=JSON.parse(run('status'));
+    assert.equal(state.ready,true);
+    const dir=state.directory;
+    folders.push(dir);
+    const campaign=run('plan','reels','screen');
+    assert.equal(read(join(campaign,'campaign.json')).product.name,name);
+    assert.ok(campaign.startsWith(join(dir,'runs')));
+    run('ci');
+    run('research');
+    assert.deepEqual(read(join(dir,'production/ranking.json')).ranking,{tiktok:[],instagram:[]});
+    const [item]=read(join(__dirname,'../templates/direction.json'));
+    Object.assign(item,{name,channel:'reels',keyword:'test',why:'Local idea',props:'Video',hooks:['Try this','Can you?']});
+    item.scenes[1][3]='Open '+name;
+    fs.writeFileSync(join(dir,'direction.json'),JSON.stringify([item]));
+    run('research');
+    const brief=read(join(dir,'production/briefs.json'));
+    assert.equal(brief.name,name);
+    assert.deepEqual(brief.refs,{});
+    assert.equal(brief.items[0].variants[1].blocks.at(-1).spoken,'Try '+name);
+  }
+  assert.notEqual(...folders);
+  assert.equal(read(join(folders[0],'production/briefs.json')).name,'First');
+});
+

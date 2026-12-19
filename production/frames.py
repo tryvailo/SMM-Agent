@@ -1,0 +1,117 @@
+"""Local frame sampling for authorised clips. Never write media into the report."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from io import BytesIO
+
+FPS, W, H = 4, 270, 480
+
+
+def sample(file):
+    probe = subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries',
+        'format=duration', '-of', 'json', str(file)])
+    duration = float(json.loads(probe)['format']['duration'])
+    if not 0.25 <= duration <= 120:
+        raise ValueError('Use clips from 0.25 to 120 seconds')
+    vf = f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2'
+    raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-nostdin', '-threads', '2',
+        '-i', str(file), '-t', '120', '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+    return duration, np.frombuffer(raw, dtype=np.uint8).reshape(-1, H, W, 3)
+
+
+def measure(frames):
+    # Block averages suppress codec noise. Large motion can resemble a cut.
+    low = frames[:,::4,::3].astype('float32').reshape(len(frames),24,5,18,5,3).mean(axis=(2,4))
+    delta = np.abs(np.diff(low,axis=0)).mean(axis=(1,2,3))/255
+    mid = np.median(delta) if len(delta) else 0
+    threshold = max(.105,mid+4*np.median(abs(delta-mid))) if len(delta) else .105
+    peaks = []
+    for i in np.argsort(-delta):
+        if delta[i] < threshold:
+            break
+        if all(abs(i+1-j)>=3 for j in peaks):
+            peaks.append(int(i+1))
+    return {'change_seconds':[j/FPS for j in sorted(peaks)],'median_delta':round(float(mid),4),
+            'threshold':round(float(threshold),4),'delta':[0.0]+[round(float(v),4) for v in delta]}
+
+
+def brand_hits(text,names):
+    text=text.casefold()
+    return sorted({n.casefold() for n in names if n.strip() and
+                   re.search(r'(?<!\w)'+re.escape(n.casefold())+r'(?!\w)',text)})
+
+
+def ocr(frame,names=(),language='eng'):
+    buf=BytesIO()
+    Image.fromarray(frame).resize((540,960)).save(buf,format='PNG')
+    text=subprocess.run(['tesseract','stdin','stdout','-l',language,'--psm','11','tsv'],
+        input=buf.getvalue(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=20)
+    tokens=[]
+    for line in text.stdout.decode().splitlines()[1:]:
+        row=line.split('\t')
+        if len(row)==12 and float(row[10])>=65 and any(c.isalpha() for c in row[11]):
+            tokens.append((int(row[7])/960,row[11]))
+    return {'words':len(tokens),'zones':[sum(a<=y<b for y,_ in tokens)
+            for a,b in [(0,1/3),(1/3,2/3),(2/3,1)]],
+            'brand_hits':brand_hits(' '.join(t for _,t in tokens),names)}
+
+
+def contact(frames,indices,path):
+    sheet=Image.new('RGB',(6*144,((len(indices)+5)//6)*276),'#151515')
+    draw=ImageDraw.Draw(sheet)
+    for i,k in enumerate(indices):
+        x,y=i%6*144,i//6*276
+        sheet.paste(Image.fromarray(frames[k]).resize((144,256)),(x,y))
+        draw.text((x+4,y+258),f'{k/FPS:g}s',fill='white')
+    sheet.save(path,quality=90)
+
+
+def scan(file,sheets=None,names=(),language='eng'):
+    duration,frames=sample(file)
+    stats=measure(frames)
+    indices=sorted(set([0, min(2,len(frames)-1),len(frames)-1,*range(FPS,len(frames),FPS),
+        *(round(t*FPS) for t in stats['change_seconds'])]))
+    if sheets:
+        sheets.mkdir(parents=True,exist_ok=True)
+        contact(frames,indices,sheets/(file.stem+'.jpg'))
+    check=set([0,len(frames)-1,*range(FPS,len(frames),2*FPS)])
+    return dict(seconds=round(duration,3),fps=FPS,frames=len(frames),
+        sha256=hashlib.sha256(file.read_bytes()).hexdigest(),**stats,
+        ocr=[dict(t=k/FPS,**ocr(frames[k],names,language)) for k in sorted(check)])
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('product', type=Path)
+    p.add_argument('media',type=Path)
+    p.add_argument('--sheets',type=Path)
+    args=p.parse_args()
+    out=args.product/'production'
+    ranking=json.loads((out/'ranking.json').read_text())['ranking']
+    dest=out/'signals'
+    dest.mkdir(exist_ok=True)
+    profile=json.loads((args.product/'product.json').read_text())
+    names=[profile['name'],*profile.get('competitors',[]),*profile.get('ocrAliases',[])]
+    language=profile.get('ocrLanguage') or ('rus+eng' if profile.get('language')=='ru' else 'eng')
+    if not re.fullmatch('[a-zA-Z0-9_+]+',language):p.error('Invalid OCR language')
+    count=0
+    for rows in ranking.values():
+        for row in rows:
+            key=row['id']
+            if not re.fullmatch(r'[-\w]+',key):
+                raise ValueError('Bad id')
+            file=args.media/(key+'.mp4')
+            if not file.is_file():
+                continue
+            data=scan(file,args.sheets,names,language)
+            (dest/(key+'.json')).write_text(json.dumps(data,indent=2))
+            print(key,data['frames'],data['change_seconds'],flush=True)
+            count+=1
+    if not count:
+        p.error('No <ranked video id>.mp4 files')

@@ -1,0 +1,12 @@
+runs/
+products/
+.env*
+.DS_Store
+node_modules/
+
+
+__pycache__/
+*.pyc
+
+.local/
+.smm-agent/

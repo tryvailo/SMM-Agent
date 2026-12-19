@@ -1,0 +1,8 @@
+{
+  "media": "media",
+  "scenes": [
+    {"kind": "card", "bg": "intro.mp4", "recordingByVariant": {"intro-A": "a.wav", "intro-B": "b.wav"}},
+    {"kind": "footage", "bg": "proof.mp4", "recording": "proof.wav"},
+    {"kind": "cta", "bg": "end.mp4", "recording": "cta.wav"}
+  ]
+}

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Контент-календарь · SMM Agent</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex">
+        <div class="flex brand">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+            <rect width="34" height="34" rx="10" fill="#173e34" />
+            <path
+              d="M9 13v8m6-14v20m6-16v12m6-9v6"
+              stroke="#dafa84"
+              stroke-width="3.4"
+              stroke-linecap="round"
+            /></svg
+          >SMM Agent<span class="divider"></span
+          ><select id="product" aria-label="Продукт"></select>
+        </div>
+        <div class="flex">
+          <a id="metricsLink" hidden target="_blank" rel="noreferrer">Аналитика ↗</a>
+          <button class="icon" id="reload" title="Обновить ролики" aria-label="Обновить ролики">↻</button
+          ><button id="connect" class="flex">
+            <span class="dot"></span><span id="bufferLabel">Подключить Buffer</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="warn" role="alert" hidden></div>
+      <div class="top flex">
+        <h1>Контент-календарь</h1>
+        <div class="flex tools">
+          <button id="weekJump" hidden>Контент-план</button><button id="today">Сегодня</button
+          ><button class="icon" id="prev" aria-label="Предыдущая неделя">‹</button><b id="weektitle"></b
+          ><button class="icon" id="next" aria-label="Следующая неделя">›</button>
+        </div>
+      </div>
+      <div id="week" aria-label="Неделя"></div>
+      <div id="zoneLine"></div>
+      <section id="story" class="panel" hidden>
+        <div>
+          <span id="storyMeta"></span>
+          <h2 id="storyTitle"></h2>
+          <p id="storyHook"></p>
+          <p id="storySource"></p>
+        </div>
+        <div>
+          <a id="storyLink" target="_blank" rel="noopener">Сценарий дня ↗</a>
+          <a id="weekLink" target="_blank" rel="noopener">Вся неделя ↗</a>
+        </div>
+      </section>
+      <div class="work">
+        <aside>
+          <section class="panel list">
+            <div class="flex between">
+              <h2>Ролики <span id="count"></span></h2>
+              <select id="filter" aria-label="Статус">
+                <option value="">Все</option>
+                <option value="review">На проверке</option>
+                <option value="revision">На доработке</option>
+                <option value="approved">Согласованы</option>
+              </select>
+            </div>
+            <div id="clips"></div>
+            <details class="scorebox" id="held" hidden></details>
+          </section>
+          <section class="panel agenda">
+            <div class="flex between">
+              <h2 id="dayname"></h2>
+              <button id="allDates" class="text">Все даты</button>
+            </div>
+            <div id="slots"></div>
+          </section>
+        </aside>
+        <section id="briefPreview" class="panel" hidden></section>
+        <section id="workspace" class="panel">
+          <div class="player"><video playsinline controls preload="metadata" id="video"></video></div>
+          <div class="body">
+            <div class="flex between">
+              <span id="variant" class="eyebrow"></span><span id="status"></span>
+            </div>
+            <h2 id="title"></h2>
+            <p class="hook" id="hook"></p>
+            <details class="scorebox" id="audit"></details>
+            <a id="basis" hidden target="_blank" rel="noopener noreferrer">
+              <b>Конкуренты, хуки и ключевые слова ↗</b>
+              <span id="basisSources"></span>
+              <span id="basisTerm"></span>
+            </a>
+            <div class="flex tabs">
+              <button id="reviewTab">Проверка</button><button id="planTab">Публикация</button
+              ><button id="historyTab">История</button>
+            </div>
+            <div id="review">
+              <p id="note" class="notice" hidden></p>
+              <label for="comment">Комментарий к ролику</label>
+              <textarea
+                id="comment"
+                rows="4"
+                maxlength="2000"
+                placeholder="Например, сократить паузу перед ответом клиента…"
+              ></textarea>
+              <div class="flex actions">
+                <button id="revise">На доработку</button
+                ><button id="approve" class="primary">Согласовать</button
+                ><button id="return">Вернуть на проверку</button
+                ><button id="startPlan" class="primary">К публикации →</button>
+              </div>
+              <p class="hint" id="reviewHint"></p>
+            </div>
+            <form id="plan" hidden>
+              <div class="flex switch">
+                <button type="button" id="tiktok"><span class="tt">♪</span> TikTok</button
+                ><button type="button" id="instagram"><span class="ig">◎</span> Instagram Reels</button>
+              </div>
+              <div class="flex between" id="slotState"></div>
+              <fieldset id="config">
+                <label>Аккаунт Buffer<select id="account"></select></label>
+                <div class="flex schedule">
+                  <label>Дата<input id="date" required type="date" /></label
+                  ><label>Время<input id="time" type="time" required /></label>
+                </div>
+                <label>Часовой пояс<select id="zone"></select></label>
+                <label>Подпись<textarea id="copy" rows="3" maxlength="2200" required></textarea></label>
+                <label
+                  >Режим<select id="mode">
+                    <option value="automatic">Автопубликация</option>
+                    <option value="notification">Напомнить на телефоне</option>
+                  </select></label
+                >
+                <div id="toggles">
+                  <label id="promoBox"><input type="checkbox" id="promo" /> Собственный бренд</label
+                  ><label id="aiBox"><input type="checkbox" id="ai" /> Создано с ИИ</label
+                  ><label id="feedBox"
+                    ><input type="checkbox" id="feed" /> Также показывать в ленте</label
+                  >
+                </div>
+              </fieldset>
+              <p id="planHint" class="hint"></p>
+              <div class="flex actions">
+                <button id="save" type="submit">Сохранить план</button
+                ><button id="prepare" type="button" class="primary">В Buffer →</button
+                ><button id="sync" type="button">Проверить статус</button
+                ><button id="remove" type="button" class="text danger">Убрать из плана</button>
+              </div>
+            </form>
+            <div id="history" hidden></div>
+          </div>
+        </section>
+        <section id="empty" class="panel" hidden>Нет роликов для выбранного фильтра.</section>
+      </div>
+    </main>
+    <dialog id="settings">
+      <div class="flex between">
+        <h2>Buffer MCP</h2>
+        <button aria-label="Закрыть" class="icon close">×</button>
+      </div>
+      <div id="connection"></div>
+    </dialog>
+    <dialog id="confirm">
+      <div class="flex between">
+        <h2>Проверка публикации</h2>
+        <button aria-label="Закрыть" class="icon close">×</button>
+      </div>
+      <div id="summary"></div>
+      <label class="consent"
+        ><input type="checkbox" id="ok" /> Проверены аккаунт, время, текст, права и маркировки. Разрешаю
+        загрузку видео и создание задания в Buffer.</label
+      ><button id="send" disabled class="primary">Запланировать в Buffer</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

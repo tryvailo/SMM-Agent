@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "intro",
+    "name": "",
+    "channel": "",
+    "keyword": "",
+    "refs": [],
+    "why": "",
+    "props": "",
+    "hooks": ["", ""],
+    "scenes": [
+      [3, "", "", "hook", "VO"],
+      [9, "", "", "", "VO"],
+      [13, "", "", "cta", "VO"]
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","fontSize":"17px","lineColor":"#617a79","primaryTextColor":"#102c27"},"flowchart":{"curve":"basis","nodeSpacing":28,"rankSpacing":30,"htmlLabels":false}}}%%
+flowchart TD
+ A("01 · Бриф и цель") --> B("02 · Профиль · Codex")
+ B --> C("03 · Источники проекта")
+ C --> D("04 · Мониторинг по расписанию")
+ D --> E("05 · Рейтинг и хуки")
+ E --> F("06 · План и сценарии A/B")
+ F --> G("07 · Голос и аватар")
+ G --> H("08 · Монтаж FFmpeg")
+ H --> I{"09 · LLM и OCR · от 8/10 без ошибок?"}
+ I -->|Да| J{"10 · Владелец согласовал?"}
+ I -->|Доработка| F
+ J -->|Комментарий| F
+ J -->|Да, подтверждение по каналам| K("11 · Каналы проекта")
+ K --> L("Канал A")
+ K --> M("Канал B")
+ L -.-> N("12 · Продажи и возвраты · CSV")
+ M -.-> N
+ N -->|Пересмотр дат| F
+ classDef auto fill:#d4f5e7,stroke:#198161,color:#103e32,stroke-width:2px
+ classDef manual fill:#e5ecff,stroke:#5373bb,color:#173e75,stroke-width:2px
+ classDef connect fill:#ffefce,stroke:#c28824,color:#704412,stroke-width:2px
+ classDef todo fill:#f2f2f4,stroke:#9296a2,color:#42475c,stroke-width:1.5px,stroke-dasharray:5 3
+ class D,H,I,N auto
+ class A,B,C,E,F,G,J manual
+ class K,L,M connect
+

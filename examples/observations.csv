@@ -1,0 +1,6 @@
+platform,market,creator,post_id,topic,format,placement,age_hours,views,baseline_median,baseline_n,source
+tiktok,RU,Draftpath,s1,комментарии к дизайну,demo,organic,72,36000,15000,12,synthetic
+tiktok,RU,StudioProof,s2,комментарии к дизайну,demo,organic,72,18000,10000,10,synthetic
+tiktok,RU,Framebox,s3,согласование макета,pov,organic,72,28000,14000,11,synthetic
+tiktok,RU,Draftpath,s4,утверждение дизайна,before_after,organic,72,8000,10000,14,synthetic
+reels,RU,Framebox,s5,утверждение дизайна,before_after,organic,72,21000,10000,14,synthetic
