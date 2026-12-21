@@ -20,7 +20,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from .collect import collect, read
-from .hooks import build
+from .hooks import build, review_window
 from .score import rank
 from .report import render
 
@@ -41,11 +41,12 @@ def run(folder, library=None):
     intel = folder/'intel.json'
     fingerprint = hashlib.sha256(intel.read_bytes()).hexdigest() if intel.is_file() and not intel.is_symlink() else None
     posts, stats = collect(folder, library, now)
-    recent = {(p['platform'],p['id']) for p in posts
-              if p['start'] and p['start'] >= now - timedelta(days=7)}
+    windows = {(p['platform'],p['id']):next((d for d in (7,30)
+               if p['start'] and p['start'] >= now-timedelta(days=d)),None) for p in posts}
     rows = rank(posts)
     for row in rows:
-        row['recent'] = (row['platform'],row['id']) in recent
+        row['window_days'] = windows[row['platform'],row['id']]
+        row['recent'] = row['window_days']==7
     index = build(folder, rows)
     linked = [r for r in rows if r['brand']]
     stats.update(recent=sum(r['recent'] for r in linked),
@@ -59,7 +60,7 @@ def run(folder, library=None):
                  excluded=dict(Counter(r['reason'] for r in linked if r['reason'])),
                  confirmed_patterns=sum(g['confirmed'] and not g['topic'] for g in index['patterns']))
     report = dict(intel_sha256=fingerprint, as_of=now.date().isoformat(), product=profile['name'], market=profile.get('market'), offline=True,
-                  stats=stats, rows=rows)
+                  stats=stats, rows=rows, review=[review_window(index,rows,d) for d in (7,30)])
     html = render(report, index)
     dest = folder/'trends'
     if dest.is_symlink():

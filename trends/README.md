@@ -30,6 +30,14 @@ Open the printed **trends/index.html** path. The file embeds its styles and make
 
 For automatic local updates, use the optional [Continuous Trend Watcher](../ops/WATCHER.md). A later offline run reads its scoped SQLite snapshots alongside the original sources. The watcher has its own live dashboard.
 
+## Run a one-time review
+
+1. Choose the product, market, channels, search phrases and reviewed sources. Search by problem and task as well as by competitor. If public access is approved, use `node "$agent" watcher run --public` to check due profiles once. This respects existing cooldowns and creates no timer. Record unavailable accounts. Public search results need a verified permalink and a measured count before comparison.
+2. Run `node "$agent" trends`. The first section checks the last seven days, then the last 30 including those seven. The window uses publication time. Review the matching terms and open the strongest and weakest examples. The table shows up to ten candidates per window. All decisions are in `report.json` under `review`.
+3. The search matches product keywords and optional synonyms in reviewed local captions, opening descriptions and labels. Existing direction references also link a post to a topic. For example, in the private `trend-sources.json` add `"topicTerms": {"version history": ["file revisions", "approval history"]}`. The key must match a profile keyword. This is a local text search. Check newly collected posts without opening evidence manually.
+4. Keep brand and topic relevance separate from creator reach. Compare each post with its author's prior 12. Report independent creators and include ordinary executions. A repeated signal needs two creators each at a median of at least 1.5× in the same group and window. Report unknown distribution, sparse coverage and unequal exposure. A single snapshot cannot prove acceleration or conversion.
+5. End with one decision. Cite the original and a counterexample, explain the hook, identify what the product can prove and specify the success metric. When recent evidence is weak, label any historical adaptation as an experiment. Stop before scripting or calendar actions unless requested.
+
 ## Supply observations
 
 Use existing local `intel.json`, `profiles.json`, `history.sqlite` and monitor readings. The source names refer to past measurements. An old export can contain values from a service without connecting to that service again. The optional library reader supports the local OpenOutlier schema with `posts` and `snapshots`. The same platform and post ID count once, with one observation per timestamp. Earlier input sources take precedence when counters conflict. Check the conflicts count before relying on a report.

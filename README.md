@@ -103,6 +103,7 @@ To revisit an older series, pass `--from-job` with its 24-character root ID and 
 
 | Missing capability | How it works today |
 | --- | --- |
+| **Future idea · trend-triggered scripts and calendar review** | Deferred. Run a one-time search, inspect the evidence and decide whether to draft. No background trigger creates scripts or calendar entries. |
 | **Automatic edits from owner comments** | The calendar records a comment. Codex or an editor updates the scene or recipe, then renders a new version for review. |
 | **Choosing a winning hook by sales** | The agent can prioritize a story using attributed sales. Comparing its two openings still requires a separate analysis of retention and conversions. |
 
@@ -206,7 +207,7 @@ node "$agent" research
 
 Run `node "$agent" content --channel tiktok` or `node "$agent" content --channel reels` to [draft three scripts from local trends](trends/CONTENT.md). The output separates growing formats, early leads, historical references and original hypotheses. Your active plan stays intact.
 
-For ongoing discovery, review the public handles and run `node "$agent" watcher schedule --public` once. Use `node "$agent" watcher status` to open the [continuous watch report](ops/WATCHER.md) and `node "$agent" watcher stop` to disable it. The timer is independent of daily sales and production. Coverage depends on the public counts each platform exposes.
+For a one-time check of selected public accounts, run `node "$agent" watcher run --public` with the owner's permission, then `node "$agent" trends`. Review the 7-day and 30-day windows before selecting a reference. Start a recurring timer only on an explicit request with `node "$agent" watcher schedule --public`. Use `node "$agent" watcher status` to open the [continuous watch report](ops/WATCHER.md) and `node "$agent" watcher stop` to disable it. The timer is independent of daily sales and production. Coverage depends on the public counts each platform exposes.
 
 Open the [offline trend report](trends/README.md) printed by `trends`. Optionally pass `--library /absolute/path/to/openoutlier.db` to read a local OpenOutlier library. The command uses no external API. It separates provisional lifetime lift from matched organic results at 72 hours. Only the latter can promote references in the local research shortlist.
 

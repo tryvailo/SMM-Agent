@@ -142,3 +142,32 @@ for attempt in (socket.socket, lambda: subprocess.run(['no-process'])):
         (self.path/'trends').symlink_to(self.path)
         with self.assertRaises(ValueError):
             run(self.path)
+
+    def test_snapshot_keeps_historical_support_out_of_week(self):
+        from trends.hooks import review_window
+        index=dict(search={'topic':['topic']},hooks=[])
+        rows=[]
+        for code,handle,days in [('1','a',7),('2','a',7),('3','b',30),('4','c',7)]:
+            rows.append(dict(platform='tiktok',id=code,window_days=days,brand='Other',
+                type='video',placement='unknown',reason=None,score={'ratio':2}))
+            index['hooks'].append(dict(platform='tiktok',id=code,topics=[],matches={'topic':['topic']},
+                creator=handle,evidence='caption' if handle=='c' else 'visual',opening='demo',
+                format='Question',placement='unknown',confidence='screen'))
+        self.assertFalse(review_window(index,rows,7)['repeated'])
+        self.assertEqual(review_window(index,rows,30)['repeated'][0]['supporters'],['a','b'])
+        index['hooks'][2]['matches']={}
+        self.assertFalse(review_window(index,rows,30)['repeated'])
+
+    def test_topic_lookup_and_html(self):
+        self.profile['topics']=[{'keyword':'reports'}]
+        self.write('product',self.profile)
+        self.write('trend-sources',dict(topicTerms={'reports':['weekly update']}))
+        t=datetime.now(timezone.utc)-timedelta(days=4)
+        row=post(1,published=t.isoformat(),measured=(t+timedelta(days=3)).isoformat())
+        self.write('hook-audit',dict(records={row['id']:dict(creator='alpha',platform='tiktok',
+            caption='WEEKLY UPDATE',kind='<script>bad()</script>',visual=True,scene='Show a chart')}))
+        result=self.analyze([row])
+        candidate=result['review'][0]['candidates'][0]
+        self.assertEqual(candidate['topics'],['reports'])
+        self.assertEqual(candidate['reason'],'short_history')
+        self.assertNotIn('<script>',(self.path/'trends/index.html').read_text())
