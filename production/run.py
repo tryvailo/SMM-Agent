@@ -1,5 +1,6 @@
 """Refresh the shortlist and measured evidence. Keep editorial decisions separate."""
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -17,16 +18,31 @@ def local_ranking(folder):
     if any(data[k]!=profile[k] for k in ('name','market')):
         raise ValueError('Rebuild research for this profile')
     ranking={'tiktok':[],'instagram':[]}
+    trends={}
+    report=folder/'trends'/'report.json'
+    if report.is_file() and not report.is_symlink() and not report.parent.is_symlink():
+        snapshot=read(report)
+        if (snapshot.get('product')==profile['name'] and snapshot.get('market')==profile['market']
+                and snapshot.get('intel_sha256')==hashlib.sha256((folder/'intel.json').read_bytes()).hexdigest()):
+            trends={(r['platform'],r['id']):r for r in snapshot['rows'] if r['brand'] and r['score']}
+    prioritized=False
     for v in data['videos']:
         if v.get('views') is None or not v.get('measured'): continue
         platform={'tiktok':'tiktok','reels':'instagram'}[v['platform']]
         ranking[platform].append({k:v.get(k) for k in (
             'id','brand','creator','views','url','source','measured','placement')})
+        t=trends.get((v['platform'],v['id']))
+        if t and t['creator']==v['creator'].lower().lstrip('@') and t['brand']==v['brand']:
+            row=ranking[platform][-1]
+            row['trend']={'confidence':t['confidence'],'ratio':t['score']['ratio'],'metric':t['metric']}
+            if t['confidence']=='matched_72h' and t['score']['ratio']>=1.5 and v.get('placement')=='organic':
+                row['matched_lift']=t['score']['ratio']
+                prioritized=True
     for rows in ranking.values():
-        rows.sort(key=lambda r:(-r['views'],r['id']))
+        rows.sort(key=lambda r:(-r.get('matched_lift',0),-r['views'],r['id']))
     out=folder/'production'
     out.mkdir(exist_ok=True)
-    (out/'ranking.json').write_text(json.dumps(dict(method='Local · views',ranking=ranking),indent=2))
+    (out/'ranking.json').write_text(json.dumps(dict(method='Organic 72h lift · views' if prioritized else 'Local · views',ranking=ranking),indent=2))
 
 
 def shortlist(folder,top=None):
@@ -40,6 +56,7 @@ def shortlist(folder,top=None):
             signals=out/'signals'/(key+'.json')
             entry=dict(platform=platform,rank=rank,id=key,url=row['url'],views=row['views'],
                        reviewed=key in reviewed,scan=signals.exists())
+            if 'trend' in row:entry['trend']=row['trend']
             if key in audit:
                 entry.update(hook_level=audit[key]['level'],hook_visible=audit[key]['visual'])
             if entry['scan']:

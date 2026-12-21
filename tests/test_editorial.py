@@ -183,7 +183,7 @@ class Editorial(unittest.TestCase):
         self.assertEqual(draft.returncode,0,draft.stderr)
         job=Path(json.loads(draft.stdout)['job'])
         self.assertEqual(read(job/'inputs.json')['channel'],'reels')
-        self.assertIn('planning only',cli(*args).stderr)
+        self.assertIn('planning only',cli(*args,'--voice-provider','local').stderr)
 
     @unittest.skipUnless(Path('/System/Library/Fonts/SFNS.ttf').exists(),'macOS compositor')
     def test_frame_and_storyboard(self):

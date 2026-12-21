@@ -31,7 +31,7 @@ Before generating a new voice track, check whether OpenAI is configured with `no
 
 ## Review footage
 
-Read [visual research](production/README.md). Start with `node "$agent" ci` and `node "$agent" research`. Stay local unless the owner selects an external source. Inspect frames using `shortlist.json` and distinguish partial clips from full reviews. Keep temporary clips outside the agent repository. Check references against actual scenes in `visuals.json` and `direction.json` before rebuilding. Use `refs: []` for original ideas. Prepare direction and recipe files from the templates. Run research again. Use the same `smm.mjs` for rendering and the calendar.
+Read [visual research](production/README.md). Run `node "$agent" ci`, [offline Trend Intelligence](trends/README.md) with `node "$agent" trends`, then `node "$agent" research`. For trends alone use only `trends`. Read the local report and hook library. Treat preliminary results as hypotheses and keep them out of planner observations. State dates, coverage, independent creator count and whether the result is matched at 72 hours. Stay local unless the owner selects an external source. Inspect frames using `shortlist.json` and distinguish partial clips from full reviews. Keep temporary clips outside the agent repository. Check references against actual scenes in `visuals.json` and `direction.json` before rebuilding. Use `refs: []` for original ideas. Prepare direction and recipe files from the templates. Run research again. Use the same `smm.mjs` for rendering and the calendar.
 
 ## Manage a week
 

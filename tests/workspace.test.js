@@ -67,3 +67,14 @@ test('same slug in two repositories keeps independent campaigns and local resear
   assert.equal(read(join(folders[0],'production/briefs.json')).name,'First');
 });
 
+test('trends stays in the active workspace and rejects network and studio flags',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Fresh')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  fails('trends','--refresh');
+  fails('trends','--studio','another');
+  const result=JSON.parse(run('trends'));
+  assert.equal(result.report,join(directory,'trends','index.html'));
+  assert.equal(result.stats.posts,0);
+  assert.equal(read(join(directory,'trends','report.json')).offline,true);
+});

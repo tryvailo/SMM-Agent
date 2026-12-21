@@ -50,6 +50,7 @@ Run these commands in your product folder using the [setup instructions](#connec
 | --- | --- | --- |
 | 01 · [Product](#connect-a-product) | Codex turns your README into an audience, goal and demo ideas. `status` checks the profile. | `product.json` and `sources.md` |
 | 02 · [Competitors](ci/README.md) | `ci` builds a report from local data. Enable public discovery and monitoring separately. | `report.html` and `intel.json` |
+| 02b · [Trend Intelligence](trends/README.md) | `trends` compares each post with 12 earlier posts by the same creator. Inspect repeated openings across creators entirely offline. | `trends/index.html` and `trends/hooks.json` |
 | 03 · [Hooks and keywords](production/README.md) | `research --media` scans clips. Codex reviews openings and compares them with supplied keyword data. | `production/shortlist.json` and `visuals.json` |
 | 04 · [Creative brief](#make-a-video) | `plan` drafts two hooks. Codex writes scenes and a weekly plan. `research` compiles timed briefs. | `direction.json` and `production/briefs.json` |
 | 05 · [Video](production/engine/README.md) | `render intro-A` assembles approved media, narration, graphics and subtitles. | `video.mp4`, `voice.wav`, `subtitles.srt` and `cover.jpg` |
@@ -197,8 +198,11 @@ With Python 3.9+ installed, rebuild the local [competitor report](ci/README.md) 
 
 ```sh
 node "$agent" ci
+node "$agent" trends
 node "$agent" research
 ```
+
+Open the [offline trend report](trends/README.md) printed by `trends`. Optionally pass `--library /absolute/path/to/openoutlier.db` to read a local OpenOutlier library. The command uses no external API. It separates provisional lifetime lift from matched organic results at 72 hours. Only the latter can promote references in the local research shortlist.
 
 Start with reviewed accounts in `discovery.json` or post URLs in `links.json`. With permission to query public sources, use `ci --discover --watch --refresh`. For authorized local clips, use `research --media /absolute/path/to/clips`. Serpstat exports and OpenOutlier are optional. Neither service is required for planning.
 
