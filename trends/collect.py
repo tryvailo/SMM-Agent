@@ -7,7 +7,7 @@ from contextlib import closing
 from datetime import datetime, timezone, timedelta
 
 from ci.collect import post_url
-from ops.schedule import runtime
+from ops.schedule import runtime, watch_home
 
 UTC = timezone.utc
 
@@ -129,7 +129,7 @@ def collect(folder, library, now):
         if p['start'] and when and when < p['start']:
             stats['invalid'] += 1
             return
-        if not p['start'] or (source == 'manual' and start and start == end
+        if not p['start'] or (source in ('manual','watcher') and start and start == end
                               and p['start'] <= start < p['end']):
             p.update(start=start, end=end)
         if primary and row.get('brand'):
@@ -182,6 +182,21 @@ def collect(folder, library, now):
                 if (platform, code) in posts:
                     add(dict(platform=platform, id=code, creator=handle, url=url,
                              measured=ts, views=views, comments=comments), 'history')
+    # The continuous worker holds no product assets and never calls this offline stage.
+    watch_root = watch_home(folder)
+    observations = watch_root/'watch.sqlite'
+    if observations.exists():
+        if watch_root.resolve() != watch_root:
+            raise ValueError('Unexpected watcher link')
+        settings = read(watch_root/'config.json')
+        targets = {account(t) for t in settings['targets']}
+        with database(observations) as db:
+            if db.execute('SELECT * FROM identity').fetchone() != (profile['name'], profile.get('market','')):
+                raise ValueError('Wrong watcher workspace')
+            for payload, in db.execute('SELECT payload FROM samples ORDER BY measured'):
+                row = json.loads(payload)
+                if account(row) in targets:
+                    add(row, 'watcher', True)
     before = len(posts)
     if library:
         for row in library_rows(library, allowed):

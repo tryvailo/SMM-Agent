@@ -78,3 +78,13 @@ test('trends stays in the active workspace and rejects network and studio flags'
   assert.equal(result.stats.posts,0);
   assert.equal(read(join(directory,'trends','report.json')).offline,true);
 });
+test('watcher is local until public access is explicitly selected',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Local')));
+  run('init','project','input.json');
+  fails('watcher','run');
+  fails('watcher','schedule');
+  fails('watcher','status','--public');
+  fails('watcher','status','--studio','other');
+  assert.equal(JSON.parse(run('watcher','status')).active,false);
+});

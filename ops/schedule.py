@@ -195,3 +195,8 @@ def control(folder,action,clock='09:00',public=False):
             raise RuntimeError('Cannot install the schedule')
     return control(folder,'status')
 
+
+
+def watch_home(product):
+    """Separate from the daily metrics job, including its executable code."""
+    return home()/('watch-'+runtime(product).name)

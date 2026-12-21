@@ -10,6 +10,8 @@ node "$agent" metrics status
 
 `run` reads local files by default. Add `--public` for a single public check. `status` also rereads exports, updates the report and shows the schedule. Open `metrics/index.html` or refresh the calendar. Back up `metrics/metrics.sqlite` and the CSV files with your profile. A malformed CSV rolls back that file's import, marks the report and returns exit code 2.
 
+For frequent discovery and timed view measurements without sales or production actions, use [Continuous Trend Watcher](WATCHER.md). It runs independently of the daily job below.
+
 ## Schedule monitoring
 
 On macOS, `node "$agent" metrics schedule --at 09:00` installs a daily local check. Append `--public` to enable direct public requests. Use `node "$agent" metrics stop` to stop the schedule while keeping history. Stop and reinstall to change the time.

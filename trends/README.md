@@ -28,6 +28,8 @@ From the agent checkout, use `node smm.mjs trends --studio <slug>` for an existi
 
 Open the printed **trends/index.html** path. The file embeds its styles and makes no background requests. Clicking a source link opens the platform. **trends/report.json** contains the measured counts, denominators, IDs, source history, growth, exclusions and checkpoint scores. **trends/hooks.json** contains the annotated reference library, topic links and patterns. These outputs stay in the product workspace.
 
+For automatic local updates, use the optional [Continuous Trend Watcher](../ops/WATCHER.md). A later offline run reads its scoped SQLite snapshots alongside the original sources. The watcher has its own live dashboard.
+
 ## Supply observations
 
 Use existing local `intel.json`, `profiles.json`, `history.sqlite` and monitor readings. The source names refer to past measurements. An old export can contain values from a service without connecting to that service again. The optional library reader supports the local OpenOutlier schema with `posts` and `snapshots`. The same platform and post ID count once, with one observation per timestamp. Earlier input sources take precedence when counters conflict. Check the conflicts count before relying on a report.

@@ -39,6 +39,8 @@ After preparing the weekly brief, run `node "$agent" metrics status` in the prod
 
 ## Monitor results
 
+For new public posts and timed view counts, follow [Continuous Trend Watcher](ops/WATCHER.md). Check the selected handles, terms and schedule first. Keep public access opt-in. Report readable profiles, missing counts, recent posts and brand matches separately. Never substitute unavailable readings with zeros.
+
 Read the [operations guide](ops/README.md). Distinguish a local schedule from permission to visit public pages. Attribute payments only with a valid code, confirmed placement and trusted event. Keep orders, domains, codes and schedules out of shared code. Report actual sales, competitor hypotheses and test events separately.
 
 ## One video from a description

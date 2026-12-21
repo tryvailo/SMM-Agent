@@ -50,6 +50,7 @@ Run these commands in your product folder using the [setup instructions](#connec
 | --- | --- | --- |
 | 01 · [Product](#connect-a-product) | Codex turns your README into an audience, goal and demo ideas. `status` checks the profile. | `product.json` and `sources.md` |
 | 02 · [Competitors](ci/README.md) | `ci` builds a report from local data. Enable public discovery and monitoring separately. | `report.html` and `intel.json` |
+| 02a · [Continuous Trend Watcher](ops/WATCHER.md) | Optional direct polling of public TikTok and Instagram profiles with a local macOS timer. Follow new posts, view growth and 6/24/48/72-hour checkpoints. | Private dashboard and SQLite history |
 | 02b · [Trend Intelligence](trends/README.md) | `trends` compares each post with 12 earlier posts by the same creator. Inspect repeated openings across creators entirely offline. | `trends/index.html` and `trends/hooks.json` |
 | 03 · [Hooks and keywords](production/README.md) | `research --media` scans clips. Codex reviews openings and compares them with supplied keyword data. | `production/shortlist.json` and `visuals.json` |
 | 04 · [Creative brief](#make-a-video) | `plan` drafts two hooks. Codex writes scenes and a weekly plan. `research` compiles timed briefs. | `direction.json` and `production/briefs.json` |
@@ -201,6 +202,8 @@ node "$agent" ci
 node "$agent" trends
 node "$agent" research
 ```
+
+For ongoing discovery, review the public handles and run `node "$agent" watcher schedule --public` once. Use `node "$agent" watcher status` to open the [continuous watch report](ops/WATCHER.md) and `node "$agent" watcher stop` to disable it. The timer is independent of daily sales and production. Coverage depends on the public counts each platform exposes.
 
 Open the [offline trend report](trends/README.md) printed by `trends`. Optionally pass `--library /absolute/path/to/openoutlier.db` to read a local OpenOutlier library. The command uses no external API. It separates provisional lifetime lift from matched organic results at 72 hours. Only the latter can promote references in the local research shortlist.
 
