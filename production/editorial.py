@@ -96,6 +96,8 @@ def inputs(product,args):
     if not isinstance(facts,list) or not 2<=len(facts)<=5:
         raise ValueError('Choose two to five sourced facts for one short story')
     title=text(row['title'],56)
+    if not args.plan_only and ('hooks' not in row or 'closing' not in row):
+        raise ValueError('Write two story openings and a closing before rendering. Preview with --plan-only.')
     hooks=row.get('hooks',[title, 'What is the story behind this picture?'])
     closing=row.get('closing',['Save this story for later.', 'Which detail surprised you most?'])
     if not isinstance(hooks,list) or not isinstance(closing,list) or not closing:
@@ -167,7 +169,8 @@ def plan(job,args,script,write):
     slug='story-'+job.name[:12]
     rows,shots=[],[]
     frames=0
-    for i,((role,spoken),fact) in enumerate(zip(current.items(),[facts[0],*facts,facts[-1]])):
+    for i,(role,fact) in enumerate(zip(choices,[facts[0],*facts,facts[-1]])):
+        spoken=current[role]
         length=max(len(s.split()) for s in (hooks if role=='hook' else [spoken]))
         frames+=math.ceil(30*max(2.1,length/2.55+.35))
         heading=entry['title'] if role=='hook' else fact['heading']

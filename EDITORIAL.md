@@ -6,7 +6,7 @@ Choose the **goal** before choosing the channel. An editorial Reel answers a que
 
 ## Give this instruction to Codex on the computer with your archive
 
-> Use the SMM Agent repository beside this project. Make an editorial Instagram Reel about “[topic]” for “[audience]”. Inspect only the archive folders and read-only tables I identify. Confirm which dates, statements, captions and image permissions can be supported. Build a private archive index using the editorial guide. Show me the proposed hook, timeline, sources, credits and open questions before rendering. Keep the source documents, account data and media out of the shared agent repository. Never schedule or publish.
+> Use the SMM Agent repository beside this project. Make an editorial Instagram Reel about “[topic]” for “[audience]”. Inspect only the archive folders and read-only tables I identify. Confirm which dates, statements, captions and image permissions can be supported. Build a private archive index using the editorial guide. Show me the continuous script, both openings, the turning point, the resolution, sources, credits and open questions before rendering. Keep the source documents, account data and media out of the shared agent repository. Never schedule or publish.
 
 The adapter between a particular database and the archive index belongs **in the private project**. Codex can prepare the first export there and automate subsequent exports once it knows the schema. The shared runner consumes the local index and photos. It has no database password, generic crawler, automatic image rights checker or built-in connection to a specific product.
 
@@ -35,6 +35,20 @@ node "$agent" status
 4. Inside the printed `directory`, put **one** of `archive.json` or `archive.sqlite` beside `product.json`. Put authorized image files under `media/`. Use relative paths, including subfolders. The files stay in the product's ignored workspace. Never commit source materials to the agent.
 5. For both goals, keep a full sales profile and the archive in that directory. To expand a blog-only workspace later, replace its active profile with a completed full profile with the same exact name. Recheck older audits after changing any profile.
 
+## Write the story first
+
+For every editorial post, article or video, read the sources and write one continuous draft in the audience's language. Resolve the story before splitting the draft into captions or choosing a voice. The video runner assembles approved wording. The writer supplies the narrative.
+
+1. **Opening.** Name the subject and problem in the first line or frame. Give the reader a specific reason to continue. Test each opening on someone who has seen neither the title nor the account.
+2. **Setup.** In one or two sentences establish who is involved, where and when it matters, and what is at stake. Anchor the story in one person, object or decision.
+3. **Complication.** Show why the next action followed. Cut facts that only decorate the timeline. If scenes can change places without affecting the story, check the causal link.
+4. **Turning point.** Identify the exact discovery, decision or observation that changes the audience's understanding. Point to the line or detail in the source. Never invent drama. In an explainer this may simply be the detail that explains a puzzle.
+5. **Resolution.** Answer the opening question and show the consequence. Where the evidence stops, distinguish what is known from what remains uncertain. An invitation to comment can follow an answer.
+
+Read the whole draft aloud. Write down the opening question, the decisive detail with its locator and the final answer. Compare them. For a Reel, check the first three seconds muted and again with audio alone. For a post, check just the headline and lead. Revise if a first-time viewer needs the caption to understand the subject or if the ending changes the question.
+
+Map the draft to the archive only after this check. Both hooks must lead to the same story. Several beats can share one fact. A final fact can supply the answer before a closing question. Recheck the complete narrative after every edit, including automated line substitutions.
+
 ## Prepare a story from primary material
 
 | Step | How to decide | What gets saved |
@@ -44,7 +58,7 @@ node "$agent" status
 | Match the pictures | Check what is actually depicted. A recent photo of a place does not establish a past event. Label illustrations. Retain the creator, license and permitted scope. | One cleared image per fact with a visible credit. Reuse a photo only when it fits both statements. |
 | Write the opening | Ask a specific question or start with a documented surprise. Avoid a claim the story cannot establish. | Two alternative hooks and optional additional openings. |
 | Resolve the question | Context → event → consequence. Keep chronology and uncertainty intact. | The ordered statements and optional verified alternative wording. |
-| Close the story | Invite a save, discussion or a read of the source when relevant. Leave out product pitches. | One or more endings. A sales URL is never injected. |
+| Close the story | Deliver the consequence. Invite discussion only once the answer is clear. | One or more endings. A sales URL is never injected. |
 
 A human or authorized editor verifies the index. A flag records that decision. The agent checks structure and consistency, not legal rights or historical truth. Keep restricted records out of the export. If a credit must appear in a specific form or place, check the actual video and caption.
 
@@ -53,7 +67,7 @@ A human or authorized editor verifies the index. A flag records that decision. T
 Start with [the blank template](templates/archive.json) and compare it with [the example](examples/editorial/archive.json). The JSON file contains `version: 1` and an `entries` array. Each entry is one coherent story, not an entire database dump.
 
 - `product` must equal the profile name. Mark `approved` true only for vetted entries. Use unique IDs. Include topic aliases in any language, including Russian, in `tags`. Spoken lines currently use English.
-- `title` and `section` appear on screen. Provide at least two distinct `hooks` and at least one `closing` line for best results. Omit both arrays to use the title and built-in questions. Keep each spoken line within two lines of 32 characters and 60 characters total.
+- `title` and `section` appear on screen. Provide at least two distinct `hooks` and at least one `closing` line for production. Older entries without these arrays can still be previewed with placeholders. Replace them before rendering. Keep each spoken line within two lines of 32 characters and 60 characters total.
 - Each fact requires `heading`, `text`, `source` (document and page, record ID or URL), `excerpt` and a visual. Optional `alternatives` must have the same factual content. Excerpts are for internal review, not the voice track.
 - Supply `photo` relative to `media/`, `kind` as `photo`, `document` or `illustration`, `credit` of up to 45 characters, `rights` and `cleared: true`. Use JPEG, PNG or WebP up to 32 MB and 40 megapixels. The runner reads only the selected local photos and does not fetch remote files.
 - For SQLite, export a standalone database containing `CREATE TABLE smm_archive (record_json TEXT NOT NULL)`. Each row holds one JSON **entry** with the same fields. The agent opens it read-only with a fixed query and stores only the selected story and media in the job. For PostgreSQL or Supabase, export authorized rows on the source computer first. No migration to your live database is needed.
@@ -67,7 +81,7 @@ node "$agent" run --mode editorial --topic "harbour clock" --channel reels --pla
 
 Replace the example topic with your own tags or ID. Matching ignores case and punctuation. Every query word must occur in the title, ID or tags. Exact ID, title and tag matches take priority. An unresolved tie, missing source or uncleared image stops the run. Broaden the local tags if a synonym is missing. There is no silent switch to an advertisement.
 
-Open `production/index.html` for the readable brief. Check `evidence.json` and `production/briefs.json` in the printed job. Verify the question, factual order, photo captions and rights. Changes to selected facts, images, the channel or the topic produce a new job. Refresh the index before reusing a story. Withdrawing an approval from the index does not recall earlier calendar items.
+Read both complete drafts under `scripts` in the preview output, including for resumed jobs. Open `production/index.html` for the readable brief. Existing jobs keep their original HTML and any saved evaluation. A preview does not rescore a previous render. Check `evidence.json` and `production/briefs.json` in the printed job. Verify the question, factual order, photo captions and rights. Changes to selected facts, images, the channel or the topic produce a new job. Refresh the index before reusing a story. Withdrawing an approval from the index does not recall earlier calendar items.
 
 ## Render and review
 
@@ -78,7 +92,7 @@ node "$agent" run --mode editorial --topic "harbour clock" --channel reels --max
 node "$agent" calendar
 ```
 
-Each cut has an opening, two to five credited plates and a closing. The evaluator looks for curiosity, a clear question, retention, comprehension, supporting evidence, trust, learning value, a reason to save or discuss, readable captions and pacing. It samples speech, OCR and excerpts. It cannot authenticate a photograph or verify its license.
+Each cut has an opening, two to five credited plates and a closing. The evaluator checks the opening, stakes, causal progression, turning point and resolution alongside evidence, trust, readable captions and pacing. It samples speech, OCR and excerpts. It cannot authenticate a photograph or verify its license.
 
 Revisions can only select unused approved lines for the weak part of the story. If none remain, the series stops privately. The original counts toward the limit. A score of at least 8/10 and zero blockers unlocks review. Check the actual images, quoted passage, pronunciation, claims, rights and credit requirements before approving. No automatic posting occurs.
 

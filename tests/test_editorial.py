@@ -62,6 +62,35 @@ class Editorial(unittest.TestCase):
         self.args.from_job=job.name
         with self.assertRaises(ValueError):self.run_job()
 
+    def test_read_through_uses_both_complete_scripts(self):
+        result=self.run_job()
+        brief=Path(result['brief']).read_text()
+        for code,hook in zip('AB',self.story['hooks']):
+            script=' '.join([hook,*(f['text'] for f in self.story['facts']),self.story['closing'][0]])
+            self.assertIn(script,brief)
+            self.assertEqual(result['scripts'][code],script)
+        Path(result['brief']).write_text('Previous preview')
+        self.assertEqual(self.run_job()['scripts'],result['scripts'])
+        self.assertEqual(Path(result['brief']).read_text(),'Previous preview')
+
+    def test_revision_order_follows_story_even_with_reordered_keys(self):
+        job=Path(self.run_job()['job'])
+        story=read(job/'inputs.json')['story']
+        chosen={k:v[0] for k,v in reversed(list(editorial.options(story).items()))}
+        editorial.plan(job,self.args,chosen,flow.write)
+        shots=read(job/'recipe.json')['scenes']
+        self.assertEqual([s['role'] for s in shots],list(editorial.options(story)))
+
+    def test_legacy_prompts_are_preview_only(self):
+        for key in ('hooks','closing'):
+            value=self.story.pop(key)
+            self.save()
+            self.args.plan_only=True
+            self.assertEqual(self.run_job()['stage'],'planned')
+            self.args.plan_only=False
+            with self.assertRaisesRegex(ValueError,'before rendering'):self.run_job()
+            self.story[key]=value
+
     def test_query_aliases_ids_ambiguity_and_absence(self):
         second=dict(self.story,id='harbour-99',title='The second clock')
         self.library['entries'].append(second)

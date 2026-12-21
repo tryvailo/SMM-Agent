@@ -34,8 +34,13 @@ def archive_preview(item):
            '<small>EDITORIAL BRIEF · '+escape(item['channel'])+'</small>',
            '<h1>'+escape(item['name'])+'</h1>',
            '<p>Verify the statements, date, source and rights against the originals before approval.</p>']
+    parts.append('<h2>Story check</h2><p>Read each script aloud without the caption. '
+                 'Who is involved and what is at stake? Which detail changes your understanding? '
+                 'Does the ending answer the opening question?</p>')
     for variant in item['variants']:
-        parts.append('<p><b>'+variant['id'][-1]+'</b> · '+escape(variant['blocks'][0]['spoken'])+'</p>')
+        script=' '.join(b['spoken'] for b in variant['blocks'])
+        parts.append('<article><b>Script '+escape(variant['id'][-1])+'</b><p>'+escape(script)+'</p></article>')
+    parts.append('<h2>Evidence</h2>')
     blocks=item['variants'][0]['blocks']
     for i,f in enumerate(item['archive'],1):
         parts.append('<article><b>'+escape(f['heading'])+'</b><p>'+escape(blocks[i]['spoken'])+'</p>'

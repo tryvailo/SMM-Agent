@@ -332,6 +332,10 @@ def run(product,args):
                               evidence=str(Path(result['job'])/'evidence.json'),
                               brief=str(Path(result['job'])/'production/index.html'))
             if args.plan_only:
+                if archive:
+                    item=read(Path(result['job'])/'production/briefs.json')['items'][0]
+                    result['scripts']={v['id'][-1]:' '.join(b['spoken'] for b in v['blocks'])
+                                       for v in item['variants']}
                 return result
             report = read(Path(result['audit']))
             history.append(dict(result, attempt=number, script=revise.script(result),
