@@ -1,6 +1,6 @@
 # Trend Intelligence
 
-Find posts that outperform a creator's usual reach and inspect the opening before choosing a reference. This command works offline with Node and Python 3.9+ (standard library). It requires no API account, browser, extension, running MCP server, model or paid service. It never refreshes a profile over the network.
+Find posts that outperform a creator's usual reach and inspect the opening before choosing a reference. The `trends` command works offline with Node and Python 3.9+ (standard library). It requires no API account, browser, extension, running MCP server, model or paid service. It never refreshes a profile over the network.
 
 ```mermaid
 flowchart LR
@@ -29,6 +29,35 @@ From the agent checkout, use `node smm.mjs trends --studio <slug>` for an existi
 Open the printed **trends/index.html** path. The file embeds its styles and makes no background requests. Clicking a source link opens the platform. **trends/report.json** contains the measured counts, denominators, IDs, source history, growth, exclusions and checkpoint scores. **trends/hooks.json** contains the annotated reference library, topic links and patterns. These outputs stay in the product workspace.
 
 For automatic local updates, use the optional [Continuous Trend Watcher](../ops/WATCHER.md). A later offline run reads its scoped SQLite snapshots alongside the original sources. The watcher has its own live dashboard.
+
+## Discover videos by keyword
+
+Run once from the product directory. Use `node smm.mjs discover --studio <slug>` inside the agent checkout.
+
+```sh
+node "$agent" discover
+node "$agent" discover --query "version history" --query "restore a file" --channel reels
+node "$agent" discover --public --query "version history" --limit 6
+```
+
+**Offline by default.** The first command indexes local profile captions, opening reviews, saved results and the latest discovery snapshot. The second restricts matching to the supplied queries. The third sends the supplied phrase to TikTok and Instagram and checks public profile metadata once. Only use public keywords. No browser session, cookies, API token, enrichment vendor or paid model is needed. No background task starts.
+
+Use the product's topic keywords, `discovery.json` search terms and `topicTerms` aliases. Add optional context and account hints to the private `trend-sources.json` alongside existing fields.
+
+```json
+{
+  "topicTerms": {"version history": ["file revisions", "restore a file"]},
+  "relatedTerms": ["lost work", "backup"],
+  "searchProfiles": [{"platform": "reels", "creator": "example"}]
+}
+```
+
+- Match phrases with word boundaries, ignoring case, punctuation and spacing in hashtags. Multiword terms and explicit hashtags count as topic matches. Treat single words and related terms as adjacent ideas. Related terms are local filters. Up to 80 primary terms are indexed. Repeat `--query` to override the default set.
+- With `--public`, try the first three queries per platform. Prefer authors of matching cards and saved results, then selected handles and name hints from the product's existing publisher and competitor lists. Skip accounts in the research library for profile expansion. Never visit publisher domains. A name match is a lead and requires identity review. Check up to eight additional profiles per platform by default (1–16), up to 20 posts each. TikTok profiles use local `yt-dlp`, public HTML uses `/usr/bin/curl`.
+- Search pages may require login or return an empty shell. A restriction stops requests to that platform and pauses discovery there for 24 hours. An empty page can still leave public profiles available. Coverage is partial. The market field identifies the workspace and does not geo-filter public results.
+- To use a saved results page, place `search-tiktok.html` or `search-reels.html` in the private product directory. Only readable video cards with an identifiable author can be indexed. No scripts execute. HTML file dates cannot establish view counts. Keep session data out of saved pages. Alternatively provide `search-results.json` as an array of objects with `url`, `creator`, `caption`, optional ISO `published` and optional integer `views` with ISO `measured`. Use canonical TikTok video or Instagram Reel links.
+- Inspect `trends/discovery/index.html` and `report.json`. New means outside the current research library. Seven and thirty days are publication windows. Look for a lift of 1.5× or higher, read the evidence class and check ordinary examples. Search-selected results cannot supply the comparison group. Profile snapshots and local history supply up to 12 prior videos. Missing or early measurements can prevent a score. A lead cannot grant a brand affiliation, create planner evidence or schedule a post.
+- After verifying an account and its relevance, use the existing private account configuration for future research. Discovery keeps its own snapshot and leaves `trends`, the watcher and the calendar independent.
 
 ## Run a one-time review
 

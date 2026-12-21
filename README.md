@@ -197,6 +197,8 @@ Each run creates a fresh draft package in `runs/`. The `avatar` option plans sho
 
 ## Find an opening worth testing
 
+Use [keyword discovery](trends/README.md#discover-videos-by-keyword) to find potential competitors and videos on TikTok and Instagram. Run `node "$agent" discover` for local matching or `node "$agent" discover --public --query "version history"` for a one-time public search. Open `trends/discovery/index.html` to compare direct topics, adjacent ideas and coverage. Check each author's identity and example before accepting a reference.
+
 With Python 3.9+ installed, rebuild the local [competitor report](ci/README.md) and [video shortlist](production/README.md) from your product files.
 
 ```sh

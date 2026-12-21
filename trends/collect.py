@@ -80,7 +80,7 @@ def library_rows(path, allowed):
                     yield dict(row, measured=seen, views=views, comments=comments)
 
 
-def collect(folder, library, now):
+def collect(folder, library, now, discovery=(), text_index=None):
     profile = read(folder/'product.json')
     intel = read(folder/'intel.json', {})
     if intel and any(intel.get(k) != profile[k] for k in ('name', 'market')):
@@ -136,6 +136,10 @@ def collect(folder, library, now):
             p['brand'] = row['brand']
         elif not p['brand'] and source == 'library':
             p['brand'] = official.get((net, handle))
+        if text_index is not None:
+            text = row.get('caption') or row.get('cue')
+            if isinstance(text, str) and text.strip():
+                text_index[key] = (source, text[:1800])
         placement = row.get('placement')
         if placement == 'paid' or (primary and placement == 'organic' and p['placement'] != 'paid'):
             p['placement'] = placement
@@ -201,6 +205,10 @@ def collect(folder, library, now):
     if library:
         for row in library_rows(library, allowed):
             add(row, 'library')
+    # Discovery is a separate read-only projection. A new handle cannot assign a brand.
+    for row in discovery:
+        add(dict(row,brand=None,placement='paid' if row.get('placement')=='paid' else 'unknown'),
+            'discovery', True)
     stats.update(library_posts=sum('library' in p['sources'] for p in posts.values()),
                  accounts=len(allowed), library_new_posts=len(posts)-before,
                  posts=len(posts), samples=sum(len(p['samples']) for p in posts.values()))

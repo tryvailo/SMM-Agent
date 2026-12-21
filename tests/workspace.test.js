@@ -100,3 +100,17 @@ test('offline content produces three private drafts and keeps the active plan un
   fails('content','--topic','unlisted');
   fails('content','--public');
 });
+
+test('keyword discovery uses the current workspace and cannot switch products',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Fresh')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  const result=JSON.parse(run('discover','--query','new topic','--query=--public','--channel','reels'));
+  assert.equal(result.report,join(directory,'trends','discovery','index.html'));
+  const report=read(join(directory,'trends','discovery','report.json'));
+  assert.deepEqual(report.terms,['new topic','--public']);
+  assert.deepEqual(report.channels,['reels']);
+  assert.equal(report.last_public,null);
+  fails('discover','--studio','elsewhere');
+  fails('discover','--limit','17');
+});

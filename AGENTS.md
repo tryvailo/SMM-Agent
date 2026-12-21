@@ -31,6 +31,8 @@ Before generating a new voice track, check whether OpenAI is configured with `no
 
 ## Review footage
 
+For [keyword discovery](trends/README.md#discover-videos-by-keyword), run `node "$agent" discover` and use `--public` only for authorized searches. Separate newly discovered accounts from verified brands, adjacent ideas from direct matches and saved examples from fresh public results. Report platform restrictions and check original footage before making scene claims.
+
 Read [visual research](production/README.md). Run `node "$agent" ci`, [offline Trend Intelligence](trends/README.md) with `node "$agent" trends`, then `node "$agent" research`. For one-time trend research use the [review procedure](trends/README.md#run-a-one-time-review). Prefer a current snapshot. Start no recurring job unless requested. Distinguish the seven-day result from the thirty-day context and archival examples. Include a counterexample and the proposed product test. Stop at the research decision unless the owner asks for scripts. Read the local report and hook library. Treat preliminary results as hypotheses and keep them out of planner observations. State dates, coverage, independent creator count and whether the result is matched at 72 hours. Stay local unless the owner selects an external source. Inspect frames using `shortlist.json` and distinguish partial clips from full reviews. Keep temporary clips outside the agent repository. Check references against actual scenes in `visuals.json` and `direction.json` before rebuilding. Use `refs: []` for original ideas. Prepare direction and recipe files from the templates. Run research again. Use the same `smm.mjs` for rendering and the calendar.
 
 ## Prepare three sales scripts
