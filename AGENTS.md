@@ -33,6 +33,10 @@ Before generating a new voice track, check whether OpenAI is configured with `no
 
 Read [visual research](production/README.md). Run `node "$agent" ci`, [offline Trend Intelligence](trends/README.md) with `node "$agent" trends`, then `node "$agent" research`. For trends alone use only `trends`. Read the local report and hook library. Treat preliminary results as hypotheses and keep them out of planner observations. State dates, coverage, independent creator count and whether the result is matched at 72 hours. Stay local unless the owner selects an external source. Inspect frames using `shortlist.json` and distinguish partial clips from full reviews. Keep temporary clips outside the agent repository. Check references against actual scenes in `visuals.json` and `direction.json` before rebuilding. Use `refs: []` for original ideas. Prepare direction and recipe files from the templates. Run research again. Use the same `smm.mjs` for rendering and the calendar.
 
+## Prepare three sales scripts
+
+Use the [Trend-to-Content Engine](trends/CONTENT.md) with `node "$agent" content --channel tiktok` or `--channel reels`. Review the publication dates, independent creators and evidence class. Describe archival or original ideas as tests. Keep draft scripts separate from the active plan until the owner selects them. Check the product proof, hooks, narration and timing before rendering.
+
 ## Manage a week
 
 After preparing the weekly brief, run `node "$agent" metrics status` in the product folder. Inspect `issues` and `metrics/feedback.json`. Use the active calendar order and pass the variant tied to the story to `render`. Preserve the original brief when dates move.

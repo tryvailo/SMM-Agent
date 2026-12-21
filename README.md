@@ -52,6 +52,7 @@ Run these commands in your product folder using the [setup instructions](#connec
 | 02 · [Competitors](ci/README.md) | `ci` builds a report from local data. Enable public discovery and monitoring separately. | `report.html` and `intel.json` |
 | 02a · [Continuous Trend Watcher](ops/WATCHER.md) | Optional direct polling of public TikTok and Instagram profiles with a local macOS timer. Follow new posts, view growth and 6/24/48/72-hour checkpoints. | Private dashboard and SQLite history |
 | 02b · [Trend Intelligence](trends/README.md) | `trends` compares each post with 12 earlier posts by the same creator. Inspect repeated openings across creators entirely offline. | `trends/index.html` and `trends/hooks.json` |
+| 02c · [Trend-to-Content Engine](trends/CONTENT.md) | `content` checks view acceleration, analyzes openings and prepares three product-specific scripts with A/B hooks. | Private review page, storyboards and subtitle ZIP |
 | 03 · [Hooks and keywords](production/README.md) | `research --media` scans clips. Codex reviews openings and compares them with supplied keyword data. | `production/shortlist.json` and `visuals.json` |
 | 04 · [Creative brief](#make-a-video) | `plan` drafts two hooks. Codex writes scenes and a weekly plan. `research` compiles timed briefs. | `direction.json` and `production/briefs.json` |
 | 05 · [Video](production/engine/README.md) | `render intro-A` assembles approved media, narration, graphics and subtitles. | `video.mp4`, `voice.wav`, `subtitles.srt` and `cover.jpg` |
@@ -202,6 +203,8 @@ node "$agent" ci
 node "$agent" trends
 node "$agent" research
 ```
+
+Run `node "$agent" content --channel tiktok` or `node "$agent" content --channel reels` to [draft three scripts from local trends](trends/CONTENT.md). The output separates growing formats, early leads, historical references and original hypotheses. Your active plan stays intact.
 
 For ongoing discovery, review the public handles and run `node "$agent" watcher schedule --public` once. Use `node "$agent" watcher status` to open the [continuous watch report](ops/WATCHER.md) and `node "$agent" watcher stop` to disable it. The timer is independent of daily sales and production. Coverage depends on the public counts each platform exposes.
 

@@ -88,3 +88,15 @@ test('watcher is local until public access is explicitly selected',t=>{
   fails('watcher','status','--studio','other');
   assert.equal(JSON.parse(run('watcher','status')).active,false);
 });
+test('offline content produces three private drafts and keeps the active plan untouched',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Fresh')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  const output=JSON.parse(run('content','--channel','reels'));
+  assert.equal(output.scripts.length,3);
+  assert.equal(output.rising,0);
+  assert.ok(output.report.startsWith(join(directory,'trends','content')));
+  assert.equal(fs.existsSync(join(directory,'direction.json')),false);
+  fails('content','--topic','unlisted');
+  fails('content','--public');
+});
