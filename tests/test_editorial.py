@@ -81,6 +81,24 @@ class Editorial(unittest.TestCase):
         shots=read(job/'recipe.json')['scenes']
         self.assertEqual([s['role'] for s in shots],list(editorial.options(story)))
 
+    def test_voice_preview_and_paid_binding(self):
+        local=self.run_job()
+        self.args.voice_provider='local'
+        self.assertEqual(local,self.run_job())
+        self.args.voice_provider='openai'
+        with patch.object(flow.narration,'remote') as remote:
+            cedar=self.run_job()
+            self.assertNotEqual(local['job'],cedar['job'])
+            self.assertEqual(cedar['narration']['voice'],'cedar')
+            self.args.voice='marin'
+            marin=self.run_job()
+            self.assertNotEqual(cedar['job'],marin['job'])
+            brief=Path(marin['job'])/'production/briefs.json'
+            brief.write_text('{}')
+            self.args.plan_only=False
+            with self.assertRaisesRegex(ValueError,'unchanged planned brief'):self.run_job()
+            remote.assert_not_called()
+
     def test_legacy_prompts_are_preview_only(self):
         for key in ('hooks','closing'):
             value=self.story.pop(key)

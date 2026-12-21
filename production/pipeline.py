@@ -16,6 +16,7 @@ import time
 
 from ci.report import build as collect
 from . import editorial, revise
+from .engine import narration
 from .build import compile_kit, read
 from .engine.audio import asset, decode, SR
 from .engine.__main__ import build
@@ -102,6 +103,7 @@ def inputs(product, args):
         files['media/'+key+path.suffix.lower()] = path
     hashes = {name:digest(path) for name,path in files.items()}
     identity = dict(version=1,channel=args.channel,take=args.take,files=hashes)
+    narration.identify(identity,args)
     key = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:24]
     if source is not None and key != source:
         raise ValueError('Historical job no longer matches this product and selection')
@@ -227,13 +229,14 @@ def plan(job, args, script=None):
                 url=cfg.get('destination') or profile.get('site',''),focus=keyword.split())
     for k in ('avatar','logo'):
         if k in media:recipe[k]=media[k]
+    narration.configure(recipe,narration.selection(args))
     write(job/'direction.json',direction)
     write(job/'recipe.json',recipe)
     compile_kit(job)
     return slug+'-'+args.take
 
 
-def narrate(job, variant):
+def narrate(job, variant, *, paid=None):
     """Time the cut to actual speech. Reuse the same WAV files during encoding."""
     from .engine.audio import synthesize
     recipe=read(job/'recipe.json')
@@ -248,7 +251,10 @@ def narrate(job, variant):
         shot['recording']=f'line-{i}.wav'
         tasks.append(dict(text=block['spoken'],voice=recipe['voice'],speed=recipe['speed'],
                           output=str(job/'media'/shot['recording'])))
-    synthesize(tasks,ROOT/'.local/voice')
+    if paid:
+        narration.remote(tasks,job.parents[1],paid)
+    else:
+        synthesize(tasks,ROOT/'.local/voice')
     frames=0
     for i,(block,shot) in enumerate(zip(selected['blocks'],recipe['scenes'])):
         path=job/'media'/(shot.get('clip') or shot['recording'])
@@ -331,6 +337,8 @@ def run(product,args):
                 result.update(mode='editorial',topic=args.topic,entry=original['story']['id'],
                               evidence=str(Path(result['job'])/'evidence.json'),
                               brief=str(Path(result['job'])/'production/index.html'))
+            if original.get('narration'):
+                result['narration']=original['narration']
             if args.plan_only:
                 if archive:
                     item=read(Path(result['job'])/'production/briefs.json')['items'][0]
@@ -394,7 +402,7 @@ def attempt(product,args,key,files,identity):
         if not state.get('variant'):
             record('research')
             variant=plan(job,args,identity.get('script'))
-            record('planned',variant=variant)
+            record('planned',variant=variant,plannedBrief=digest(job/'production/briefs.json'))
         variant=state['variant']
         if variant!='story-'+key[:12]+'-'+args.take:
             raise ValueError('Unexpected checkpoint variant')
@@ -407,7 +415,13 @@ def attempt(product,args,key,files,identity):
         if not folder.exists():
             if not state.get('voiced'):
                 record('narrating')
-                narrate(job,variant)
+                selected=narration.selection(args)
+                if selected and selected['provider']=='openai':
+                    if state.get('plannedBrief')!=digest(job/'production/briefs.json'):
+                        raise ValueError('Paid narration requires an unchanged planned brief. Check the job before continuing.')
+                    narrate(job,variant,paid=selected)
+                else:
+                    narrate(job,variant)
                 record('voiced',voiced=True)
             record('rendering')
             build(argparse.Namespace(product=product,variant=variant,week=None,
@@ -442,6 +456,7 @@ def attempt(product,args,key,files,identity):
 
 def main():
     parser=argparse.ArgumentParser()
+    narration.arguments(parser)
     parser.add_argument('product',type=Path,nargs='?')
     parser.add_argument('--extract',type=Path)
     parser.add_argument('--mode',choices=['sales','editorial'],default='sales')
@@ -461,6 +476,7 @@ def main():
     args.channel=args.channel or ('reels' if args.mode=='editorial' else 'tiktok')
     try:
         with contextlib.redirect_stdout(sys.stderr):
+            narration.choose(args.product.resolve(),args)
             result=run(args.product,args)
     except BlockingIOError:
         parser.exit(1,'This product already has an active job. Run again when it finishes.\n')

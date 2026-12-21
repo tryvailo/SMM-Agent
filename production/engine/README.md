@@ -11,6 +11,14 @@ The [editorial runner](../../EDITORIAL.md) also uses the macOS Georgia font. Its
 - For `VO` use `recording` or `recordingByVariant` to provide distinct A/B lines. For synthesis, remove recording fields and set `voice` and `speed`. `CLIP` requires `clip`, `transcript` and `row`. `NAT` has no spoken line.
 - Omit `avatar` and `performance` for a screen-only edit. For a prepared `avatar`, set each scene's `perform` times in seconds for start, speech end and pause end. For portrait animation, configure `performance` with `portrait`, `seed`, `emotion` and `headMotion`. Use only approved materials.
 
+## Choosing narration
+
+Both `run` (sales and editorial) and `render` accept `--voice-provider local --voice bm_george` or `--voice-provider openai --voice cedar`. Local runs retain the existing recipe default without a voice override. The OpenAI options are `cedar` (default), `marin` and `ash`. Existing recordings, clips and natural sound keep their own audio. Direct renders have fixed scene durations. Use `run` for automatic timing.
+
+For OpenAI, run `pnpm --dir production/engine/openai install --frozen-lockfile --ignore-scripts` from the agent checkout once. Set `OPENAI_API_KEY` in the environment or the product root's ignored `.env` (for studio mode use the individual product directory). The environment takes priority. The presence check does not validate credit or permissions. Keep the file private. Local synthesis requires no OpenAI install.
+
+Each new spoken cue goes separately to OpenAI Realtime using `gpt-realtime-2.1-mini`. The API bills generation, including changed lines on revisions and possibly failed generations. Use `--max-attempts 1` with `run` for one cut. Verified cues are reused in the private product's `voice-cache/`. Transcript mismatch, failure and missing credentials stop the run. Check pronunciations and timing, especially for numerals, and clearly disclose synthetic narration to viewers.
+
 ## Optional voice and portrait models
 
 For local speech, run `sh production/engine/install-voice.sh` once from the agent checkout. Allow network access and about 500 MB of storage. The installer uses locked npm packages with install scripts disabled and verifies the model's SHA-256. Files live in `.local/voice`. Model downloads are disabled during synthesis.

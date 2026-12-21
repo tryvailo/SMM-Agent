@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] | init <slug> [product.json] | status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | voice-status | plan [tiktok|reels] [screen|avatar] | ci | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -49,9 +49,17 @@ function initialize(brand,profile,source=null){
   create(marker,{version:1,brand,source});
 }
 
+const voiceOptions={'voice-provider':{type:'string'},voice:{type:'string'}};
+function voiceArgs(v){
+  const provider=v['voice-provider']??'local';
+  if(!['local','openai'].includes(provider) || (v.voice!==undefined &&
+     !(provider==='openai'?['cedar','marin','ash'].includes(v.voice):/^[ab][fm]_[a-z0-9]+$/.test(v.voice))))throw Error(usage);
+  return [...(v['voice-provider']?['--voice-provider',provider]:[]),...(v.voice?['--voice',v.voice]:[])];
+}
 function run(args){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{mode:str,topic:str,slug:str,brief:str,studio:str,channel:str,take:str,'max-attempts':str,'from-job':str,'plan-only':{type:'boolean'}}});
+  const {values:v}=parseArgs({args,options:{...voiceOptions,mode:str,topic:str,slug:str,brief:str,studio:str,channel:str,take:str,'max-attempts':str,'from-job':str,'plan-only':{type:'boolean'}}});
+  const narration=voiceArgs(v);
   const mode=v.mode??'sales', topic=v.topic?.trim();
   if(!['sales','editorial'].includes(mode) || (mode==='editorial'
       ? !topic || topic.length>120 || (v.brief && !v.brief.endsWith('.json'))
@@ -91,7 +99,7 @@ function run(args){
   const profile=validateProfile(read(plain(join(dir,'product.json'))));
   if(mode==='sales' && profile.editorialOnly)throw Error('Use --mode editorial --topic ...');
   if(profile.demo)throw Error('Use a real product profile.');
-  execute('python3',['-B','-m','production.pipeline',dir,'--channel',channel,'--take',take,
+  execute('python3',['-B','-m','production.pipeline',dir,...narration,'--channel',channel,'--take',take,
     '--mode',mode,...(topic?['--topic',topic]:[]),'--max-attempts',attempts,...(from?['--from-job',from]:[]),
     ...(v['plan-only']?['--plan-only']:[])]);
 }
@@ -120,6 +128,13 @@ function main([action,...args]){
     console.log(JSON.stringify({brand,directory:dir,profile,ready:!problem,problem,calendarPort:port},null,2));
     return;
   }
+  if(action==='voice-status'){
+    if(args.length)throw Error(usage);
+    const check=spawnSync(process.execPath,[join(agent,'production/engine/openai/speak.mjs'),project,'--available'],{stdio:'ignore'});
+    if(![0,2].includes(check.status))throw Error('Cannot check OpenAI configuration.');
+    console.log(JSON.stringify({openaiKeyPresent:check.status===0,recommended:check.status===0?'openai':'local'}));
+    return;
+  }
   if(problem)throw Error(problem);
   const node=(file,a,env)=>execute(process.execPath,[join(agent,file),...a],env);
   const python=(...a)=>execute('python3',a);
@@ -137,9 +152,11 @@ function main([action,...args]){
       const media=args.length?['--media',realpathSync(args[1])]:[];
       return python('production/run.py',dir,'--local',...media);
     }
-    case 'render':
-      if(![1,3].includes(args.length)||!/^[-a-z0-9]+-[AB]$/.test(args[0])||(args.length===3&&args[1]!=='--week'))throw Error(usage);
-      return python('-m','production.engine',dir,...args);
+    case 'render': {
+      const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{...voiceOptions,week:{type:'string'}}});
+      if(positionals.length!==1||!/^[-a-z0-9]+-[AB]$/.test(positionals[0]))throw Error(usage);
+      return python('-m','production.engine',dir,positionals[0],...voiceArgs(v),...(v.week!==undefined?['--week',v.week]:[]));
+    }
     case 'calendar':
     case 'revisions':
       if(args.length)throw Error(usage);

@@ -6,6 +6,17 @@
 
 ![Two production modes with independent inputs and a shared review gate](diagrams/modes.svg)
 
+## Choose narration
+
+Run `node ../SMM-Agent/smm.mjs voice-status` from the product folder to check key presence without making a request. Interactive runs ask before synthesis. With a key, the first choice is paid OpenAI Cedar. Without one, the first choice is local Kokoro. A noninteractive CLI with a key requires an explicit choice. Previews never synthesize. Keep the same flags to resume a job.
+
+```sh
+node ../SMM-Agent/smm.mjs run --mode editorial --topic "harbour clock" --voice-provider local --voice bm_george --plan-only
+node ../SMM-Agent/smm.mjs run --mode editorial --topic "harbour clock" --voice-provider openai --voice cedar --plan-only
+```
+
+These are free previews. For a vetted production entry remove `--plan-only`. See [voice setup, consent and costs](production/engine/README.md#choosing-narration) before using paid narration.
+
 ## Choose your goal
 
 From an existing product workspace, use one of these commands. The preview stops before narration and rendering.

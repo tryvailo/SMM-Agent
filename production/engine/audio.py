@@ -97,7 +97,7 @@ def synthesize(tasks,voice_home):
                input=json.dumps(tasks).encode(),check=True)
 
 
-def produce(blocks,cfg,media,voice_home,tmp,out):
+def produce(blocks,cfg,media,voice_home,tmp,out,*,paid=None):
     shots=cfg['scenes']
     tasks=[]
     paths={}
@@ -117,7 +117,11 @@ def produce(blocks,cfg,media,voice_home,tmp,out):
             b['source_seconds']=source['start']
         elif b['track']!='NAT' or b['spoken']:
             raise ValueError('Unrecognised track')
-    synthesize(tasks,voice_home)
+    if tasks and paid:
+        from .narration import remote
+        remote(tasks,*paid)
+    else:
+        synthesize(tasks,voice_home)
     sound=np.zeros(round(blocks[-1]['end']*SR))
     for i,p in paths.items():
         b,s=blocks[i],shots[i]

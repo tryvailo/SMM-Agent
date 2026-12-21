@@ -25,6 +25,10 @@ Keep the shared agent product-independent. Never borrow another product's data, 
 5. Run `node "$agent" plan` for each requested platform with its channel and format. Listen to available audio, shorten long lines, regenerate the package and report limitations. SRT timings are estimates. Verify both products' features and the date before proposing comparisons.
 6. Approval, paid generation, upload and publishing each require owner direction and the relevant account access. Never publish drafts. Keep failed, stale or blocked audits and scores below 8/10 out of review.
 
+## Choose narration before synthesis
+
+Before generating a new voice track, check whether OpenAI is configured with `node "$agent" voice-status`. Never display a key. Ask the owner once per run in their language whether to use local open-source Kokoro or paid OpenAI. If a key exists, offer OpenAI first with Cedar unless another voice was chosen. If the owner already chose, follow that choice. Pass the explicit `--voice-provider` and optional `--voice` to the command. Never infer payment approval solely from a key. No question is needed for a draft without synthesis.
+
 ## Review footage
 
 Read [visual research](production/README.md). Start with `node "$agent" ci` and `node "$agent" research`. Stay local unless the owner selects an external source. Inspect frames using `shortlist.json` and distinguish partial clips from full reviews. Keep temporary clips outside the agent repository. Check references against actual scenes in `visuals.json` and `direction.json` before rebuilding. Use `refs: []` for original ideas. Prepare direction and recipe files from the templates. Run research again. Use the same `smm.mjs` for rendering and the calendar.

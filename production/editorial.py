@@ -11,6 +11,7 @@ import unicodedata
 from PIL import Image
 
 from .audience import digest, normalized
+from .engine import narration
 from .build import compile_kit, read
 
 
@@ -140,6 +141,7 @@ def inputs(product,args):
         raise ValueError('Repeated archive fact')
     identity=dict(version=1,mode='editorial',topic=args.topic,channel=args.channel,take=args.take,
                   story=story,files={k:digest(v) for k,v in files.items()})
+    narration.identify(identity,args)
     key=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:24]
     if getattr(args,'from_job',None) and args.from_job!=key:
         raise ValueError('Archive or topic changed. Start a new series.')
@@ -185,6 +187,7 @@ def plan(job,args,script,write):
                    archive=facts,hooks=hooks,scenes=rows)
     recipe=dict(mode='editorial',keyword=args.topic,media=str(Path('jobs')/job.name/'media'),
                 scenes=shots,voice='af_heart',speed=1.0,focus=[])
+    narration.configure(recipe,narration.selection(args))
     write(job/'direction.json',[direction])
     write(job/'recipe.json',recipe)
     write(job/'evidence.json',dict(mode='editorial',topic=args.topic,story=entry))

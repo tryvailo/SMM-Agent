@@ -6,6 +6,7 @@ import re
 import subprocess as sp
 import tempfile
 
+from . import narration
 from .audio import FPS, asset, produce
 from .picture import movie, renderer, GENERIC
 
@@ -80,6 +81,7 @@ def previous_cut(parent,run,variant,week):
 
 def main():
     p=argparse.ArgumentParser()
+    narration.arguments(p)
     p.add_argument('product',type=Path)
     p.add_argument('variant')
     p.add_argument('--output',type=Path)
@@ -88,7 +90,8 @@ def main():
     p.add_argument('--supersedes',help='An earlier local cut of the same story to replace after audit')
     args=p.parse_args()
     if not re.fullmatch('[a-z0-9-]+-[AB]',args.variant):p.error('Invalid variant ID')
-    build(args)
+    try:build(args)
+    except ValueError as error:p.exit(1,str(error)+'\n')
 
 
 def build(args, job=None, *, pipeline=None):
@@ -112,6 +115,13 @@ def build(args, job=None, *, pipeline=None):
                     # Audio production annotates the working copy with alignment and cues.
                     v['blocks']=[dict(b) for b in job['blocks']]
     blocks,cfg=plan(data,args.variant,json.loads(instructions))
+    needs_voice=any(b['track']=='VO' and not s.get('recording') for b,s in zip(blocks,cfg['scenes']))
+    if needs_voice and not pipeline and not job:
+        narration.choose(product,args)
+    selected=narration.selection(args) if needs_voice else None
+    if not needs_voice and not pipeline:
+        cfg['voice']='recorded'
+    narration.configure(cfg,selected)
     profile=json.loads((product/'product.json').read_text())
     if profile['name']!=cfg['name']:raise ValueError('Brief belongs to another product')
     cfg['_renderer']=renderer(product,cfg)
@@ -125,7 +135,10 @@ def build(args, job=None, *, pipeline=None):
         tmp=Path(work)
         out=tmp/'draft'
         out.mkdir()
-        signal=produce(blocks,cfg,media,root/'.local/voice',tmp,out)
+        if selected and selected['provider']=='openai':
+            signal=produce(blocks,cfg,media,root/'.local/voice',tmp,out,paid=(product,selected))
+        else:
+            signal=produce(blocks,cfg,media,root/'.local/voice',tmp,out)
         performance=None
         if cfg.get('performance'):
             from .performance import prepare
@@ -135,6 +148,8 @@ def build(args, job=None, *, pipeline=None):
         log=dict(variant=args.variant,state='local_draft',voice=cfg.get('voice','recorded'),scenes=blocks,
             recipe_sha256=hashlib.sha256(instructions).hexdigest(),
             brief_sha256=hashlib.sha256(raw).hexdigest(),**verified)
+        if selected or (pipeline and cfg.get('narration')):
+            log['narration']=selected or cfg['narration']
         if pipeline:
             log['pipeline']=pipeline.name
             if cfg.get('mode')=='editorial':
