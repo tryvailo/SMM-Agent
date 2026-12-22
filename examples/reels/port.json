@@ -1,0 +1,53 @@
+{
+  "name": "Sample port",
+  "audience": "Maritime historians",
+  "language": "en",
+  "threshold": 8,
+  "voices": {
+    "local": "bm_george",
+    "openai": "cedar"
+  },
+  "limit": 180,
+  "minShot": 3,
+  "proofHold": 6,
+  "breath": 0.6,
+  "gap": 2,
+  "wait": {
+    "simple": 7,
+    "search": 8,
+    "history": 10,
+    "compare": 12
+  },
+  "cps": 18,
+  "subtitles": {
+    "x": 510,
+    "y": 1690,
+    "width": 850,
+    "story": [
+      56,
+      66
+    ],
+    "quiz": [
+      60,
+      70
+    ],
+    "color": "#ffffff"
+  },
+  "choiceSize": 68,
+  "background": "#21172b",
+  "ink": "#fffaf0",
+  "accent": "#fb92e2",
+  "outro": 3,
+  "endColor": "#392b57",
+  "endText": "Sample port",
+  "catalog": {
+    "lang": "en",
+    "notice": "Training material. Internal review only.",
+    "formats": {
+      "story": "Documentary exercise",
+      "challenge": "Visual challenge",
+      "price": "Closed sale",
+      "decade": "Date the event"
+    }
+  }
+}

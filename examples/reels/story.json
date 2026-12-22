@@ -1,0 +1,29 @@
+{
+  "format": "story",
+  "title": "The slow clock",
+  "post": "A fictional clock mystery. Which time would you trust on the pier?",
+  "idea": {
+    "question": "Why was the pier clock slow?",
+    "guess": "It needed repairs.",
+    "payoff": "The keeper saved a time, not a clock.",
+    "risk": "The repair log could sound technical.",
+    "fix": "Show the instruction first.",
+    "ratings": {
+      "interest":[9,"A missed ferry is easy to picture."],
+      "intrigue":[9,"The clock passed inspection."],
+      "payoff":[8,"It marked the last sailing."],
+      "visual":[8,"Hands match the log."],
+      "retell":[9,"A clock became a memorial."],
+      "evidence":[10,"One explicit entry."]
+    }
+  },
+  "sources": {"log":{"locator":"Fictional register, page 6","claim":"The keeper stopped the working clock for the final crossing.","verified":true,"rights":"demo","limits":"Training only","credit":"Original exercise"}},
+  "openings":["Why did the pier clock stop?", "Who stopped a working clock?"],
+  "turn":"The mechanism passed inspection.",
+  "resolution":"The keeper preserved the final sailing time.",
+  "scenes":[
+    {"source":"log","title":"A broken pier clock?","detail":"Every day, the same time. Ten past four.","speech":["Why did the pier clock stop?","Its hands never moved again."]},
+    {"source":"log","title":"The inspection","detail":"Mechanism in good order.","speech":["The gears worked perfectly."]},
+    {"source":"log","title":"The final crossing","detail":"Keep the hands at the last sailing time.","proof":true,"speech":["The keeper stopped it.","The last ferry left at four ten.","The clock became a memorial."]}
+  ]
+}

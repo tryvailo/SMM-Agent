@@ -1,0 +1,132 @@
+{
+  "format": "challenge",
+  "title": "Read the timetable",
+  "post": "Try three puzzles from a fictional port.",
+  "idea": {
+    "question": "Can you follow the boats?",
+    "guess": "The first boat also arrives first.",
+    "payoff": "The shorter crossing wins.",
+    "risk": "Too much arithmetic.",
+    "fix": "Only compare two times per step.",
+    "ratings": {
+      "interest": [
+        9,
+        "Picking a boat matters."
+      ],
+      "intrigue": [
+        9,
+        "A short route could win."
+      ],
+      "payoff": [
+        8,
+        "A later boat wins."
+      ],
+      "visual": [
+        8,
+        "Readable times."
+      ],
+      "retell": [
+        9,
+        "First away can be last in."
+      ],
+      "evidence": [
+        10,
+        "Entries have exact times."
+      ]
+    }
+  },
+  "sources": {
+    "1": {
+      "locator": "Fictional timetable, row 1",
+      "claim": "Sun leaves an hour earlier.",
+      "answer": "Sun",
+      "verified": true,
+      "rights": "demo",
+      "limits": "Training only",
+      "credit": "Original exercise"
+    },
+    "2": {
+      "locator": "Fictional timetable, row 2",
+      "claim": "Moon takes just one hour.",
+      "answer": "Moon",
+      "verified": true,
+      "rights": "demo",
+      "limits": "Training only",
+      "credit": "Original exercise"
+    },
+    "3": {
+      "locator": "Fictional timetable, row 3",
+      "claim": "Moon at eight. Sun at nine.",
+      "answer": "Moon",
+      "verified": true,
+      "rights": "demo",
+      "limits": "Training only",
+      "credit": "Original exercise"
+    }
+  },
+  "openings": [
+    "Which boat leaves first?",
+    "Can you read this timetable?"
+  ],
+  "turn": "Departure and arrival are different columns.",
+  "resolution": "The crossing times settle it.",
+  "scenes": [
+    {
+      "source": "1",
+      "title": "First departure?",
+      "detail": "Sun at six. Moon at seven.",
+      "speech": [
+        "Which boat leaves first?"
+      ],
+      "choices": [
+        "Moon",
+        "Sun",
+        "A tie"
+      ],
+      "answer": "B",
+      "difficulty": "simple",
+      "reveal": "Sun leaves an hour earlier.",
+      "explain": [
+        "Sun leaves at six."
+      ]
+    },
+    {
+      "source": "2",
+      "title": "Shorter crossing?",
+      "detail": "Sun takes three hours. Moon takes one.",
+      "speech": [
+        "Which trip takes less time?"
+      ],
+      "choices": [
+        "Moon",
+        "Sun",
+        "A tie"
+      ],
+      "answer": "A",
+      "difficulty": "search",
+      "reveal": "Moon takes just one hour.",
+      "explain": [
+        "Moon saves two hours."
+      ]
+    },
+    {
+      "source": "3",
+      "title": "First arrival?",
+      "detail": "Sun leaves at six for three hours. Moon at seven for one.",
+      "speech": [
+        "Which boat arrives first?"
+      ],
+      "choices": [
+        "Moon",
+        "Sun",
+        "A tie"
+      ],
+      "answer": "A",
+      "difficulty": "compare",
+      "reveal": "Moon at eight. Sun at nine.",
+      "explain": [
+        "Moon arrives first, at eight."
+      ]
+    }
+  ]
+}

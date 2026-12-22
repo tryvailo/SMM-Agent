@@ -45,7 +45,7 @@ def encode(blocks,cfg,media,signal,tmp,out):
          '-framerate',str(FPS),'-i','pipe:0','-i',str(tmp/'mix.wav'),'-map','0:v','-map','1:a',
          '-filter_threads','1','-vf','scale=out_color_matrix=bt709,format=yuv420p',
          '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-c:v','libx264',
-         '-threads','2','-preset','veryfast','-crf','17','-af','loudnorm=I=-15:TP=-1.8:LRA=6,aresample=48000,asetpts=N/SR/TB',
+         '-threads','2','-preset','veryfast','-crf','17','-af','loudnorm=I=-15:TP=-1.8:LRA=6,aresample=48000,aformat=channel_layouts=mono,asetpts=N/SR/TB',
          '-ar','48000','-c:a','aac','-b:a','192k','-movflags','+faststart',str(out/'video.mp4')]
     with sp.Popen(cmd,stdin=sp.PIPE) as proc:
         try:
