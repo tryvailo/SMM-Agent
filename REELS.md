@@ -30,3 +30,65 @@ Each destination must be new. Keep review folders, voice-cache and all real inpu
 4. Check the 360 and 390 pixel panels, timeline and idea report. Timings are in frames at 30 fps. Profile holds, pauses and duration are seconds. Caption pairs are size and line step in pixels. Break long sentences before recording. The renderer keeps each cue through the later of speech end or its reading allowance. Waiting starts there. It rejects overflow and excessive total time. Estimated and recorded durations can differ.
 5. Ask for the voice before synthesis unless already selected. A profile supplies a voice per provider. Pass the same explicit provider and optional `--voice` override on revisions. Only after payment approval, run `node "$agent/smm.mjs" voice-status` and select `--voice-provider openai` from the private project root. The adapter reads its key there or from the environment. Only spoken text goes to synthesis with voice and model settings. Keep the local cache private. A missing key stops the run. Record actual requests and available costs separately. Current voice adapters require English.
 6. Inspect the encoded picture, sound, SRT and credits at normal speed and muted. Keep timecoded notes for both passes. Recheck changes. Review the approved text of credits, post and script for sensitive content. Use only trusted completed directories for the bundle. Supply one directory per episode after the new ZIP filename. The packer checks recorded file hashes and copies only the six final files per episode plus a local START.html. It cannot certify rights, detect rewritten reports or approve distribution. Keep the result internal.
+
+## Archive montage
+
+The same `reels.py` commands support moving archival images, side-by-side evidence, one spoken take per scene or round phase, and a decoded-frame check. Add a `montage` object to the **profile** to opt in. Omit it for the original cue-by-cue layout. Planning uses the same images and placement as rendering. A plan never records speech.
+
+```json
+{
+  "montage": {
+    "light": "#253d41",
+    "muted": "#c5d6cd",
+    "music": 0.008,
+    "storyGap": 1.2,
+    "labels": { "story": "MUSEUM STORIES", "challenge": "ARCHIVE CHALLENGE" }
+  }
+}
+```
+
+The light color sets the center of a gradient over the background. Labels default to the project name. Keep names and quiz titles short enough for one line. Omit music for silence or choose an original motif level from 0 to 0.025. There is no music during the countdown or end plate. The story gap follows each documentary take. The last take and each explanation get at least the profile gap. The breath setting can add space inside a detected sentence pause without speeding up speech.
+
+### Direct an image
+
+Keep `image` and `proofImage` for single stills. Replace either with `layers` or `proofLayers`, respectively, for a camera move, a timed cut or a comparison. Use `proofTitle` to change the heading on a quiz answer. Here is the visual portion of a quiz scene. The editor supplies the scan and a verified source named `register`.
+
+```json
+{
+  "layers": [
+    {
+      "image": "register.png",
+      "source": "register",
+      "crop": [120, 45, 840, 320],
+      "to": [1.04, 0.6, 0.5]
+    }
+  ],
+  "proofTitle": "The entry in full",
+  "proofLayers": [
+    { "image": "register.png", "box": [0, 0, 510, 725] },
+    {
+      "image": "register.png",
+      "box": [540, 0, 530, 725],
+      "crop": [120, 320, 840, 910]
+    }
+  ]
+}
+```
+
+- Use one to eight PNG or JPEG layers, back to front. Each inherits the scene's source. Set `source` for a different photograph and add its own record to `sources`. The same evidence and permission checks apply to every record. All credits travel with the cut.
+- `crop` is left, top, right, bottom in original pixels after EXIF rotation. Use a crop to keep a printed answer outside the entire question. Prepare a smaller copy of a scan exceeding 60 megapixels. Verify the comparison at both ends of the camera move.
+- `box` is x, y, width, height inside the media area. The full area is 1080 × 1110 for a story, 1080 × 575 for a question, and 1080 × 725 for an answer. Default `contain` preserves the full crop at zoom 1. Set `fit` to `cover` to fill the box. Optional `fade` gives the bottom blend height in pixels.
+- `from` and `to` select zoom (1–6), horizontal and vertical position (0–1 over the available travel). Default start is [1, 0.5, 0.5]. Omit the end to keep the start. All question layers remain present throughout. Motion stops before the timer. Check readable clues and actual visibility by eye.
+- Optional `span` gives start and end fractions within a story or reveal. Use [0, 0.5] and [0.5, 1] for successive views. At least one layer must cover each frame. Each proof layer gets the profile proof hold. Question layers always span the full shot.
+
+### Record and revise
+
+Use explicit provider flags on the first render. The private output includes one WAV per spoken group, `takes.json`, estimated panels and `recorded-panels` for measured timing. Review both phone sizes. Split subtitles in the speech or explain array. A whole array is spoken together. Keep groups under a minute. Numbered marks in the take sheet are estimated seconds from the raw take start, one per caption transition. Listen and adjust them before signing off. Keep a copy of the original take sheet.
+
+```sh
+python3 "$agent/reels.py" render "$profile" "$brief" review/story-v2 --takes review/story-v1/takes.json
+```
+
+This command reuses the selected recordings offline. Supply no provider or voice flags. It checks the exact spoken text, caption splits, local WAV names and file hashes. To change only caption boundaries without changing the spoken words, remove the affected marks and let the program estimate them again. New spoken text needs a new voice run. Repeated OpenAI requests can use the private cache. A successful report counts actual synthesis requests and reused groups. The report does not calculate charges.
+
+An export checks the timeline and SRT, decodes every video frame, compares the caption region and end card, and checks the mix for clipping, encoding drift and quiet intervals. An incomplete render has no successful report. Compare the words to the audio and sources yourself. Check rights, visual spoilers, overlaps and platform overlays before distribution. Never share private takes or source scans in a review ZIP.
