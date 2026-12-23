@@ -33,6 +33,8 @@ Keep the shared agent product-independent. Never borrow another product's data, 
 5. Run `node "$agent" plan` for each requested platform with its channel and format. Listen to available audio, shorten long lines, regenerate the package and report limitations. SRT timings are estimates. Verify both products' features and the date before proposing comparisons.
 6. Approval, paid generation, upload and publishing each require owner direction and the relevant account access. Never publish drafts. Keep failed, stale or blocked audits and scores below 8/10 out of review.
 
+For visual direction, follow [the local visual workflow](VISUALS.md). Report scanned versus ranked clips and independent creators by channel. Preview the storyboard and disclose defaults. Use approved product assets and an installed browser for optional Remotion cuts. Keep held drafts private.
+
 When asked to improve click motivation on a campaign cut, follow [CTA improvement](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut). Prepare the private phrases from the approved offer and demonstrated outcome. Use the exact original cut and `--improve-cta`. Inspect the final review status, spoken address and captions. Report both scores separately and never present simulated motivation as measured clicks.
 
 ## Choose narration before synthesis

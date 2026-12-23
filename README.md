@@ -35,7 +35,12 @@ flowchart LR
     F -->|Yes| H[Owner selection]
     H --> I[Script A/B and timed shots]
     I --> J[Script review]
-    J -->|Owner requests a cut| K[Local production]
+    J -->|Classic| K[Local production]
+    B --> P[Visual Pattern Intelligence]
+    P --> Q[Visual Storytelling Engine]
+    J -->|Optional storyboard| Q
+    Q --> R[Local Remotion frames]
+    R --> K
     K --> L{Cut passes quality checks?}
     L -->|Pass| M[Owner review]
     L -->|CTA mode, weak click score| O[Revise closing card and voice]
@@ -44,7 +49,7 @@ flowchart LR
     L -->|No| N[Private revision]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
-    class A,B,C,D,E,F,G,I,J,K,L,N,O green
+    class A,B,C,D,E,F,G,I,J,K,L,N,O,P,Q,R green
     class H,M dark
 ```
 
@@ -54,6 +59,15 @@ After the owner chooses ideas, the offline [Advertising Script Engine](AD_SCRIPT
 
 ```sh
 node ../SMM-Agent/smm.mjs campaign scripts launch --slot 2 --slot 1
+```
+
+### Plan the visual story
+
+[Visual Pattern Intelligence and Visual Storytelling Engine](VISUALS.md) measure changes, visible text and optional presenter placement by channel. Preview a shot-by-shot plan with its sources, then select the optional local Remotion compositor for camera movement, evidence close-ups and timed captions. Small samples use explicit defaults.
+
+```sh
+node ../SMM-Agent/smm.mjs visual-patterns
+node ../SMM-Agent/smm.mjs campaign storyboard launch --package "$PACKAGE" --slot 2 --channel tiktok --take A
 ```
 
 ### Produce selected campaign cuts

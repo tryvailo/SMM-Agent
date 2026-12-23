@@ -14,14 +14,14 @@ FPS, W, H = 4, 270, 480
 
 
 def sample(file):
-    probe = subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries',
+    probe = subprocess.check_output(['ffprobe', '-v', 'error','-protocol_whitelist','file,pipe', '-show_entries',
         'format=duration', '-of', 'json', str(file)])
     duration = float(json.loads(probe)['format']['duration'])
     if not 0.25 <= duration <= 120:
         raise ValueError('Use clips from 0.25 to 120 seconds')
     vf = f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2'
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-nostdin', '-threads', '2',
-        '-i', str(file), '-t', '120', '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+        '-protocol_whitelist','file,pipe','-i', str(file), '-t', '120', '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
     return duration, np.frombuffer(raw, dtype=np.uint8).reshape(-1, H, W, 3)
 
 
@@ -72,7 +72,7 @@ def contact(frames,indices,path):
     sheet.save(path,quality=90)
 
 
-def scan(file,sheets=None,names=(),language='eng'):
+def scan(file,sheets=None,names=(),language='eng',face_tool=None):
     duration,frames=sample(file)
     stats=measure(frames)
     indices=sorted(set([0, min(2,len(frames)-1),len(frames)-1,*range(FPS,len(frames),FPS),
@@ -81,7 +81,15 @@ def scan(file,sheets=None,names=(),language='eng'):
         sheets.mkdir(parents=True,exist_ok=True)
         contact(frames,indices,sheets/(file.stem+'.jpg'))
     check=set([0,len(frames)-1,*range(FPS,len(frames),2*FPS)])
-    return dict(seconds=round(duration,3),fps=FPS,frames=len(frames),
+    extra={}
+    if face_tool:
+        sample_frames=frames[::FPS]
+        rgba=np.pad(sample_frames,((0,0),(0,0),(0,0),(0,1)),constant_values=255)
+        zones=subprocess.check_output([str(face_tool)],input=rgba.tobytes(),timeout=120).decode().splitlines()
+        if len(zones)!=len(sample_frames):
+            raise ValueError('Incomplete face placement scan')
+        extra['face_zones']=zones
+    return dict(seconds=round(duration,3),fps=FPS,frames=len(frames),**extra,
         sha256=hashlib.sha256(file.read_bytes()).hexdigest(),**stats,
         ocr=[dict(t=k/FPS,**ocr(frames[k],names,language)) for k in sorted(check)])
 

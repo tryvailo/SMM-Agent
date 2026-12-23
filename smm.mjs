@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | campaign {init|plan|handoff|scripts|render} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--improve-cta [--max-attempts 1..3]] | voice-status | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--faces]] | campaign {init|plan|handoff|scripts|storyboard|render} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--improve-cta [--max-attempts 1..3]] | voice-status | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -103,20 +103,37 @@ function run(args){
     '--mode',mode,...(topic?['--topic',topic]:[]),'--max-attempts',attempts,...(from?['--from-job',from]:[]),
     ...(v['plan-only']?['--plan-only']:[])]);
 }
+function patterns(args,workspace){
+  const {values:v}=parseArgs({args,options:{studio:{type:'string'},media:{type:'string'},faces:{type:'boolean'}}});
+  if(workspace&&v.studio!==undefined)throw Error(usage);
+  const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
+  if(validateProfile(read(plain(join(dir,'product.json')))).demo)throw Error('Use a real product profile.');
+  return execute('python3',['-B','-m','production.patterns',dir,
+    ...(v.media!==undefined?['--media',realpathSync(v.media)]:[]),...(v.faces?['--faces']:[])]);
+}
+
 function campaign(args,workspace){
   const str={type:'string'};
-  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:str,input:str,slot:{...str,multiple:true},channel:str,package:str,take:str,'improve-cta':{type:'boolean'},'max-attempts':str,...voiceOptions}});
+  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:str,input:str,slot:{...str,multiple:true},channel:str,package:str,take:str,'visual-engine':str,'improve-cta':{type:'boolean'},'max-attempts':str,...voiceOptions}});
   const [action,id]=positionals;
-  if(positionals.length!==2||!['init','plan','handoff','scripts','render'].includes(action)||(workspace&&v.studio!==undefined))throw Error(usage);
+  if(positionals.length!==2||!['init','plan','handoff','scripts','storyboard','render'].includes(action)||(workspace&&v.studio!==undefined))throw Error(usage);
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
   const profile=validateProfile(read(plain(join(dir,'product.json'))));
   if(profile.demo)throw Error('Use a real product profile.');
   if((v['improve-cta']&&action!=='render')||(v['max-attempts']!==undefined&&!v['improve-cta']))throw Error(usage);
+  if(v['visual-engine']!==undefined&&action!=='render')throw Error(usage);
+  if(action==='storyboard'){
+    if(v.input!==undefined||v.voice!==undefined||v['voice-provider']!==undefined||!v.slot?.length||
+       !v.package||!v.channel||!v.take)throw Error(usage);
+    return execute('python3',['-B','-m','campaign.render',dir,slug(id),'--storyboard-only','--package='+v.package,
+      '--channel='+v.channel,'--take='+v.take,...v.slot.map(n=>'--slot='+n)]);
+  }
   if(action==='render'){
     if(v.input!==undefined || !v.slot?.length || !v.package || !v.channel || !v.take ||
        v['voice-provider']!=='local')throw Error('Choose --package, --slot, --channel, --take and --voice-provider local');
     return execute('python3',['-B','-m','campaign.render',dir,slug(id),'--package='+v.package,
       '--channel='+v.channel,'--take='+v.take,...v.slot.map(n=>'--slot='+n),...voiceArgs(v),
+      ...(v['visual-engine']!==undefined?['--visual-engine='+v['visual-engine']]:[]),
       ...(v['improve-cta']?['--improve-cta','--max-attempts='+(v['max-attempts']??3)]:[])]);
   }
   if([v.package,v.take,v.voice,v['voice-provider']].some(x=>x!==undefined))throw Error(usage);
@@ -171,6 +188,7 @@ function trends(args,workspace){
 function main([action,...args]){
   if(action==='run')return run(args);
   if(!action||action==='--help')return console.log(usage);
+  if(action==='visual-patterns'&&project===agent)return patterns(args);
   if(action==='campaign'&&project===agent)return campaign(args);
   if(action==='watcher'&&project===agent)return watcher(args);
   if(action==='content'&&project===agent)return content(args);
@@ -209,6 +227,8 @@ function main([action,...args]){
   const node=(file,a,env)=>execute(process.execPath,[join(agent,file),...a],env);
   const python=(...a)=>execute('python3',a);
   switch(action){
+    case 'visual-patterns':
+      return patterns(args,dir);
     case 'campaign':
       return campaign(args,dir);
     case 'watcher':

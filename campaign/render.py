@@ -1,5 +1,7 @@
 """Render explicitly selected campaign takes privately, with local speech and local QA."""
 import argparse
+from functools import partial
+import subprocess
 from copy import deepcopy
 import json
 import math
@@ -9,7 +11,7 @@ import re
 import shutil
 import tempfile
 
-from production import audience
+from production import audience, motion, patterns
 from production.engine import ad_picture
 from production.engine.__main__ import plan, encode, verify
 from production.engine.audio import FPS, SR, decode, synthesize, produce
@@ -19,7 +21,7 @@ from trends.__main__ import save
 from .__main__ import run, private_dir
 from .scripts import media, checksum, fingerprint
 from .brief import clean
-from . import cta
+from . import cta, storyboard
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOT_FIELDS = {'layout','bg','bg_seconds','headline','label','lines','button','note','corrected',
@@ -156,7 +158,7 @@ def prepare(job, folder, variant, cfg, voice):
         raise ValueError('Actual speech exceeds 30 seconds. Shorten the script.')
 
 
-def make_cut(folder, home, package, data, entry, voice, revision=None):
+def make_cut(folder, home, package, data, entry, voice, revision=None, *, visual=None):
     item,variant,cfg=entry
     name=variant['id']
     parent=private_dir(home/'cuts')
@@ -173,7 +175,13 @@ def make_cut(folder, home, package, data, entry, voice, revision=None):
         prepare(assets,folder,variant,cfg,voice)
         blocks,cfg=plan(data,name,cfg)
         sound=produce(blocks,cfg,assets,ROOT/'.local/voice',job,out)
-        encode(blocks,cfg,assets,sound,job,out,compositor=ad_picture.movie)
+        compositor=ad_picture.movie
+        if visual:
+            board=storyboard.direct(visual,entry,timed=True)
+            origin['motion']=dict(engine='remotion',patterns=visual['id'],board=fingerprint(board))
+            save(out/'storyboard.json',board)
+            compositor=motion.movie(job,board)
+        encode(blocks,cfg,assets,sound,job,out,compositor=compositor)
         verified=verify(out/'video.mp4',blocks[-1]['end'])
         video=checksum(out/'video.mp4')
         save(out/'inputs.json',origin)
@@ -196,8 +204,11 @@ def make_cut(folder, home, package, data, entry, voice, revision=None):
     try:
         report=audience.evaluate(target,folder)
         audience.save(target,report)
-        if revision:
-            return cta.outcome(target,name,blocks[-1]['end'],report)
+        if revision or visual:
+            result=cta.outcome(target,name,blocks[-1]['end'],report)
+            if visual:
+                result.update(storyboard=str(target/'storyboard.json'),engine='remotion')
+            return result
         result.update(score=report['score'],blockers=report['blockers'],audit=str(target/'audience.json'),
                       status='ready_for_review' if report['passed'] else 'held')
     except Exception as exc:
@@ -213,28 +224,43 @@ def main():
     p.add_argument('--channel',choices=['tiktok','reels','instagram'],required=True)
     p.add_argument('--take',choices=['A','B'],required=True)
     p.add_argument('--slot',type=int,action='append',required=True)
-    p.add_argument('--voice-provider',choices=['local'],required=True)
+    p.add_argument('--voice-provider',choices=['local'])
+    p.add_argument('--visual-engine',choices=['classic','remotion'],default='classic')
+    p.add_argument('--storyboard-only',action='store_true')
     p.add_argument('--voice',default='af_heart')
     p.add_argument('--improve-cta',action='store_true')
     p.add_argument('--max-attempts',type=int,choices=range(1,cta.LIMIT+1))
     args=p.parse_args()
+    if args.storyboard_only:
+        if args.voice_provider or args.improve_cta:
+            p.error('Storyboard preview does not generate speech or revise a CTA')
+    elif not args.voice_provider:
+        p.error('Choose --voice-provider local')
     if args.max_attempts and not args.improve_cta:
         p.error('--max-attempts requires --improve-cta')
     os.umask(0o077)
     try:
-        voice=selection(args)['voice']
         folder=args.folder.resolve()
         home,data,batch=select(folder,args.name,args.package,args.slot,
                                'reels' if args.channel=='instagram' else args.channel,args.take)
+        if args.storyboard_only:
+            print(json.dumps(storyboard.preview(folder,home,args.package,batch),indent=2))
+            return
+        voice=selection(args)['voice']
+        render=make_cut
+        if args.visual_engine=='remotion':
+            motion.check_runtime()
+            report,_=patterns.snapshot(folder)
+            render=partial(make_cut,visual=report)
         if args.improve_cta:
-            results=[cta.improve(folder,home,args.package,data,entry,voice,args.max_attempts or cta.LIMIT,make_cut)
+            results=[cta.improve(folder,home,args.package,data,entry,voice,args.max_attempts or cta.LIMIT,render)
                      for entry in batch]
         else:
-            results=[make_cut(folder,home,args.package,data,entry,voice) for entry in batch]
+            results=[render(folder,home,args.package,data,entry,voice) for entry in batch]
         print(json.dumps(dict(cuts=results,published=False),ensure_ascii=False,indent=2))
         if not all(r['status']=='ready_for_review' for r in results):
             raise SystemExit(2)
-    except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:
+    except (ValueError,OSError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError) as exc:
         p.exit(1,f'Campaign render stopped: {exc}\n')
 
 
