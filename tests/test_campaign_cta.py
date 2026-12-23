@@ -125,7 +125,8 @@ class CampaignCTA(TestCase):
         self.render.return_value=self.attempt(9)
         self.improve()
         _,variant,layout=self.render.call_args.args[4]
-        self.assertEqual(layout['scenes'][0],{})
+        self.assertEqual(layout['scenes'][0],{'show_destination':True})
+        self.assertEqual(self.entry[2]['scenes'][0],{})
         self.assertEqual(layout['scenes'][-1]['qualifier'],'Account required')
         self.assertIn('First project included.',variant['blocks'][-1]['spoken'])
         self.assertEqual(layout['scenes'][-1]['label'],self.card['benefit'])

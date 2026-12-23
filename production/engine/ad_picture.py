@@ -128,7 +128,10 @@ def movie(blocks,cfg,media,sound):
                 layer(im,face,210,353)
             if logo:layer(im,logo,438,310)
             line(im,500,310,cfg['name'],66,425,'white',760)
-            line(im,403,405,cfg['descriptor'],40,525,MINT,650)
+            if s.get('show_destination'):
+                line(im,403,405,cfg['destination'],51,525,GOLD,740)
+            else:
+                line(im,403,405,cfg['descriptor'],40,525,MINT,650)
             line(im,84,567,s['headline'],78,843,'white',770)
             p=paint(base,s,t,next(capture) if capture else None)
             y=922+32*(1-ease(t/.24))

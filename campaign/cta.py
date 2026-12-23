@@ -110,6 +110,9 @@ def revise(data, entry, card, phrases):
     shot = cfg['scenes'][-1]
     if block['track'] != 'VO' or shot['layout'] != 'cta':
         raise ValueError('Expected a narrated closing scene')
+    # Introduce the address while the result is visible, before the spoken invitation.
+    if len(cfg['scenes'])>1:
+        cfg['scenes'][-2]['show_destination'] = True
     moment = card['moment']
     block.update(spoken=' '.join(phrases), overlay=cfg['destination'], action=card['action'])
     shot.pop('split', None)
