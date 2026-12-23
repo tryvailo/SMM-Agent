@@ -80,7 +80,7 @@ def remote(tasks,product,selected):
     if cache.is_symlink():raise ValueError('Unexpected voice cache link')
     cache.mkdir(mode=0o700,exist_ok=True)
     requests=0
-    for task in tasks:
+    for index,task in enumerate(tasks):
         payload=dict(text=task['text'],voice=selected['voice'],model=MODEL)
         if task.get('documentary'):
             payload['documentary']=True
@@ -91,6 +91,13 @@ def remote(tasks,product,selected):
             requests+=1
             result=subprocess.run(['node',str(ADAPTER),str(root)],input=request,stdout=subprocess.PIPE)
             if result.returncode or not result.stdout or len(result.stdout)%2:
+                if task.get('documentary'):
+                    hits=index+1-requests
+                    raise ValueError(
+                        f'OpenAI narration failed at group {index+1} of {len(tasks)} '
+                        f'(take-{index}.wav). Adapter attempts in this run: {requests}. '
+                        f'Cache hits: {hits}. Check that group in brief.json. '
+                        'No fallback or automatic retry.')
                 raise ValueError('OpenAI narration failed. No fallback or automatic retry.')
             with tempfile.TemporaryDirectory(dir=cache) as tmp:
                 part=Path(tmp)/'cue.wav'

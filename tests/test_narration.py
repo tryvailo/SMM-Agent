@@ -61,3 +61,21 @@ class Narration(unittest.TestCase):
             call.return_value=subprocess.CompletedProcess([],1,b'')
             with self.assertRaises(ValueError):n.remote([dict(task,text='Changed')],self.product,n.selection(self.args))
             self.assertEqual(call.call_count,3)
+
+    def test_failed_montage_identifies_group_without_disclosing_text_or_repeating_charges(self):
+        self.args.voice_provider='openai'
+        selected=n.selection(self.args)
+        tasks=[dict(text=f'Private words {i}',output=str(self.root/f'take-{i}.wav'),
+                    documentary=True) for i in range(3)]
+        ok=subprocess.CompletedProcess([],0,b'\x01\x02'*24000)
+        error=subprocess.CompletedProcess([],1,b'')
+        with patch.object(n.subprocess,'run',side_effect=[ok,error,ok,ok]) as call:
+            self.assertEqual(n.remote(tasks[:1],self.product,selected),1)
+            with self.assertRaisesRegex(ValueError, r'group 2 of 3.*take-1\.wav.*attempts in this run: 1.*Cache hits: 1') as exc:
+                n.remote(tasks,self.product,selected)
+            self.assertNotIn('Private words',str(exc.exception))
+            self.assertNotIn(str(self.root),str(exc.exception))
+            self.assertEqual(call.call_count,2)
+            self.assertFalse((self.root/'take-1.wav').exists())
+            self.assertEqual(n.remote(tasks,self.product,selected),2)
+            self.assertEqual(call.call_count,4)
