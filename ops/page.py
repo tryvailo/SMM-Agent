@@ -72,8 +72,11 @@ def render(data,config=None,demo=False):
         url='' if demo else x['link']
         link=f'<input aria-label="Ссылка с кодом" value="{h(url)}" readonly>' if url else ''
         detail=' · '.join([str(x[k]) if k in data['kinds'] and x['post'] else '—' for k in ('click','download','install')])
-        cards.append(f"""<article><div class="row"><strong>{h(x['platform']).upper()} · {h(x['variant'])}</strong>
-        <code>{h(x['code'])}</code></div><h3>{h(x['title'])}</h3>
+        ad=x.get('campaign')
+        origin=(f"<small>Кампания {h(ad['name'])} · Сюжет {h(ad['slot'])} · Вариант {h(ad['take'])}</small>"
+                f"<small>{h(ad['kpi'])} · {h(ad['keyword'])}</small>") if ad else ''
+        cards.append(f"""<article id="placement-{h(x['code'])}"><div class="row"><strong>{h(x['platform']).upper()} · {h(x['variant'])}</strong>
+        <code>{h(x['code'])}</code></div>{origin}<h3>{h(x['title'])}</h3>
         <p>{h(x['hook'])}</p><small>{label}</small>{link}
         <div class="result"><div>Продажи<b>{x['sales'] if observed and x['post'] else '—'}</b></div>
         <div>После возвратов<b>{money(x['net'],config)}</b></div>

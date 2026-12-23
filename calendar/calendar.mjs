@@ -1,3 +1,4 @@
+import { campaignEntries, verifyCampaign } from './campaigns.mjs';
 import { audience } from './audience.mjs';
 import { weeklyPlan } from './weeks.mjs';
 import { loadResearch, forClip } from './research.mjs';
@@ -98,11 +99,18 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
       if ([join(base, 'metrics', 'produced'), scoped].includes(realpathSync(automatic))) roots.push(automatic);
       else warnings.push(brand+' · неверный путь к автоматическим сборкам');
     }
-    for (const parent of roots) for (const run of dirs(parent)) {
-      const path = join(parent, run);
-      if (!existsSync(join(path, 'timeline.json'))) continue;
+    const entries = roots.flatMap(parent=>dirs(parent).map(run=>({parent,run,path:join(parent,run)})));
+    try {
+      entries.push(...campaignEntries(home,profile,warnings,brand));
+    } catch {
+      warnings.push(brand+' · недоступны размещения кампаний');
+    }
+    for (const {parent,run,path,receipt,placement} of entries) {
+      if (!receipt && !existsSync(join(path, 'timeline.json'))) continue;
       try {
+        if (receipt) check(lstatSync(join(path,'timeline.json')).isFile(),'invalid timeline');
         const meta = read(join(path, 'timeline.json'));
+        check(receipt || !('package' in meta), 'Use campaign review for campaign cuts');
         const file = join(path, 'video.mp4'),
           cover = join(path, 'cover.jpg');
         check(
@@ -112,9 +120,9 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
         const bytes = readFileSync(file);
         const digest = hash(bytes);
         check(digest === meta.sha256 && statSync(cover).isFile(), 'invalid media');
-        const id = hash(JSON.stringify([brand, run, digest]));
+        const id = hash(JSON.stringify(placement ? [brand, run, digest, placement.code] : [brand, run, digest]));
         let basis = null;
-        try {
+        if (!receipt) try {
           const source = meta.pipeline !== undefined ? loadResearch(home, undefined, meta.pipeline)
             : meta.week ? weekly.get(meta.week) : research;
           basis = forClip(source, meta);
@@ -122,8 +130,9 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
           warnings.push(brand + ' · разбор варианта недоступен');
         }
         const audit = audience(home,run,digest,path);
+        if (receipt) verifyCampaign(home,profile,path,receipt,meta,audit);
         const day = weeks.find(w=>w.brand===brand && w.week===meta.week)?.days.find(d=>d.variant===meta.variant);
-        if (parent===roots[1] && (!meta.production || !day || meta.production.date!==day.date ||
+        if (!receipt && parent===roots[1] && (!meta.production || !day || meta.production.date!==day.date ||
             run!==meta.variant+'-'+meta.production.key.slice(0,20))) basis=null;
         const title = basis?.title || titles[meta.variant] || meta.variant;
         // Both weekly and single-video cuts must still match their source brief.
@@ -149,9 +158,10 @@ export function catalog(root, canArchive = () => true, onlyBrand = null) {
           product: profile.name,
           variant: meta.variant,
           run,
-          title: basis?.title || titles[meta.variant] || meta.variant,
+          title: receipt?.title || title,
+          ...(receipt ? {campaign:receipt.campaign,placement} : {}),
           hook: meta.scenes[0].spoken,
-          cta: meta.pipeline ? meta.scenes.at(-1).spoken : profile.cta,
+          cta: receipt || meta.pipeline ? meta.scenes.at(-1).spoken : profile.cta,
           hashtags: meta.mode!=='editorial' && Array.isArray(profile.hashtags) ? profile.hashtags.join(' ') : '',
           duration: meta.frames / meta.fps,
           width: meta.width,
@@ -305,6 +315,7 @@ export class Board {
     }
     const k = a.platform;
     check(platforms.includes(k), 'Выберите площадку.');
+    check(!v.placement || v.placement.platform===k,'Для этой версии выбрана другая площадка.');
     const s = r.slots[k],
       label = k === 'tiktok' ? 'TikTok' : 'Instagram';
     if (a.action === 'save') {

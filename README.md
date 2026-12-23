@@ -15,16 +15,20 @@ flowchart TD
     D --> F["Archive · story and local cut"]
     D --> I["Interactive · private companion"]
     D --> M["Education or storytelling · editor brief"]
-    E --> Q{"Quality and phone checks"}
-    F --> Q
+    E --> T{"Overall and click ≥ 8 · no blockers"}
+    T -->|Held| X
+    T -->|Owner selects one cut| P["Calendar review · one placement code"]
+    P --> O
+    F --> Q{"Quality and phone checks"}
     I -->|Manual check| Q
     Q -->|Held| X["Private revision or stop"]
     Q -->|Pass| O["Owner reviews the exact cut"]
-    O -.->|Only after confirmed publication| L["Compare the KPI and decide what to repeat"]
+    O -.->|Confirmed publication| S["Match first-party events to the placement"]
+    S --> L["Compare the KPI and decide what to repeat"]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
     classDef neutral fill:#f6f9f6,stroke:#779987,color:#24473c
-    class A,B,C,E,F,I,Q green
+    class A,B,C,E,F,I,Q,T,P,S green
     class D,O dark
     class R,H,M,X,L neutral
 ```
@@ -34,7 +38,7 @@ flowchart TD
 | What you want | Start here | Where it stops |
 | --- | --- | --- |
 | A defensible content plan | [Campaign brief](CAMPAIGNS.md) and [idea assessment](ADVERTISING.md) | Local HTML with requirements, evidence gaps and channel decisions |
-| An ad, comparison, trend adaptation or launch | [Campaign scripts and production](AD_SCRIPTS.md) | Paired openings, timed scenes, then a requested private cut |
+| An ad, comparison, trend adaptation or launch | [Campaign scripts and production](AD_SCRIPTS.md) | Paired openings, a private cut and optional [calendar review with attribution](AD_SCRIPTS.md#send-one-cut-to-calendar-review) |
 | A sourced archive story | [Editorial guide](EDITORIAL.md) | Local topic preview and, on request, an audited cut |
 | A quiz or interactive story | [Round design](INTERACTIVE.md) and [companion](REELS.md) | Private phone preview and manually checked bundle |
 | A tutorial, case study or customer story | [Direction choices](CAMPAIGNS.md#choose-the-direction) | Editor brief with sources and a proposed structure |
@@ -79,7 +83,15 @@ node "$agent" campaign handoff launch --slot 1 --channel instagram
 
 Read the returned `index.html`. The same [versioned route](METHODOLOGY.md#2-follow-the-shortest-valid-route) drives the CLI, JSON and HTML. The handoff describes one channel and slot. For ads, review `advertising.html`, complete the [private evidence and rating cards](ADVERTISING.md) and replan. Only offer shortlisted ideas to the owner for scripting.
 
-For an owner-selected ad, run `node "$agent" campaign scripts launch --slot 1 --channel instagram`. Review the two openings and shared proof before [rendering the chosen take](AD_SCRIPTS.md#render-a-selected-script-locally). Campaign cuts stay in `campaigns/<id>/cuts/`. They need both overall quality and click motivation ≥ 8/10 with zero blockers. They do not enter the calendar automatically.
+For an owner-selected ad, run `node "$agent" campaign scripts launch --slot 1 --channel instagram`. Review the two openings and shared proof before [rendering the chosen take](AD_SCRIPTS.md#render-a-selected-script-locally). Campaign cuts stay in `campaigns/<id>/cuts/`. They need both overall quality and click motivation ≥ 8/10 with zero blockers. Rendering stops there.
+
+To [send one selected ad for review](AD_SCRIPTS.md#send-one-cut-to-calendar-review), set `cut` to its exact directory name and run the following command.
+
+```sh
+node "$agent" campaign review launch --source "$cut"
+```
+
+The calendar shows the existing file, campaign, KPI and placement code. The code belongs to one take on one platform. Repeating the command preserves the code and review decision. No upload or publication occurs.
 
 **Upgrading an existing campaign.** Rerun `campaign plan` with its slug and review the new revision before continuing. Old reports remain snapshots. Rebuild the selected script package and update any layout that references the old package.
 
@@ -126,7 +138,7 @@ npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node "$agent" calendar
 ```
 
-The [calendar](calendar/README.md) supports standalone and weekly cuts. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.0.
+The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.0.
 
 After a confirmed publication, [local metrics](ops/README.md#attribute-sales) can match eligible placement codes to first-party payments and refunds. A creator's view count and the local quality score cannot establish sales. See the [outcome rules](METHODOLOGY.md#5-interpret-quality-and-outcomes).
 

@@ -147,6 +147,13 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   assert.equal(handoff.production_allowed,false);
   fails('campaign','scripts','promo','--slot','1');
   fails('campaign','scripts','promo','--public');
+  fails('campaign','review','promo');
+  const invalid=spawnSync(process.execPath,[agent,'campaign','review','promo','--source','../other'],{cwd,encoding:'utf8'});
+  assert.equal(invalid.status,2);
+  assert.match(invalid.stderr,/Expected the directory name/);
+  assert.equal(fs.existsSync(join(directory,'metrics')),false);
+  fails('campaign','review','promo','--source','cut','--public');
+  fails('campaign','review','promo','--source','cut','--voice-provider','openai');
   fails('campaign','render','promo','--slot','1','--channel','reels','--take','A','--package','bad','--voice-provider','openai');
   fails('campaign','render','promo','--slot','1','--channel','reels','--take','A','--package','bad');
   fails('campaign','scripts','promo','--slot','1','--take','A');

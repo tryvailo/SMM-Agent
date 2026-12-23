@@ -148,3 +148,33 @@ The command validates the source files and audit. If the click score is below 8,
 - A passing original needs no render. The first version with both click motivation and overall quality at least 8/10 and no blockers is ready for owner review.
 - The limit is 1–3 new versions per take per run, default 3. A blocker, an unavailable audit or a qualifying click score with weak overall quality stops the loop for separate review. Held results exit with code 2. Invalid inputs stop before rendering that take.
 - Inspect the returned `review` file under `cta-reviews/` for the original and each attempt. Use its final status for CTA review. The standard `audience.json` still reports the general quality gate. Neither report measures real click-through rate. No calendar entry or post is created.
+
+## Send one cut to calendar review
+
+Use this step when the owner selects a completed campaign ad. Set `cut` to the **directory name** of the chosen export under `campaigns/launch/cuts/`. Use the full name including the final fingerprint. Do not pass a path, an experiment or a script ID.
+
+```sh
+agent=../SMM-Agent/smm.mjs
+node "$agent" campaign review launch --source "$cut"
+node "$agent" calendar
+```
+
+The first command checks the current plan, package, layout, spoken lines, audit and media. A changed recipe needs a current export. A held cut needs a genuine revision. Both scores must reach 8/10 with zero blockers. The command leaves every other take private.
+
+The returned JSON includes the campaign, package, variant, source, run, platform, score, click motivation, placement code, optional link and local report path. Append `calendarQuery` to the printed loopback address to open that cut. Refresh an existing calendar after registration. The [calendar](calendar/README.md#review-a-campaign-ad) reads the original files in place. Keep the package and cut directories intact. Registration preserves the decision and code for an unchanged selection. A new cut starts a separate review. No monitoring job, upload or publishing action runs.
+
+### Connect a placement to a sale
+
+1. Check the channel. A Reels cut maps to `instagram` and a TikTok cut to `tiktok`. If the product restricts `channels` in `metrics.json`, the selected channel must be enabled.
+2. Review the file with sound. Request a revision or approve and plan locally. Use `node "$agent" revisions` to see feedback with the exact source and code.
+3. Carry the code into first-party records. Optionally set an HTTPS `destination` and query `parameter` in `metrics.json` to get a tagged link. Your product must preserve the code through checkout. A common profile URL alone cannot identify a cut.
+4. After actual publication, set `code`, `post_id` and `published_at` from the placement and the live post. Include the time zone. Supply trusted [events and refunds](ops/README.md#attribute-sales) in the product’s `metrics/events.csv`.
+
+```sh
+node "$agent" metrics post "$code" "$post_id" "$published_at"
+node "$agent" metrics status
+```
+
+The post command records a publication that already happened. You can also use `metrics/posts.csv`. Open the placement link from the calendar to see matching events, net sales and refunds. Payments qualify from publication until just before day 30. Record seven-day views for sales per thousand views. A second publication needs a new code via `metrics repeat "$run" second`. Keep the original review card.
+
+For legacy products under the agent checkout, run `node smm.mjs campaign review launch --studio "$slug" --source "$cut"`, then `node calendar/server.mjs`. Use `python3 -B -m ops "products/$slug" status` and the other [standalone metrics commands](ops/README.md).

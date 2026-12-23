@@ -42,6 +42,18 @@ class Metrics(unittest.TestCase):
         self.assertEqual(orders.link({'destination':'https://example.org/?campaign=x&v=1'},self.code),
                          'https://example.org/?v=1&campaign='+self.code)
 
+    def test_campaign_placements_distinguish_identical_video(self):
+        channels=['tiktok','instagram']
+        first=dict(self.cut,run='campaign-'+'a'*20,campaign=dict(channel='tiktok'))
+        second=dict(first,run='campaign-'+'b'*20)
+        default,=orders.campaigns(self.db,[self.cut],['tiktok'])
+        a,b=orders.campaigns(self.db,[first,second],channels)
+        self.assertEqual(len({default,a,b}),3)
+        self.assertEqual(orders.campaigns(self.db,[first],channels),[a])
+        self.assertEqual(orders.campaigns(self.db,[first],['instagram']),[])
+        with self.assertRaisesRegex(ValueError,'receipt'):
+            orders.campaigns(self.db,[dict(first,title='Changed')],channels)
+
     def test_publish_late_and_exact_window(self):
         self.pay('a')
         self.assertEqual(self.results()['unassigned'],{'unpublished':1})

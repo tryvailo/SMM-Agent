@@ -4,7 +4,6 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile
@@ -17,53 +16,10 @@ from trends.collect import read
 from trends.__main__ import save
 from . import cta, storyboard
 from .__main__ import private_dir
-from .render import select
-from .scripts import checksum, fingerprint, media
+from .review import source_cut
+from .scripts import checksum, media
 
 ALTERNATIVES = ('paper', 'spotlight')
-
-
-def source_cut(folder, campaign, source):
-    if not re.fullmatch('[a-z0-9][a-z0-9-]{0,62}',campaign):
-        raise ValueError('Invalid campaign')
-    match = re.fullmatch(r'ad-(\d+)-(tiktok|reels)-([AB])-[a-f0-9]{20}',source)
-    if not match:
-        raise ValueError('Expected the directory name of a finished campaign cut')
-    cut = folder/'campaigns'/campaign/'cuts'/source
-    if cut.resolve()!=cut or not cut.is_dir():
-        raise ValueError('Missing or linked source')
-    origin = read(cut/'inputs.json')
-    timeline = read(cut/'timeline.json')
-    slot,channel,take = match.groups()
-    package = origin['package']
-    home,data,batch = select(folder,campaign,package,[int(slot)],channel,take)
-    entry = batch[0]
-    name = entry[1]['id']
-    if 'cta_revision' in origin:
-        config = read(home/'ad-cta.json')
-        card = config['stories'][name]
-        revision = origin['cta_revision']
-        if (config['product']!=data['name'] or config['package']!=package
-                or revision['source']!=card['source']):
-            raise ValueError('Changed CTA inputs')
-        options = cta.proposals(card,entry[2]['destination'])
-        _,entry = cta.revise(data,entry,card,options[revision['strategy']])
-    if (origin['layout']!=entry[2] or origin['script']!=entry[1] or origin['campaign']!=campaign
-            or origin['revision']!=data['revision'] or origin['variant']!=name
-            or timeline['package']!=package or timeline['variant']!=name
-            or timeline['brief_sha256']!=checksum(home/'scripts'/package/'briefs.json')
-            or source!=name+'-'+fingerprint([origin,timeline['sha256']])):
-        raise ValueError('Stale source recipe or script')
-    if 'motion' in origin and origin['motion']['board']!=fingerprint(read(cut/'storyboard.json')):
-        raise ValueError('Stale storyboard')
-    audit = read(cut/'audience.json')
-    if not cta.verified(cut,folder,audit):
-        raise ValueError('Source audit or files have changed')
-    if len(timeline['scenes'])!=len(entry[1]['blocks']):
-        raise ValueError('Changed scene count')
-    entry[1]['blocks']=timeline['scenes']
-    entry[2]['name']=data['name']
-    return home,cut,entry,timeline,audit
 
 
 def treatment(board, concept):

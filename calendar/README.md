@@ -7,6 +7,12 @@ npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node ../SMM-Agent/smm.mjs calendar
 ```
 
+## Review a campaign ad
+
+Use [campaign review](../AD_SCRIPTS.md#send-one-cut-to-calendar-review) to select a single finished ad. Append the returned `calendarQuery` to the server URL or select the product and refresh. The card links to that placement in the local report. The server accepts plans only for its original platform. An existing decision belongs to that exact version and placement. Revision requests include the source directory name, package, channel and code.
+
+The calendar reads the primary placement from the product’s local database. It verifies the script package, inputs, cover, audit, profile and media. Campaign ads need both overall quality and click motivation of at least 8/10 with zero blockers. Keep the original directory intact. A resubmission of the same eligible cut keeps its decision. A new render requires a new selection. Reposting with a second code leaves one review card.
+
 ## Review a cut
 
 1. Select the product and refresh after rendering. A standard run needs `video.mp4`, `cover.jpg` and `timeline.json` in `renders/<run>/`. Hashes must match. The video limit is 100 MB.

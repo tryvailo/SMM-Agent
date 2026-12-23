@@ -36,7 +36,7 @@ For a campaign, `campaign plan` produces the route. `campaign handoff` reads one
 
 | Direction | Required evidence and review | Supported output |
 | --- | --- | --- |
-| Advertising, comparison, trend adaptation, product updates | Product action and visible result, credible next step, [ad idea review](ADVERTISING.md). A verified idea needs a score ≥ 8/10 and no blockers per channel. | [Selected ad scripts and local cuts](AD_SCRIPTS.md). Review privately in the campaign folder |
+| Advertising, comparison, trend adaptation, product updates | Product action and visible result, credible next step, [ad idea review](ADVERTISING.md). A verified idea needs a score ≥ 8/10 and no blockers per channel. | [Selected ad scripts and local cuts](AD_SCRIPTS.md). Review privately or [send one selected cut to the calendar](AD_SCRIPTS.md#send-one-cut-to-calendar-review) |
 | Editorial | One approved local archive index, excerpts, cleared media and credits. [Score the question and supported answer](EDITORIAL.md#evaluate-ideas-before-drafting) before drafting. | [Archive runner](EDITORIAL.md#select-a-topic-and-preview) using a separately selected topic. Eligible cuts enter local calendar review |
 | Interactive | Verified answers, three fair rounds, reveal timing, readable clues and rights. Apply the editorial idea check and [round rules](INTERACTIVE.md). | [Companion](REELS.md) with phone proof and manual review. Private bundle |
 | Educational or storytelling | Document an audience question, a sourced example or authorized account and a clear resolution. | Editor brief. Choose a compatible recipe separately before production |
@@ -64,6 +64,12 @@ Existing local ad research is read automatically when the market matches. New co
 - **Campaign ad check** · Also require click motivation ≥ 8/10, including on the first render. Use the returned ad status. The raw `audience.json` pass covers general quality. A tie or conflicting model ratings call for human inspection. Scores estimate readiness and cannot establish conversion.
 - **Revision budget** · The standalone `run` command allows 1–5 total attempts, default 3 including the original. An explicit campaign CTA revision allows 1–3 additional attempts. Stop on a pass, a blocker, no useful change or exhaustion. Never repeat an unchanged cut to chase a score.
 - **Companion check** · Use the phone preview, source, fairness, timing and encoded-media checklist. Record manual sign-off. Do not assign a simulated standard audit to this route.
+
+### From a finished ad to a measured placement
+
+1. The campaign route defaults to `private_campaign`. Choose the exact finished ad with the owner. Run [campaign review](AD_SCRIPTS.md#send-one-cut-to-calendar-review) once for that directory. It validates the current recipe, script package and audit, then registers one code on the script’s platform.
+2. Review the existing file in the calendar. Approve it or return a comment. A changed cut needs a new review. A planned date or an approval leaves the placement unconfirmed.
+3. Carry the code through the product’s own checkout or event export. Record the real post ID and publication time and import [first-party events](ops/README.md#attribute-sales). Follow the code back to the campaign revision, slot, take and channel. Leave unobserved outcomes unknown. Keep weekly story rankings separate.
 
 ### Decision record
 

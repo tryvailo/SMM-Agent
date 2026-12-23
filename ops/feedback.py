@@ -83,6 +83,8 @@ def qualified(campaigns,groups,now):
     # Never average per-post rates or pool different platforms.
     batches=defaultdict(list)
     for c in campaigns:
+        # A campaign slot number is not a weekly story identifier.
+        if c.get('campaign'):continue
         if not (c.get('post') and c.get('at') and c.get('views7')):continue
         age=now-datetime.fromisoformat(c['at'])
         if not timedelta(days=30)<=age<=timedelta(days=180):continue

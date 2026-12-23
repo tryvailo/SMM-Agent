@@ -34,8 +34,10 @@ The `ci` and `research` commands can use updated measurements. The scheduler lea
 
 ## Attribute sales
 
+For a campaign ad, [register the selected cut](../AD_SCRIPTS.md#send-one-cut-to-calendar-review) to create one primary code. The resulting card links to its row in the report. Each campaign placement is distinct even when another campaign uses identical media. The campaign name, revision, slot, take, KPI, package and source are in `metrics/summary.json` under the placement’s `campaign` field. Campaign results stay separate from weekly story rankings.
+
 1. Optionally create `metrics.json` beside `product.json`. Set `channels` (defaults to `tiktok` and `instagram`), `destination` (your HTTPS checkout path), `parameter` (defaults to `campaign`) and `decimals` by currency (defaults to two). Without a URL, pass the code with the order directly.
-2. Run `metrics run` after evaluation. Each eligible video and channel receives its own code. Verify that your product carries the code through checkout. A shared profile link without a code cannot identify an individual video. For a repost, use `metrics repeat <render-directory> <new-label>`.
+2. Run `metrics run` after evaluation. Standalone cuts receive codes for enabled channels. Campaign cuts retain their selected channel and code. Verify that your product carries the code through checkout. A shared profile link without a code cannot identify an individual video. For a repost, use `metrics repeat <run> <new-label>`. Use the returned `run` for a campaign cut and the render directory name for standalone work.
 3. Once live, record `code,post_id,published_at,views_7d` in `metrics/posts.csv` or use `metrics post <code> <post-id> <ISO-time> [--views N]`. Include the time zone. Wait seven days before supplying views. This records an existing publication.
 4. Have your product or operator supply trusted UTF-8 events in `metrics/events.csv`. Write a temporary file and rename it into place. Use opaque event and order IDs. Exclude emails, keys, IP addresses, names, tokens and raw customer data. The file stays on disk. The database stores hashes of event and order IDs.
 

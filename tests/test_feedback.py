@@ -119,7 +119,7 @@ class Feedback(unittest.TestCase):
         self.purchases()
         a,b=orders.reconcile(self.db,{})['campaigns']
         for item in [dict(b,at=(NOW-timedelta(days=29)).isoformat()),dict(b,views7=None),
-                     dict(b,platform='instagram'),dict(b,post=None),dict(b,post=a['post'])]:
+                     dict(b,platform='instagram'),dict(b,campaign={'name':'sale'}),dict(b,post=None),dict(b,post=a['post'])]:
             self.assertFalse(feedback.qualified([a,item],{},NOW))
         self.assertTrue(feedback.qualified([a,b],{},NOW))
 

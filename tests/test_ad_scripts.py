@@ -124,6 +124,149 @@ class Scripts(unittest.TestCase):
         save(self.home/'ad-production.json',cfg)
         return cfg
 
+    def review_fixture(self, click=8):
+        from campaign.render import select
+        from campaign.scripts import checksum,fingerprint
+        from production import audience
+        base=self.folder
+        self.folder=base/'products'/'studio'
+        self.folder.mkdir(parents=True)
+        self.media.rename(self.folder/'media')
+        self.media=self.folder/'media'
+        (base/'product.json').rename(self.folder/'product.json')
+        cfg=self.production()
+        home,data,batch=select(self.folder,'sale',cfg['package'],[2],'reels','B')
+        item,variant,layout=batch[0]
+        video=b'campaign fixture'
+        from hashlib import sha256
+        digest=sha256(video).hexdigest()
+        origin=dict(campaign='sale',package=cfg['package'],revision=data['revision'],
+                    variant=variant['id'],voice='af_heart',layout=layout,script=variant)
+        source=variant['id']+'-'+fingerprint([origin,digest])
+        path=home/'cuts'/source
+        path.mkdir(parents=True)
+        save(path/'inputs.json',origin)
+        save(path/'timeline.json',dict(variant=variant['id'],package=cfg['package'],sha256=digest,
+             brief_sha256=checksum(home/'scripts'/cfg['package']/'briefs.json'),frames=300,
+             width=1080,height=1920,fps=30,scenes=variant['blocks']))
+        (path/'video.mp4').write_bytes(video)
+        for name in ('voice.wav','cover.jpg','subtitles.srt'):
+            (path/name).write_bytes(b'fixture')
+        criteria={k:dict(score=click if k=='click' else 9,note='fixture') for k in (*audience.RUBRIC,'pace','muted')}
+        score,passed=audience.score(criteria,[])
+        save(path/'audience.json',dict(version=audience.VERSION,mode='sales',model='fixture',criteria=criteria,
+             score=score,passed=passed,blockers=[],hashes={p.name:checksum(p) for p in audience.evidence_files(path,self.folder)}))
+        return path
+
+    def test_ad_placement_calendar_and_attribution(self):
+        import subprocess
+        from campaign.review import submit
+        from ops.__main__ import cuts
+        path=self.review_fixture()
+        self.assertFalse(cuts(self.folder)['cuts'])
+        save(self.folder/'metrics.json',dict(destination='https://studio.example/install',channels=['tiktok','instagram']))
+        result=submit(self.folder,'sale',path.name)
+        self.assertEqual(result,submit(self.folder,'sale',path.name))
+        self.assertEqual(result['platform'],'instagram')
+        self.assertIn(result['code'],result['link'])
+        self.assertIsNone(result['post'])
+        self.assertFalse((self.folder/'renders').exists())
+        item,=cuts(self.folder)['cuts']
+        self.assertEqual(item['campaign']['package'],result['package'])
+        self.assertEqual(item['campaign']['source'],path.name)
+        self.assertEqual(item['campaign']['click'],8)
+        # Query the actual calendar and enforce the channel at the server boundary.
+        script="""
+        import {Board} from './calendar/calendar.mjs';
+        import assert from 'node:assert/strict';
+        const [root,brand,code,mode]=process.argv.slice(1);
+        const b=new Board(root+'/calendar.sqlite',root,{view(){return {}}});
+        const v=b.view().items.find(x=>x.brand===brand);
+        if (mode==='again') {
+          assert.equal(v.status,'approved');
+          assert.equal(v.placement.code,code);
+          b.db.close();
+          process.exit(0);
+        }
+        assert.equal(v.status,'review');
+        assert.equal(v.placement.code,code);
+        assert.equal(v.cta,'Install Studio.');
+        const plan={id:v.id,action:'save',version:0,local:'2099-05-20T10:00',zone:'UTC',text:'Test',mode:'automatic'};
+        await assert.rejects(b.act({...plan,platform:'tiktok'}), /площадк/);
+        await b.act({...plan,platform:'instagram'});
+        await b.act({id:v.id,action:'approve',version:1});
+        assert.equal(b.view().items.find(x=>x.brand===brand).slots.instagram.status,'local');
+        b.db.close();
+        """
+        board=['node','--input-type=module','-e',script,self.folder.parent,self.folder.name,result['code']]
+        subprocess.run(board,check=True)
+        self.assertEqual(result,submit(self.folder,'sale',path.name))
+        self.assertEqual(read(self.folder/'metrics/summary.json')['history'],[])
+        self.assertFalse((self.folder/'metrics/monitor.json').exists())
+        subprocess.run(board+['again'],check=True)
+        def metrics(*args):
+            subprocess.run(['python3','-B','-m','ops',self.folder,*args],check=True,capture_output=True)
+            return read(self.folder/'metrics/summary.json')
+        code=result['code']
+        events=self.folder/'metrics/events.csv'
+        paid=f'p,paid,2025-01-03T10:00:00Z,{code},order,1500,GBP\n'
+        events.write_text(events.read_text()+paid+paid)
+        data=metrics('status')
+        self.assertEqual(data['unassigned'],{'unpublished':1})
+        self.assertEqual(len(data['campaigns']),1)
+        data=metrics('post',code,'example','2025-01-01T12:00:00Z','--views','500')
+        self.assertEqual((data['attributed'],data['net']),(1,{'GBP':1500}))
+        self.assertEqual(data['campaigns'][0]['campaign']['name'],'sale')
+        self.assertIn('placement-'+code,(self.folder/'metrics/index.html').read_text())
+        events.write_text(events.read_text()+'r,refund,2025-01-05T10:00:00Z,,order,1500,GBP\n')
+        data=metrics('repeat',item['run'],'second')
+        self.assertEqual(data['attributed'],0)
+        self.assertEqual([x['platform'] for x in data['campaigns']],['instagram']*2)
+        self.assertEqual(len(cuts(self.folder)['cuts']),1)
+        self.assertEqual(submit(self.folder,'sale',path.name)['post'],'example')
+        for target in [path/'cover.jpg',path/'inputs.json',path/'voice.wav',path/'audience.json',
+                       self.home/'scripts'/result['package']/'briefs.json']:
+            before=target.read_bytes()
+            target.write_bytes(before+b' ')
+            self.assertFalse(cuts(self.folder)['cuts'])
+            target.write_bytes(before)
+        self.assertEqual(len(cuts(self.folder)['cuts']),1)
+
+    def test_campaign_report_failure_rolls_back_review(self):
+        from unittest.mock import patch
+        from campaign.review import submit
+        from ops.__main__ import cuts
+        path=self.review_fixture()
+        with patch('ops.page.render',side_effect=OSError('Report unavailable')):
+            with self.assertRaisesRegex(OSError,'Report unavailable'):
+                submit(self.folder,'sale',path.name)
+        self.assertEqual(cuts(self.folder)['cuts'],[])
+        self.assertFalse((self.folder/'metrics/summary.json').exists())
+        self.assertEqual(submit(self.folder,'sale',path.name)['status'],'registered')
+
+    def test_held_or_unverified_ad_never_registers(self):
+        from campaign.review import submit
+        path=self.review_fixture(7)
+        for source in (path.name,'../'+path.name,'control'):
+            with self.assertRaises(ValueError):
+                submit(self.folder,'sale',source)
+        self.assertFalse((self.folder/'metrics').exists())
+
+    def test_ad_review_rechecks_current_script_and_channel_config(self):
+        from campaign.review import submit
+        from ops.__main__ import cuts
+        path=self.review_fixture()
+        save(self.folder/'metrics.json',dict(channels=['tiktok']))
+        with self.assertRaisesRegex(ValueError,'disabled'):
+            submit(self.folder,'sale',path.name)
+        self.assertEqual(cuts(self.folder)['cuts'],[])
+        save(self.folder/'metrics.json',{})
+        self.copy['cards'][1]['proof']['line']='Changed text.'
+        save(self.path,self.copy)
+        with self.assertRaisesRegex(ValueError,'Stale'):
+            submit(self.folder,'sale',path.name)
+        self.assertEqual(cuts(self.folder)['cuts'],[])
+
     def test_campaign_render_requires_current_draft_and_exact_variant(self):
         from campaign.render import select
         cfg=self.production()

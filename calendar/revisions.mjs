@@ -18,6 +18,8 @@ if (existsSync(file)) {
       tasks.push({
         brand: v.brand,
         variant: v.variant,
+        ...(v.campaign ? {campaign:v.campaign.name,source:v.campaign.source,package:v.campaign.package,
+          platform:v.placement.platform,code:v.placement.code} : {}),
         run: v.run,
         sha256: v.digest,
         timeline: join(dirname(v.file), 'timeline.json'),

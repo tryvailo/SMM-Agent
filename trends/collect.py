@@ -170,11 +170,14 @@ def collect(folder, library, now, discovery=(), text_index=None):
         if metrics.resolve() != runtime(folder)/'input'/'metrics':
             raise ValueError('Unexpected metrics link')
         metrics = metrics.resolve()
+    # A first campaign review can create the placement ledger before any scan.
+    use_export = True
     if (metrics/'metrics.sqlite').exists():
         with database(metrics/'metrics.sqlite') as db:
             for payload, in db.execute('SELECT payload FROM readings ORDER BY measured'):
+                use_export = False
                 add(json.loads(payload), 'monitor')
-    else:
+    if use_export:
         for row in read(metrics/'monitor.json', []):
             add(row, 'monitor')
     if (folder/'history.sqlite').exists():

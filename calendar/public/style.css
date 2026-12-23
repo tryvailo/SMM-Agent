@@ -697,9 +697,11 @@ dialog button:not(.icon) {
   }
 }
 @media (max-width: 640px) {
-  #metricsLink {font-size: 14px; color: inherit; font-weight: 600; white-space: nowrap}
-header > .wrap {
+  header > .wrap {
     min-height: 62px;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    gap: 8px;
   }
   .brand {
     font-size: 16px;
@@ -993,3 +995,18 @@ header > .wrap {
 .scorebox small{display:block;color:#45564d;font-size:13px}
 #held{background:#f7f2e9}
 #held details {margin:10px 0}
+
+#campaign {
+  display:grid;
+  gap:5px;
+  padding:14px 16px;
+  margin:12px 0;
+  font-size:14px;
+  background:var(--green);
+  color:white;
+  overflow-wrap:anywhere;
+  border-radius:13px;
+}
+#campaign code, #campaign a { color:var(--lime); }
+#campaign code { font-weight:700; user-select:all; }
+#campaign a { font-size:13px; text-underline-offset:3px; }

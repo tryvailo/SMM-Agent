@@ -43,7 +43,7 @@ function shift(d, n) {
   a.setDate(a.getDate() + n);
   return a;
 }
-const variant = (v) => v.variant;
+const variant = (v) => v.campaign ? v.campaign.name+' · '+v.variant : v.variant;
 let dayMode = false;
 let state,
   clip,
@@ -468,6 +468,17 @@ function render(id = clip?.id) {
     ' с';
   $('title').textContent = clip.title;
   $('hook').textContent = clip.hook;
+  $('campaign').hidden = !clip.campaign;
+  if (clip.campaign) {
+    const ad = clip.campaign;
+    const {platform:channel,code,post} = clip.placement;
+    $('campaignName').textContent = networks[channel]+' · Сюжет '+ad.slot+' · Вариант '+ad.take;
+    $('campaignGoal').textContent = ad.kpi;
+    $('placementCode').textContent = code;
+    $('placementState').textContent = post ? 'Пост '+post : 'Публикация не подтверждена';
+    $('placementLink').hidden = $('metricsLink').hidden;
+    $('placementLink').href = $('metricsLink').href+'#placement-'+code;
+  }
   $('audit').hidden=!clip.audit;
   if(clip.audit) showAudit($('audit'),clip.audit,'Глазами зрителя');
   const basis = clip.basis;
@@ -523,6 +534,8 @@ function switchTab(next) {
 }
 function fillPlan() {
   dirty = false;
+  if (clip.placement) platform = clip.placement.platform;
+  for (const k of Object.keys(networks)) $(k).hidden = !!clip.placement && k!==platform;
   const suggested = editorial()
     .find((row) => row.v?.id === clip.id)
     ?.d.slots.find((s) => s.platform === platform);
@@ -773,7 +786,7 @@ for (const [id, name] of [
 }
 for (const k of Object.keys(networks))
   $(k).onclick = () => {
-    if (k !== platform && (!dirty || window.confirm('Закрыть без сохранения плана?'))) {
+    if (!clip?.placement && k !== platform && (!dirty || window.confirm('Закрыть без сохранения плана?'))) {
       platform = k;
       fillPlan();
     }

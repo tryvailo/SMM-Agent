@@ -27,15 +27,33 @@ def schema(db):
 
 def campaigns(db,cuts,channels,tag='main'):
     if not re.fullmatch(r'[\w-]{1,36}',tag,re.ASCII):raise ValueError('Invalid tag')
+    codes = []
     for item in cuts:
-        for channel in channels:
+        ad = item.get('campaign')
+        key = tag
+        allowed = channels
+        if ad:
+            # Separate campaign placements even if two packages use identical MP4 bytes.
+            platform = {'reels':'instagram','tiktok':'tiktok'}[ad['channel']]
+            if platform not in channels:
+                continue
+            allowed = [platform]
+            key = 'campaign:'+item['run']+':'+tag
+        for channel in allowed:
             if not re.fullmatch(r'[a-z0-9_-]{1,40}',channel):raise ValueError('Invalid channel')
             if not re.fullmatch('[0-9a-f]{64}',item['digest']):raise ValueError('Invalid digest')
-            if db.execute('SELECT 1 FROM campaigns WHERE platform=? AND digest=? AND tag=?',
-                          (channel,item['digest'],tag)).fetchone():continue
+            old = db.execute('SELECT code,cut FROM campaigns WHERE platform=? AND digest=? AND tag=?',
+                             (channel,item['digest'],key)).fetchone()
+            if old:
+                if ad and json.loads(old[1]) != item:
+                    raise ValueError('Campaign receipt changed. Select a new cut.')
+                codes.append(old[0])
+                continue
             code='S'+secrets.token_hex(5).upper()
             db.execute('INSERT INTO campaigns(code,platform,cut,tag,digest) VALUES(?,?,?,?,?)',
-                       (code,channel,json.dumps(item),tag,item['digest']))
+                       (code,channel,json.dumps(item),key,item['digest']))
+            codes.append(code)
+    return codes
 
 
 def link(config,code):
@@ -118,7 +136,7 @@ def reconcile(db,config):
     money=Counter()
     gross=Counter()
     for code,channel,raw,tag,_,post,at,views in db.execute('SELECT * FROM campaigns ORDER BY rowid'):
-        registry[code]=dict(json.loads(raw),platform=channel,code=code,tag=tag,post=post,at=at,
+        registry[code]=dict(json.loads(raw),platform=channel,code=code,tag=tag.rsplit(':',1)[-1],post=post,at=at,
                             views7=views,link=link(config,code),paid=0,refunded=0,net=Counter(),
                             click=0,download=0,install=0)
     refunds=dict(db.execute("SELECT purchase,sum(amount) FROM events WHERE kind='refund' GROUP BY purchase"))
