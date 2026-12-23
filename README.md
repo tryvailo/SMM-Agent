@@ -169,6 +169,7 @@ To add another product, open its folder and repeat the [setup](#connect-a-produc
 
 - `.smm-agent/products/<slug>/` holds the profile, research, drafts, media, renders and metrics.
 - `.smm-agent/.local/calendar/` holds that project's decisions and publishing plans.
+- Product-specific scenes stay in the project. The owner [approves the renderer](production/engine/README.md#use-a-renderer-from-your-project) for that workspace.
 - Git ignores the workspace by default. Back it up separately, including the [scheduled metrics directory](ops/README.md#scheduled-storage).
 - The [standalone studio](studio.html) supports manual imports. Legacy agent-local `products/` and `.local/` data stay separate.
 

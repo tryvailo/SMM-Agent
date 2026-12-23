@@ -1,4 +1,6 @@
 """One user LaunchAgent per product path. No shell, remote scheduler or secrets."""
+from contextlib import contextmanager
+import fcntl
 import json
 import tempfile
 import hashlib
@@ -88,6 +90,7 @@ def sync_studio(code,product,root):
         trusted.extend([*plugin.glob('*.py'),plugin/'runtime.json'])
     for file in trusted:
         if file.exists():copy(code,root,file.relative_to(code))
+    sync_extension(code,product,root)
     for path in ('product.json','autoproduction.json'):copy(product,dst,path)
     for file in (product/'production/weeks').glob('????-??-??.json'):
         copy(product,dst,file.relative_to(product))
@@ -110,6 +113,52 @@ def sync_studio(code,product,root):
                 subprocess.run(['/bin/cp','-cR',str(voice),str(clone)],check=True)
                 clone.rename(dest)
     save_file(marker,json.dumps(dict(enabled=True,brand=brand)).encode())
+
+
+def sync_extension(code,product,root):
+    """Give the worker the renderer approved for this workspace.
+
+    A blocked approval withdraws the copy. Metrics, schedules and generic stories continue.
+    """
+    from production.engine import extensions
+    if extensions.project(product) is None:return
+    target=root/'.local/renderers'/product.name
+    if target.resolve()!=target:raise ValueError('Unexpected renderer link')
+    with worker_idle(root) as idle:
+        if not idle:
+            print('Renderer copy unchanged during a background render. It updates at the next metrics command.',file=sys.stderr)
+            return
+        with extensions.locked(code):
+            try:
+                base,names=extensions.approved(product,code) or (None,[])
+                files={name:(base/name).read_bytes() for name in names}
+            except (ValueError,KeyError,TypeError) as exc:
+                print('Background renderer withdrawn: '+str(exc),file=sys.stderr)
+                files={}
+        if target.is_dir():
+            for file in target.glob('*.py'):
+                if file.name not in files:file.unlink()
+            if not any(target.iterdir()):target.rmdir()
+        for name,raw in files.items():
+            target.mkdir(mode=0o700,parents=True,exist_ok=True)
+            if not (target/name).is_file() or (target/name).read_bytes()!=raw:save_file(target/name,raw)
+
+
+@contextmanager
+def worker_idle(root):
+    """Yield False while the worker holds its production lock."""
+    folder=root/'input/metrics'
+    if not folder.is_dir():
+        yield True
+        return
+    path=folder/'production.lock'
+    if path.is_symlink():raise ValueError('Invalid lock')
+    with path.open('a') as lock:
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        yield True
 
 
 def install(product):

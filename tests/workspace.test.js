@@ -163,3 +163,20 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   fails('campaign','plan','../bad');
   fails('campaign','handoff','promo','--slot','1','--channel','tiktok');
 });
+test('renderer approval starts empty and needs a reviewed digest',t=>{
+  const {run,fails,cwd}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Test')));
+  run('init','test','input.json');
+  assert.equal(JSON.parse(run('renderer','status')).state,'not_installed');
+  fs.mkdirSync(join(cwd,'shots'));
+  fs.writeFileSync(join(cwd,'shots/__init__.py'),"raise SystemExit('executed')\n");
+  const state=JSON.parse(run('renderer','status','--source','shots'));
+  assert.equal(state.source,'shots');
+  assert.match(state.digest,/^[a-f0-9]{64}$/);
+  fails('renderer');
+  fails('renderer','install','--source','shots');
+  fails('renderer','install','--source','shots','--digest','0'.repeat(64));
+  fails('renderer','remove','--source','shots');
+  fails('renderer','status','--source','..');
+  assert.equal(JSON.parse(run('renderer','status')).state,'not_installed');
+});
