@@ -6,7 +6,7 @@ Choose the **goal** before choosing the channel. An editorial Reel answers a que
 
 ## Give this instruction to Codex on the computer with your archive
 
-> Use the SMM Agent repository beside this project. Make an editorial Instagram Reel about “[topic]” for “[audience]”. Inspect only the archive folders and read-only tables I identify. Confirm which dates, statements, captions and image permissions can be supported. Build a private archive index using the editorial guide. Show me the continuous script, both openings, the turning point, the resolution, sources, credits and open questions before rendering. Keep the source documents, account data and media out of the shared agent repository. Never schedule or publish.
+> Use the SMM Agent repository beside this project. Make an editorial Instagram Reel about “[topic]” for “[audience]”. Inspect only the archive folders and read-only tables I identify. Confirm which dates, statements, captions and image permissions can be supported. Build a private archive index using the editorial guide. Score each idea from the audience’s perspective before drafting. Show me the decision and rationale, then the continuous script, both openings, the turning point, the resolution, sources, credits and open questions before rendering. Keep the source documents, account data and media out of the shared agent repository. Never schedule or publish.
 
 The adapter between a particular database and the archive index belongs **in the private project**. Codex can prepare the first export there and automate subsequent exports once it knows the schema. The shared runner consumes the local index and photos. It has no database password, generic crawler, automatic image rights checker or built-in connection to a specific product.
 
@@ -34,6 +34,42 @@ node "$agent" status
 
 4. Inside the printed `directory`, put **one** of `archive.json` or `archive.sqlite` beside `product.json`. Put authorized image files under `media/`. Use relative paths, including subfolders. The files stay in the product's ignored workspace. Never commit source materials to the agent.
 5. For both goals, keep a full sales profile and the archive in that directory. To expand a blog-only workspace later, replace its active profile with a completed full profile with the same exact name. Recheck older audits after changing any profile.
+
+## Choose the editorial format
+
+For a documentary, follow a single question through to its resolution. For quizzes, visual challenges, decade guesses or auction results, first read [Interactive editorial Reels](INTERACTIVE.md). Use its round brief and playback checks alongside the idea and story reviews below.
+
+## Evaluate ideas before drafting
+
+For each editorial post, article or video, including a single requested topic, assess the angle before writing hooks, scripts or shot lists. Save a short card in the private product brief. Reassess when the question, audience or evidence changes. For an existing script, label the assessment retrospective.
+
+Start with a specific viewer and what they already know. State the question they would stay to answer, their likely guess, the evidence that changes it and what they can do or retell afterwards. Identify the moment they might leave and one concrete fix. Compare competing angles on the same terms.
+
+| Criterion | Weight | Test from the viewer’s perspective |
+| --- | ---: | --- |
+| Audience interest | 25% | What decision, mistake or curiosity matters to this viewer? |
+| Opening intrigue | 20% | Can a stranger name the subject and unresolved question without a caption? |
+| Payoff | 20% | What specific discovery changes the likely guess and answers the question? |
+| Visual strength | 15% | Which authentic detail could a viewer see at phone size? For text, use a concrete scene or object. |
+| Retellability | 10% | What would someone tell a friend in one sentence? |
+| Verifiability | 10% | Can an editor trace the decisive claim to a precise passage or object? |
+
+Rate each test from 0 to 10 with a short reason. Use 0 for absent, 5 for plausible but generic, 8 for specific and convincing, 10 for exceptional. Multiply each rating by its percentage and sum. These are editorial judgments, never measured retention.
+
+**Check evidence first.** Record the source, page or item, what it proves and its limits. If the central claim is unsupported or disputed beyond what the angle admits, mark **Verify** regardless of score. Research or narrow the claim, then reassess. Media permissions still need a separate check.
+
+**Decide before writing.** Default to **Draft** at 8/10 or above with a clear question, a supported answer and a reason to stay. Aim for 9. Otherwise **Rework** the weakest point and rescore, or **Replace** if no defensible angle remains. Rank eligible ideas by score and explain any different publication order. Continue directly to the story workflow for eligible ideas unless the owner requested a pause. This is a writer’s check, separate from render evaluation.
+
+### Private idea card
+
+- Topic, viewer and stakes —
+- Question, likely guess and supported answer —
+- Source locator, limits and visible detail —
+- Six ratings in table order with reasons and weighted total —
+- Likely exit point, improvement and retellable takeaway —
+- Decision and reason —
+
+Example for a fictional museum story — a collector expects a clock to be broken. A dated repair entry shows why its hands were deliberately stopped. Show the entry before the technical explanation loses the viewer. Ratings of 9, 9, 8, 8, 9 and 10 give 8.75/10. Without the entry or equivalent evidence the decision is Verify.
 
 ## Write the story first
 
@@ -97,3 +133,9 @@ Each cut has an opening, two to five credited plates and a closing. The evaluato
 Revisions can only select unused approved lines for the weak part of the story. If none remain, the series stops privately. The original counts toward the limit. A score of at least 8/10 and zero blockers unlocks review. Check the actual images, quoted passage, pronunciation, claims, rights and credit requirements before approving. No automatic posting occurs.
 
 For editorial performance compare completion, saves, shares and substantive comments over the same time window. These metrics are a measurement plan, not live data or automatic optimization. For sales use the [conversion workflow](README.md#run-a-video-from-a-description).
+
+## Archive Reel timing
+
+Copy [the example profile](templates/archive-reel.json) to the private project. Set its language, viewer, delivery, type sizes, reading rate, evidence holds, thinking time, colors and closing card. Use the recorded performance as the clock. Add space at natural breaks, keep each thought connected and never change speech speed to fit. Extend a hold when a record needs inspection. If the result exceeds the project limit, cut words or split the story. Resolve the question before a separate silent end card. Check platform overlays and required disclosures before release.
+
+For a custom cut use the [companion](REELS.md). First inspect the story, original records, rights and fairness. Then review the encoded file silently and at normal volume through its last syllable. Log timecodes, issue, remedy, revision and result. Repeat the affected checks after editing. Record technical status, editorial judgment and permission to publish separately.

@@ -6,7 +6,7 @@ Use the owner's language for discussion and the product profile's language for s
 
 A platform is not a goal. Use `run --mode editorial --topic "..." --channel reels` for a blog story, historical event or educational short. Read [EDITORIAL.md](EDITORIAL.md) and the archive owner's scope. Ask for the topic if missing. Never silently substitute a sales demo. Use `--mode sales` for promotion or conversion, including sales Reels. Ask which goal the owner wants if unclear.
 
-For every editorial post or video, follow [the story workflow](EDITORIAL.md#write-the-story-first) before selecting shots or recording narration. Write a continuous script, test both openings without the caption and check that the ending answers the opening. Apply the same checks to revisions.
+For every editorial post or video, first [score the idea](EDITORIAL.md#evaluate-ideas-before-drafting) and resolve missing evidence. For interactive or custom cuts, read [the round and timing guide](INTERACTIVE.md) and [companion commands](REELS.md). Then follow [the story workflow](EDITORIAL.md#write-the-story-first) before selecting shots or recording narration. Write a continuous script, test both openings without the caption and check that the ending answers the opening. Apply the same checks to revisions.
 
 For editorial work use a private product-local index, short source excerpts and cleared files only. Confirm the provenance, dates, credit and scope of rights. Do not mark uncertain records approved. Preserve the supplied facts, use `--plan-only` for a preview, and keep archival material out of the shared repository. Sales-specific research and attribution below apply to sales only.
 

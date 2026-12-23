@@ -35,6 +35,8 @@ Swap the example topic for your own. Remove `--plan-only` to produce a cut. A sa
 
 **On a new computer**, follow [the archive setup and Codex prompt](EDITORIAL.md). To test the editorial path with fictional material, run `python3 -B examples/editorial/preview.py` from this checkout. The runner uses a prepared local JSON or SQLite index. It does not scan arbitrary files or connect to your production database.
 
+For a custom archive cut, [evaluate the idea](EDITORIAL.md#evaluate-ideas-before-drafting), check [participation and reveals](INTERACTIVE.md) and use the [Reels companion](REELS.md). It can preview a fictional brief, time a quiz against recorded speech and export a local review cut. The regular runner and its approval gates remain separate.
+
 ## Sales workflow
 
 ![Eight connected steps from product setup to sales. The green column shows built-in tools, the right column lists inputs, and the amber section identifies missing automation. Sales feed back into the next brief.](diagrams/workflow.svg)
