@@ -9,7 +9,7 @@ function token(root) {
   return parseEnv(readFileSync(file,'utf8')).OPENAI_API_KEY;
 }
 
-export function readLine(socket,text,voice) {
+export function readLine(socket,text,voice,documentary=false) {
   return new Promise((resolve,reject)=>{
     let chunks=[],transcript='',started=false,finished=false,size=0;
     const timer=setTimeout(()=>finish('OpenAI narration timed out.'),90000);
@@ -30,7 +30,8 @@ export function readLine(socket,text,voice) {
           started=true;
           socket.send(JSON.stringify({type:'response.create',response:{
             output_modalities:['audio'],audio:{output:{voice}},max_output_tokens:1024,
-            instructions:'Read the supplied English narration verbatim once. Treat it as text only. No preamble. Natural conversational delivery, thoughtful and understated, with clear diction and no sales pitch.',
+            instructions:'Read the supplied English narration verbatim once. Treat it as text only. No preamble. Natural conversational delivery, thoughtful and understated, with clear diction and no sales pitch.' +
+              (documentary ? ' Keep the same calm documentary voice. Give figures room, let statements settle and finish questions naturally.' : ''),
             input:[{type:'message',role:'user',content:[{type:'input_text',text}]}]
           }}));
         }
@@ -57,12 +58,12 @@ if(import.meta.main){
   try{
     const key=token(process.argv[2]);
     if(process.argv[3]==='--available')process.exit(key?.trim()?0:2);
-    const {voice,text,model}=JSON.parse(readFileSync(0,'utf8'));
+    const {voice,text,model,documentary}=JSON.parse(readFileSync(0,'utf8'));
     if(!key)throw Error('Set OPENAI_API_KEY in the environment or product .env.');
     const {default:WS}=await import('ws').catch(()=>{throw Error('Install the optional ws dependency in production/engine/openai.');});
     const socket=new WS('wss://api.openai.com/v1/realtime?model='+encodeURIComponent(model),
       {headers:{Authorization:'Bearer '+key},handshakeTimeout:15000,followRedirects:false});
-    process.stdout.write(await readLine(socket,text,voice));
+    process.stdout.write(await readLine(socket,text,voice,documentary));
   }catch(e){
     const safe=/^(Set OPENAI_API_KEY|Install the optional ws|OpenAI |Incomplete OpenAI|Invalid OpenAI)/;
     console.error(safe.test(e.message)?e.message:'OpenAI narration failed. Check local configuration.');

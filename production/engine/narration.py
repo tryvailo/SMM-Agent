@@ -79,11 +79,16 @@ def remote(tasks,product,selected):
     cache=product/'voice-cache'
     if cache.is_symlink():raise ValueError('Unexpected voice cache link')
     cache.mkdir(mode=0o700,exist_ok=True)
+    requests=0
     for task in tasks:
-        request=json.dumps(dict(text=task['text'],voice=selected['voice'],model=MODEL)).encode()
+        payload=dict(text=task['text'],voice=selected['voice'],model=MODEL)
+        if task.get('documentary'):
+            payload['documentary']=True
+        request=json.dumps(payload).encode()
         path=cache/(hashlib.sha256(ADAPTER.read_bytes()+request).hexdigest()+'.wav')
         if path.is_symlink():raise ValueError('Unexpected audio link')
         if not path.exists():
+            requests+=1
             result=subprocess.run(['node',str(ADAPTER),str(root)],input=request,stdout=subprocess.PIPE)
             if result.returncode or not result.stdout or len(result.stdout)%2:
                 raise ValueError('OpenAI narration failed. No fallback or automatic retry.')
@@ -96,3 +101,4 @@ def remote(tasks,product,selected):
         output=Path(task['output'])
         if output.is_symlink():raise ValueError('Unexpected narration output link')
         output.write_bytes(path.read_bytes())
+    return requests

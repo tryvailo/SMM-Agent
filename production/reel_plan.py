@@ -58,6 +58,13 @@ def validate(data, profile, base):
     for key in ('minShot', 'proofHold', 'gap', 'outro', 'cps', 'limit', 'breath'):
         number(profile[key], 0.1, 600)
     require(data['format'] in FORMATS, 'Invalid format')
+    if 'montage' in profile:
+        config = profile['montage']
+        require(isinstance(config, dict) and set(config) <= {'music', 'labels', 'muted', 'light', 'storyGap'},
+                'Unsupported montage settings')
+        number(config.get('music', 0), 0, .025)
+        number(config.get('storyGap', profile['breath']), .1, profile['limit'])
+        require(profile['limit'] <= 180, 'Maximum montage duration is 180 seconds')
     catalog = profile['catalog']
     words(catalog['lang'])
     words(catalog['notice'])
@@ -90,6 +97,17 @@ def validate(data, profile, base):
         for key in ('image', 'proofImage'):
             if scene.get(key):
                 asset(base, scene[key])
+        for key in ('layers', 'proofLayers'):
+            if key in scene:
+                require('montage' in profile and (quiz or key == 'layers'), 'Wrong montage mode')
+                require(isinstance(scene[key], list) and 1 <= len(scene[key]) <= 8, 'Invalid layers')
+                for layer in scene[key]:
+                    require(isinstance(layer, dict), 'Expected image layer')
+                    asset(base, layer['image'])
+                    if 'source' in layer:
+                        credit = words(layer['source'])
+                        require(credit in data['sources'], 'Missing layer source')
+                        used.add(credit)
         if quiz:
             options = scene['choices']
             require(len(options) == 3 and isinstance(options, list)
@@ -139,12 +157,20 @@ def schedule(data, profile, lengths=None):
                 cursor = end
             shot = dict(scene=i, reveal=reveal, start=start, cues=cues)
             hold = profile['proofHold'] if proof else profile['minShot']
+            if 'montage' in profile:
+                hold = max(hold, profile['minShot'])
+                minimum = math.ceil(hold*FPS)
+                for layer in scene.get('proofLayers' if reveal else 'layers', []):
+                    left, right = [number(t, 0, 1) for t in layer.get('span', [0, 1])]
+                    require(right-left >= hold/profile['limit'], 'Invalid camera span')
+                    minimum = max(minimum, math.ceil(math.ceil(hold*FPS)/(right-left)))
+                shot['minFrames'] = minimum
             if quiz and not reveal:
                 shot['timer'] = cursor
                 cursor += math.ceil(FPS * profile['wait'][scene['difficulty']])
             else:
                 cursor += math.ceil(FPS * (profile['gap'] if reveal else profile['breath']))
-            cursor = max(cursor, start + math.ceil(hold * FPS))
+            cursor = max(cursor, start + shot.get('minFrames', math.ceil(hold * FPS)))
             shots.append(dict(shot, end=cursor))
     shots.append(dict(start=cursor, end=cursor+math.ceil(FPS*profile['outro']), cues=[]))
     check_times(shots, profile)

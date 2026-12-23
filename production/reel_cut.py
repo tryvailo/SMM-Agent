@@ -8,6 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .engine import audio, narration
+from .reel_montage import layout, montage_frames
+from .reel_voice import connected
 from .reel_plan import FPS, asset, require, schedule, words
 
 SIZE = (1080, 1920)
@@ -94,6 +96,9 @@ def caption(image, data, profile, cue):
 
 
 def frames(data, profile, base, timeline):
+    if 'montage' in profile:
+        yield from montage_frames(data, profile, base, timeline)
+        return
     for shot in timeline:
         image = plate(data, profile, base, shot)
         cursor = shot['start']
@@ -115,6 +120,9 @@ def frames(data, profile, base, timeline):
 
 
 def preview(data, profile, base, timeline, out):
+    if 'montage' in profile:
+        list(montage_frames(data, profile, base, timeline, out))
+        return
     for shot in timeline:
         image = plate(data, profile, base, shot)
         for cue in shot['cues'] or [None]:
@@ -125,6 +133,8 @@ def preview(data, profile, base, timeline, out):
 
 
 def record(data, profile, timeline, out, args):
+    if 'montage' in profile:
+        return connected(profile, timeline, out, args, ROOT)
     require(args.voice_provider, 'Choose --voice-provider local or openai explicitly')
     require(profile['language'] == 'en', 'Current speech adapters support English only')
     args.voice = words(args.voice if args.voice is not None else profile['voices'][args.voice_provider])
@@ -175,6 +185,9 @@ def export(data, profile, base, timeline, out):
              int(video['nb_frames']), sound['codec_name']) ==
             ('h264', *SIZE, '30/1', timeline[-1]['end'], 'aac') and
             abs(float(sound['duration'])-timeline[-1]['end']/FPS) < .1, 'Track mismatch')
-    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(movie),
-                    '-f', 'null', '-'], check=True)
-    plate(data, profile, base, timeline[0]).save(out/'cover.jpg', quality=95)
+    if 'montage' not in profile:  # Montage performs its own full decode and frame checks.
+        subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(movie),
+                        '-f', 'null', '-'], check=True)
+    cover = (layout(data, profile, base, timeline[0])[0](0) if 'montage' in profile
+             else plate(data, profile, base, timeline[0]))
+    cover.save(out/'cover.jpg', quality=95)

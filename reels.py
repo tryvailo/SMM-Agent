@@ -26,6 +26,9 @@ def run(args):
     from production.reel_cut import preview, record, export
     base = args.profile.resolve().parent
     validate(data, profile, base)
+    require(not args.takes or ('montage' in profile and args.mode == 'render'
+                              and not args.voice_provider and not args.voice),
+            'Use --takes alone for a montage render')
     timeline = schedule(data, profile)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False, mode=0o700)
@@ -38,11 +41,15 @@ def run(args):
     preview(data, profile, base, timeline, panels)
     voice = None
     if args.mode == 'render':
-        for tool in ('ffmpeg', 'ffprobe', 'node'):
+        for tool in (['ffmpeg', 'ffprobe'] + ([] if args.takes else ['node'])):
             require(shutil.which(tool), f'Missing dependency: {tool}')
         timeline, voice, srt = record(data, profile, timeline, out, args)
     save(out/'timeline.json', timeline)
     if voice:
+        if 'montage' in profile:
+            measured = out/'recorded-panels'
+            measured.mkdir()
+            preview(data, profile, base, timeline, measured)
         final = out/'final'
         final.mkdir()
         export(data, profile, base, timeline, final)
@@ -58,6 +65,9 @@ def run(args):
                   seconds=timeline[-1]['end']/FPS, narration=voice, editorial='pending',
                   technical='decoded' if voice else 'preview', publication='private review only')
     if voice:
+        if 'montage' in profile:
+            from production.reel_audit import audit
+            report['audit'] = audit(data, profile, base, timeline, final)
         report['files'] = fingerprint(final)
         report['catalog'] = profile['catalog']
     save(out/'report.json', report)
@@ -72,6 +82,7 @@ if __name__ == '__main__':
     parser.add_argument('out', type=Path, nargs='?')
     parser.add_argument('--voice-provider', choices=('local', 'openai'))
     parser.add_argument('--voice')
+    parser.add_argument('--takes', type=Path, help='Replay a checked takes.json without synthesis')
     args = parser.parse_args()
     if args.mode != 'idea' and not args.out:
         parser.error('Supply a new output directory')
