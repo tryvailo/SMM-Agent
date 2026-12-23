@@ -59,3 +59,48 @@ Open the returned `index.html` or extract `scripts.zip`. The preview links each 
 - `campaigns/<campaign>/scripts/<id>/` holds each immutable draft. Changing a selected asset or line creates another package. Rerunning with unchanged inputs verifies existing outputs.
 
 Review the opening without a caption. Check whether a viewer can identify the problem, see the proof, understand the outcome and act on the final line. Compare variants within the same channel. Obtain owner direction before preparing a production recipe. The standalone video runner chooses its own inputs and does not import this package automatically.
+
+## Render a selected script locally
+
+Use `campaign render` after the owner requests a cut. This path takes the exact selected script through the Production Engine. The normal `run` workflow remains independent. Use the [engine setup](production/engine/README.md) for the local Kokoro voice, FFmpeg, fonts, Python dependencies, Tesseract and a local llama-server model. The campaign command accepts local English narration only. It has no paid provider or remote portrait generation path.
+
+1. Run `campaign scripts` and keep its `package` value. Decide which channel, slots and opening to produce. Recheck the scripts after a changed plan or new UTC date.
+2. Have Codex prepare a private `ad-production.json` beside `request.json` using the selected storyboard and approved files under the product's `media/`. Check the headline, destination, claims, media rights and disclosure. Each key in `stories` is the script ID without the final take letter. Provide one visual scene for every script block, including the opening and CTA. Do not change spoken lines in this file.
+3. Run the command below from the product workspace, using the actual package ID. Repeat `--slot` to render several selected scripts with the same channel and take. To use different openings, run separate commands. From the agent checkout use `node smm.mjs` and add `--studio <slug>`.
+
+```sh
+node "$agent" campaign render launch --package "$PACKAGE" --slot 2 \
+  --channel tiktok --take A --voice-provider local --voice af_heart
+```
+
+This fictional example uses a five-block script. The screenshot must also appear in the script card's `assets`. Coordinates refer to pixels in the original image.
+
+```json
+{
+  "product": "Your exact product name",
+  "package": "0123456789abcdef0123",
+  "descriptor": "Document editor",
+  "destination": "Your verified destination",
+  "disclosure": "Demo project · AI presenter and voice",
+  "presenter": "studio/speaker.mp4",
+  "logo": "studio/mark.png",
+  "stories": {
+    "ad-02-tiktok": {
+      "focus": ["revision", "restore"],
+      "scenes": [
+        {"layout":"message","headline":"Wrong revision?","label":"DRAFT","lines":["Ready to send"],"button":"Send"},
+        {"layout":"evidence","headline":"Open history","label":"DEMO","image":"history.png","crop":[20,40,720,240],"lines":["Select the saved edit"]},
+        {"layout":"evidence","headline":"Read the line","label":"SAVED VERSION","image":"history.png","crop":[50,120,700,235],"lines":["Check the paragraph"]},
+        {"layout":"message","headline":"Revision restored","label":"UPDATED","lines":["Ready for review"],"button":"Draft","corrected":true,"note":"Checked"},
+        {"layout":"cta","headline":"Try it today","label":"DOCUMENT EDITOR","lines":["Restore your next edit"],"button":"Get the editor"}
+      ]
+    }
+  }
+}
+```
+
+- Optional `presenter` uses a cleared square MP4 of the speaking avatar with its original reference speech and matching video and audio start times. Include a quiet listening interval at least as long as the longest excerpt. The engine retimes continuous sequences using speech energy and frequency bands. It hides the speaker during a clip if no sufficiently quiet interval exists. Check lip movement manually. Matching timing does not guarantee matching phonemes.
+- Optional `bg` and `bg_seconds` play a silent background clip across a scene. Without a background the canvas is solid. `message` accepts up to three lines. Use `corrected` and `note` for the outcome. The final `cta` accepts up to two lines.
+- An `evidence` scene uses an original `image` with a `crop` of left, top, right and bottom or a landscape `capture` with `capture_width`, `capture_height`, `offset` and `seconds`. For a capture set `lines` to an empty list. Both kinds must be fingerprinted script assets. Keep labels short and mask private information before adding the source.
+- Speech determines the actual frame durations. For a long caption set `split` to the word boundary, or use 0 for one short line. Original WAV excerpts retain their own audio and captions. Verify spoken names, numbers, the full condition of each claim and the exported SRT.
+- Each cut is private under `campaigns/<campaign>/cuts/`. The command checks the saved package and media, then exports H.264 1080 × 1920 at 30 fps with AAC 48 kHz. Review the MP4, SRT, clean speech WAV, input record, timeline and `audience.json`. The local evaluator uses loopback, measures audio and OCR against the finished MP4 and scores the viewer experience. Only a score of at least 8/10 with zero blockers returns `ready_for_review`. A held batch exits with code 2. An unavailable audit leaves the cut private. No calendar, scheduling, approval or publication changes are made.

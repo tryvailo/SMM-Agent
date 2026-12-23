@@ -35,10 +35,14 @@ flowchart LR
     F -->|Yes| H[Owner selection]
     H --> I[Script A/B and timed shots]
     I --> J[Script review]
+    J -->|Owner requests a cut| K[Local production]
+    K --> L{Cut passes quality checks?}
+    L -->|Yes| M[Owner review]
+    L -->|No| N[Private revision]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
-    class A,B,C,D,E,F,G,I,J green
-    class H dark
+    class A,B,C,D,E,F,G,I,J,K,L,N green
+    class H,M dark
 ```
 
 ### Turn selected ideas into advertising scripts
@@ -48,6 +52,10 @@ After the owner chooses ideas, the offline [Advertising Script Engine](AD_SCRIPT
 ```sh
 node ../SMM-Agent/smm.mjs campaign scripts launch --slot 2 --slot 1
 ```
+
+### Produce selected campaign cuts
+
+[Campaign production](AD_SCRIPTS.md#render-a-selected-script-locally) connects a saved script package to the Production Engine. Use local Kokoro narration, an optional prepared video avatar, approved product footage and synchronized captions. The finished MP4 goes through a local quality audit. Passing cuts remain private for owner review.
 
 ## Choose narration
 

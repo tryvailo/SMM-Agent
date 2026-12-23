@@ -132,6 +132,15 @@ def inspect(folder, profile):
         if a!=last or not a<z<=duration+.03:
             raise ValueError('Invalid scene timing')
         last=z
+        if (meta.get('package') and scene.get('track')=='NAT' and not scene.get('spoken')
+                and not scene.get('audio') and not scene.get('cues')):
+            # A campaign proof hold has no narrator. Inspect its actual frame as visual evidence.
+            at=round((a+z)/2,3)
+            im=frame_at(file,at)
+            if np.std(np.array(im.convert('L'))) < 8:
+                blockers.append('Пустой кадр на '+str(at)+' с')
+            evidence.append(dict(t=at,speech='',frame=recognize(im,11)))
+            continue
         if not scene.get('cues'):
             blockers.append('Нет проверяемых субтитров в сцене '+str(a))
             continue

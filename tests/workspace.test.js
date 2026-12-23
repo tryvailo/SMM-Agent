@@ -138,6 +138,9 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   assert.equal(handoff.production_allowed,false);
   fails('campaign','scripts','promo','--slot','1');
   fails('campaign','scripts','promo','--public');
+  fails('campaign','render','promo','--slot','1','--channel','reels','--take','A','--package','bad','--voice-provider','openai');
+  fails('campaign','render','promo','--slot','1','--channel','reels','--take','A','--package','bad');
+  fails('campaign','scripts','promo','--slot','1','--take','A');
   fails('campaign','handoff','promo','--slot','1','--slot','1','--channel','reels');
   fails('campaign','plan','promo','--public');
   fails('campaign','plan','promo','--studio','other');

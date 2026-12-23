@@ -38,7 +38,7 @@ def plan(briefs,variant,recipe):
     return blocks,cfg
 
 
-def encode(blocks,cfg,media,signal,tmp,out):
+def encode(blocks,cfg,media,signal,tmp,out,*,compositor=movie):
     # loudnorm can introduce timestamp gaps on fractional-second cuts.
     # Use the contiguous output samples as the AAC clock after resampling.
     cmd=['ffmpeg','-v','error','-nostdin','-y','-f','rawvideo','-s','1080x1920','-pix_fmt','rgb24',
@@ -49,7 +49,7 @@ def encode(blocks,cfg,media,signal,tmp,out):
          '-ar','48000','-c:a','aac','-b:a','192k','-movflags','+faststart',str(out/'video.mp4')]
     with sp.Popen(cmd,stdin=sp.PIPE) as proc:
         try:
-            for i,frame in enumerate(movie(blocks,cfg,media,signal)):
+            for i,frame in enumerate(compositor(blocks,cfg,media,signal)):
                 if i==min(round(FPS*1.54),round(blocks[-1]["end"]*FPS)-1):frame.save(out/'cover.jpg',quality=94)
                 proc.stdin.write(frame.tobytes())
         finally:

@@ -113,6 +113,80 @@ class Scripts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'No current plan'):
             self.draft([1])
 
+    def production(self):
+        self.plan()
+        save(self.path,self.copy)
+        output=self.draft([2,1])
+        common=dict(headline='Restore files',label='Demo',lines=['Saved'],button='Open')
+        scenes=[dict(common,layout='message') for _ in range(4)]+[dict(common,layout='cta')]
+        cfg=dict(package=output['package'],product='Studio',descriptor='Editor',destination='Download',
+                 disclosure='AI voice',stories={'ad-02-reels':dict(scenes=scenes)})
+        save(self.home/'ad-production.json',cfg)
+        return cfg
+
+    def test_campaign_render_requires_current_draft_and_exact_variant(self):
+        from campaign.render import select
+        cfg=self.production()
+        def batch(slots,channel='reels'):
+            return select(self.folder,'sale',cfg['package'],slots,channel,'B')[2]
+        item,variant,layout=batch([2])[0]
+        self.assertEqual(item['slot'],2)
+        self.assertEqual(variant['id'],'ad-02-reels-B')
+        self.assertEqual(variant['blocks'][0]['spoken'],'One missing line.')
+        self.assertEqual(variant['blocks'][-1]['spoken'],'Install Studio.')
+        self.assertNotIn('performance',layout)
+        for slots,channel in [([1,2],'reels'),([2,2],'reels'),([2],'tiktok'),([3],'reels')]:
+            with self.assertRaises(ValueError):
+                batch(slots,channel)
+        self.copy['cards'][1]['proof']['line']='A different result.'
+        save(self.path,self.copy)
+        with self.assertRaisesRegex(ValueError,'Stale'):
+            batch([2])
+        self.assertFalse((self.home/'cuts').exists())
+
+    def test_cut_runs_local_voice_and_audit_without_calendar_admission(self):
+        from campaign.render import select,make_cut
+        from unittest.mock import patch
+        from production.engine.audio import wav,SR
+        import numpy as np
+
+        def synthesize(tasks,root):
+            for task in tasks:
+                wav(task['output'],.12*np.sin(np.arange(SR)*.05))
+
+        def encode(blocks,cfg,assets,sound,job,out,*,compositor):
+            self.assertTrue((out/'voice.wav').exists())
+            self.assertEqual(blocks[-1]['spoken'],'Install Studio.')
+            self.assertEqual(blocks[-1]['end']*30,round(blocks[-1]['end']*30))
+            self.assertEqual(blocks[0]['spoken'],'One missing line.')
+            (out/'video.mp4').write_bytes(b'test movie')
+
+        cfg=self.production()
+        home,data,batch=select(self.folder,'sale',cfg['package'],[2],'reels','B')
+        with patch('campaign.render.synthesize',synthesize), patch('campaign.render.encode',encode), \
+                patch('campaign.render.verify',return_value={}), \
+                patch('campaign.render.audience.evaluate',return_value=dict(passed=False,blockers=[],score=7)):
+            result=make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart')
+        self.assertEqual(result['status'],'held')
+        self.assertTrue(Path(result['audit']).is_file())
+        self.assertFalse((self.folder/'renders').exists())
+        self.assertFalse((self.folder/'production').exists())
+
+    def test_render_rejects_unsafe_or_unverified_layouts(self):
+        from campaign.render import select
+        cfg=self.production()
+        scene=cfg['stories']['ad-02-reels']['scenes'][0]
+        for key,value in [('product','Other'),('performance',{}),('presenter','../draft.mov')]:
+            save(self.home/'ad-production.json',dict(cfg,**{key:value}))
+            with self.assertRaises(ValueError):
+                select(self.folder,'sale',cfg['package'],[2],'reels','A')
+        for extra in [dict(voice_provider='openai'),dict(recording='wrong.wav'),dict(split=99),
+                      dict(layout='evidence',image='unused.png'),dict(layout='cta')]:
+            cfg['stories']['ad-02-reels']['scenes'][0]=dict(scene,**extra)
+            save(self.home/'ad-production.json',cfg)
+            with self.assertRaises(ValueError):
+                select(self.folder,'sale',cfg['package'],[2],'reels','A')
+
     def test_excerpt_is_not_narrated_and_must_match_source(self):
         self.plan()
         card = self.copy['cards'][0]

@@ -192,7 +192,7 @@ def package(dest, brief, stories, plan):
             for name,data in files.items():
                 (Path(tmp)/name).write_bytes(data)
             Path(tmp).rename(out)
-    return dict(status=model['status'],revision=dest.name,production_allowed=False,
+    return dict(status=model['status'],revision=dest.name,package=out.name,production_allowed=False,
                 report=str(out/'index.html'),kit=str(out/'scripts.zip'),briefs=str(out/'briefs.json'),
                 scripts=[dict(id=s['slug'],hooks=s['hooks'],seconds=s['scenes'][-1][0]) for s in stories])
 
