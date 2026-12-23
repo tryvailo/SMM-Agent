@@ -192,7 +192,12 @@ class CampaignCTA(TestCase):
         shot=cfg['scenes'][-1]
         self.assertEqual(shot['headline'],'Run a restore test')
         self.assertEqual(shot['lines'],['Delete a test line','Then restore it from history'])
-        self.assertEqual(shot['label'],card['action'])
+        self.assertEqual(shot['button'],card['action'])
+        from production.engine import ad_picture
+        with patch.object(ad_picture,'line') as draw:
+            ad_picture.paint(ad_picture.panel(shot,self.folder),shot,1,None)
+        self.assertEqual([c.args[3] for c in draw.call_args_list],
+                         ['editor.example',card['action'],'1',shot['lines'][0],'2',shot['lines'][1]])
         self.assertIn('restore it from history',variant['blocks'][-1]['spoken'])
         with self.assertRaisesRegex(ValueError,'own closing card'):
             cta.proposals(dict(card,device='your laptop'),'editor.example')

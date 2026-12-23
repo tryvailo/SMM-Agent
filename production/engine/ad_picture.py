@@ -27,6 +27,11 @@ def plate(w,h,color):
 def panel(shot,media):
     p=plate(840,530,'#fffefa')
     d=ImageDraw.Draw(p)
+    if shot.get('address') and len(shot['lines'])==2:
+        line(p,420,86,shot['address'],78,758,TEAL,770,'mm')
+        d.rounded_rectangle((42,158,798,278),60,fill=GOLD)
+        line(p,420,216,shot['button'],55,706,INK,745,'mm')
+        return p
     d.line((42,105,798,105),'#e0e4e2',3)
     line(p,42,57,shot['label'],37,750,TEAL)
     if shot.get('control'):
@@ -82,10 +87,11 @@ def paint(base,shot,t,screen):
         line(p,420,170,shot['address'],78,758,TEAL,770,'mm')
         cursor(p,round(735-119*ease((t-.38)/.62)),round(416-77*ease((t-.38)/.62)))
     elif shot.get('address') and len(lines)==2:
-        line(p,420,182,shot['address'],78,758,TEAL,770,'mm')
-        d.rounded_rectangle((33,262,807,492),22,fill='#ddf7eb')
         for j,text in enumerate(lines):
-            line(p,420,333+90*j,text,56,745,INK,725,'mm')
+            y=350+94*j
+            d.ellipse((40,y-28,96,y+28),fill=TEAL)
+            line(p,68,y,str(j+1),36,46,'white',725,'mm')
+            line(p,118,y,text,51,685,INK,700)
     elif shot.get('address'):
         line(p,420,186,lines[0],59,750,INK,700,'mm')
         line(p,420,288,shot['address'],80,760,TEAL,770,'mm')
