@@ -136,6 +136,9 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   assert.equal(read(output.evidence).ideas[0].score,null);
   assert.equal(fs.existsSync(output.advertising),true);
   assert.equal(handoff.production_allowed,false);
+  fails('campaign','scripts','promo','--slot','1');
+  fails('campaign','scripts','promo','--public');
+  fails('campaign','handoff','promo','--slot','1','--slot','1','--channel','reels');
   fails('campaign','plan','promo','--public');
   fails('campaign','plan','promo','--studio','other');
   fails('campaign','plan','../bad');

@@ -50,6 +50,36 @@ def archive_preview(item):
     return ''.join(parts)
 
 
+def compile_take(scenes,hook,profile,*,balance=False):
+    """Resolve one timed take. Only VO enters the narrator's script."""
+    notes=[]
+    start=0
+    voice=[]
+    subs=[]
+    blocks=[]
+    for end,action,overlay,line,track in scenes:
+        if end<=start or track not in ['VO','CLIP','NAT']:
+            raise ValueError('Bad cue')
+        spoken=hook if line=='hook' else profile['cta'] if line=='cta' else line
+        if track=='VO':
+            voice.append(spoken)
+        if spoken:
+            wrapped=textwrap.wrap(spoken,32,break_long_words=False)
+            if len(wrapped)>2 or len(spoken.split())/(end-start)>3.2:
+                raise ValueError('Shorten cue '+spoken)
+            if balance and len(wrapped)==2:
+                pairs=[(spoken[:i],spoken[i+1:]) for i,c in enumerate(spoken)
+                       if c==' ' and max(i,len(spoken)-i-1)<=32]
+                if pairs:
+                    wrapped=min(pairs,key=lambda p:(not p[0].endswith(('.','?','!')),
+                                                   abs(len(p[0])-len(p[1]))))
+            subs.append(str(len(subs)+1)+'\n'+stamp(start)+' --> '+stamp(end)+'\n'+'\n'.join(wrapped))
+        blocks.append(dict(start=start,end=end,action=action,overlay=overlay,spoken=spoken,track=track))
+        notes.append(f"**{start}–{end} с** · {action}\n\nТитр «{overlay or '—'}» · {track} {spoken}")
+        start=end
+    return blocks,'\n'.join(voice)+'\n','\n\n'.join(subs)+'\n',notes
+
+
 def compile_kit(folder):
     out=folder/'production'
     profile=read(folder/'product.json')
@@ -117,27 +147,11 @@ def compile_kit(folder):
         for code,hook in zip('AB',item['hooks']):
             slug=item['slug']+'-'+code
             lines+=['## '+slug]
-            start=0
-            voice=[]
-            subs=[]
-            blocks=[]
-            for end,action,overlay,line,track in item['scenes']:
-                if end<=start or track not in ['VO','CLIP','NAT']:
-                    raise ValueError('Bad cue')
-                spoken=hook if line=='hook' else profile['cta'] if line=='cta' else line
-                if track=='VO':
-                    voice.append(spoken)
-                if spoken:
-                    wrapped=textwrap.wrap(spoken,32,break_long_words=False)
-                    if len(wrapped)>2 or len(spoken.split())/(end-start)>3.2:
-                        raise ValueError('Shorten cue '+spoken)
-                    subs.append(str(len(subs)+1)+'\n'+stamp(start)+' --> '+stamp(end)+'\n'+'\n'.join(wrapped))
-                blocks.append(dict(start=start,end=end,action=action,overlay=overlay,spoken=spoken,track=track))
-                lines.append(f"**{start}–{end} с** · {action}\n\nТитр «{overlay or '—'}» · {track} {spoken}")
-                start=end
+            blocks,voice,subs,notes=compile_take(item['scenes'],hook,profile)
+            lines.extend(notes)
             item['variants'].append(dict(id=slug,blocks=blocks))
-            files[slug+'.srt']='\n\n'.join(subs)+'\n'
-            files[slug+'.txt']='\n'.join(voice)+'\n'
+            files[slug+'.srt']=subs
+            files[slug+'.txt']=voice
             writer.writerow([slug,item['channel']]+['']*7)
         files[item['slug']+'.md']='\n\n'.join(lines+['## Замер',test])+'\n'
     model=dict(method=snapshot.get('method','Рейтинг по просмотрам'),name=profile['name'],market=profile['market'],language=profile['language'],specs=specs,

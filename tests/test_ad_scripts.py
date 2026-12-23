@@ -1,0 +1,138 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import wave
+from zipfile import ZipFile
+
+from campaign.__main__ import run
+from trends.__main__ import save
+from trends.collect import read
+
+
+class Scripts(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name).resolve()
+        self.media = self.folder/'media'
+        self.media.mkdir()
+        topic = dict(keyword='restore',pain='Lost your edit?',proof='Use the history panel',
+                     action='Pick the saved version.',result='The paragraph is back.')
+        self.profile = dict(name='Studio',market='GB',language='en',audience='Designers',
+                            cta='Try it.',topics=[topic])
+        save(self.folder/'product.json',self.profile)
+        self.rows = [dict(topic='restore',angle=angle,format='product_demo')
+                     for angle in ('Where did the file go?', 'Lost your text?', 'No proof?')]
+        self.source = self.folder/'input.json'
+
+    def plan(self, count=3):
+        data = dict(product='Studio',goal='installs',content_type='advertising',formats=['product_demo'],
+                    cta='Install Studio.',videos=count,assignments=self.rows[:count],
+                    primary_kpi='First launch',platforms=['tiktok','instagram'])
+        save(self.source,data)
+        first = run(self.folder,'plan','sale',self.source)
+        self.home = Path(first['request']).parent
+        with self.assertRaisesRegex(ValueError,'shortlisted'):
+            self.draft([1])
+        ratings = read(Path(first['review_template']))
+        for card in ratings['cards']:
+            card.update(verified=card['slot']!=3,support='Sample project',improvement='Show detail')
+            card['ratings']={k:[10,'Visible'] for k in card['ratings']}
+        save(self.home/'ad-review.json',ratings)
+        self.output = run(self.folder,'plan','sale')
+        self.path = self.home/'script-copy.json'
+        self.copy = read(Path(self.output['script_template']))
+        for card in self.copy['cards']:
+            for name,opening in card['openings'].items():
+                opening.update(shot='Show the blank page',rationale='Test <script> vs result')
+                opening['hooks'][1]='Watch the edit return.' if name=='tiktok' else 'One missing line.'
+            for key,line in dict(action='Open the panel.',proof='This is the saved text.',result='Text restored.').items():
+                card[key].update(shot='Show '+key,line=line)
+
+    def draft(self, slots, channel=None):
+        return run(self.folder,'scripts','sale',slot=slots,channel=channel)
+
+    def test_direct_profile_script_and_locked_campaign_cta(self):
+        self.plan(1)
+        result = self.draft([1],'instagram')
+        first, = read(Path(result['briefs']))['items']
+        self.assertEqual(first['copy_source'],'profile')
+        self.assertEqual(first['hooks'],[self.rows[0]['angle'],'Lost your edit?'])
+        self.assertEqual(first['variants'][0]['blocks'][-1]['spoken'],'Install Studio.')
+        self.assertEqual(first['scenes'][2][-1],'NAT')
+        self.assertFalse(result['production_allowed'])
+
+    def test_batch_is_scoped_and_reproducible(self):
+        self.plan()
+        self.assertEqual(self.draft([2,1])['status'],'needs_copy')
+        for slots,c in [([],None),([1,1],None),([1,3],None),([99],None),([1],'other')]:
+            with self.assertRaises(ValueError):
+                self.draft(slots,c)
+        self.assertFalse((self.home/'scripts').exists())
+        save(self.path,self.copy)
+        result = self.draft([2,1])
+        self.assertEqual(result,self.draft([2,1]))
+        self.assertEqual(len(result['scripts']),4)
+        self.assertNotIn('<script>',Path(result['report']).read_text())
+        with ZipFile(result['kit']) as kit:
+            self.assertIsNone(kit.testzip())
+            self.assertEqual(len(kit.namelist()),19)
+            items = json.loads(kit.read('briefs.json'))['items']
+            self.assertEqual([s['slot'] for s in items],[2,2,1,1])
+            for s in items:
+                a,b=s['variants']
+                self.assertNotEqual(a['blocks'][0]['spoken'],b['blocks'][0]['spoken'])
+                self.assertEqual(a['blocks'][1:],b['blocks'][1:])
+                self.assertLessEqual(a['blocks'][0]['end'],3)
+                self.assertLessEqual(a['blocks'][-1]['end'],30)
+                self.assertTrue(kit.read(a['id']+'.txt').endswith(b'Install Studio.\n'))
+        for path in ('direction.json','production','jobs','renders'):
+            self.assertFalse((self.folder/path).exists())
+        Path(result['kit']).write_bytes(b'edited')
+        with self.assertRaisesRegex(ValueError,'changed'):
+            self.draft([2,1])
+
+    def test_block_invalid_copy_and_old_plan(self):
+        self.plan()
+        card = self.copy['cards'][0]
+        for bad in [dict(product='Another'),dict(cards=[card,card]),dict(cards=[dict(card,key='expired')]),
+                    dict(cards=[dict(card,assets=['../product.json'])]),dict(cards=[dict(card,cta='Buy')])]:
+            save(self.path,dict(self.copy,**bad))
+            with self.assertRaises(ValueError):
+                self.draft([1])
+        for hooks in [['Wait!','wait.'],['Same','Same'],[' '.join(['a']*9),'Second']]:
+            card['openings']['reels']['hooks']=hooks
+            save(self.path,self.copy)
+            with self.assertRaisesRegex(ValueError,'hooks'):
+                self.draft([1])
+        self.assertEqual(len(self.draft([1],'tiktok')['scripts']),1)
+        review = read(self.home/'ad-review.json')
+        review['cards'][0]['verified']=False
+        save(self.home/'ad-review.json',review)
+        with self.assertRaisesRegex(ValueError,'No current plan'):
+            self.draft([1])
+
+    def test_excerpt_is_not_narrated_and_must_match_source(self):
+        self.plan()
+        card = self.copy['cards'][0]
+        card['clip']=dict(wav='sample.wav',transcript='rows.json',row=0)
+        with wave.open(str(self.media/'sample.wav'),'wb') as wav:
+            wav.setparams((1,2,8000,0,'NONE','NONE'))
+            wav.writeframes(bytes(32000))
+        line = card['proof']['line']
+        save(self.path,self.copy)
+        for text,duration in [('Wrong line',2),(line,4)]:
+            save(self.media/'rows.json',[dict(text=text,start=0,end=duration)])
+            with self.assertRaises(ValueError):
+                self.draft([1])
+        save(self.media/'rows.json',[dict(text=line,start=0,end=2)])
+        with ZipFile(self.draft([1],'reels')['kit']) as kit:
+            self.assertIn(line.encode(),kit.read('ad-01-reels-A.srt'))
+            self.assertNotIn(line.encode(),kit.read('ad-01-reels-A.txt'))
+            self.assertNotIn('sample.wav',kit.namelist())
+        (self.media/'alias').symlink_to(self.media/'sample.wav')
+        card['clip']['wav']='alias'
+        save(self.path,self.copy)
+        with self.assertRaises(ValueError):
+            self.draft([1])

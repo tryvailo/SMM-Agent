@@ -12,6 +12,8 @@ Use the [campaign planner](CAMPAIGNS.md) to decide which concepts deserve a scri
 4. Run the plan again. Read the strongest proposal, both channel decisions and the evidence behind each rating. `advertising.json` contains the source records, comparison IDs, scores, blockers and shortlist. `index.html` links the campaign to these scorecards.
 5. Use `node "$agent" campaign handoff launch --slot 1 --channel instagram` to inspect a proposal. Only `eligible_for_owner_selection: true` invites an owner decision. A handoff for an ineligible proposal returns the work required to revisit it. All handoffs keep `production_allowed: false`.
 
+After the owner selects a proposal, follow the [Advertising Script Engine](AD_SCRIPTS.md) to prepare paired scripts and estimated subtitles.
+
 ## How to evaluate a concept
 
 | Criterion | Weight | What earns a strong rating |

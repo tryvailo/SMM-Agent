@@ -33,11 +33,14 @@ def run(folder, action, name, source=None, slot=None, channel=None):
         raise ValueError('Use a campaign slug')
     if action != 'plan' and source is not None:
         raise ValueError('Only plan accepts an input file')
-    if action == 'handoff':
+    if action == 'scripts':
+        if not isinstance(slot,list) or not slot or len(set(slot)) != len(slot):
+            raise ValueError('Select one or more distinct slots with --slot')
+    elif action == 'handoff':
         if slot is None or channel is None:
             raise ValueError('Select a slot and a channel')
     elif slot is not None or channel is not None:
-        raise ValueError('Only handoff accepts slot and channel')
+        raise ValueError('Only handoff and scripts accept slot and channel')
     profile = read(folder/'product.json')
     if not profile or profile.get('demo'):
         raise ValueError('Use a real product profile')
@@ -66,7 +69,7 @@ def run(folder, action, name, source=None, slot=None, channel=None):
         raise ValueError('Request must name the selected product')
     brief, questions = normalize(profile, raw)
     if questions:
-        if action == 'handoff':
+        if action in ('handoff','scripts'):
             raise ValueError('Complete the campaign brief first')
         return dict(status='needs_input', request=str(request), questions=questions,
                     choices=dict(goals=GOALS, formats_by_direction=DIRECTIONS,
@@ -82,6 +85,9 @@ def run(folder, action, name, source=None, slot=None, channel=None):
         plan.update(summary)
         extra = {'advertising.json':ads, 'advertising.html':render_ads(brief, plan, ads),
                  'ad-review-template.json':sheet}
+        if ads['shortlist']:
+            from .scripts import copy_template
+            extra['script-template.json'] = copy_template(sheet, ads)
     html = render(brief, plan, ads)
     revision = digest([profile, raw, brief, plan, html] + ([extra] if extra else []))[:20]
     dest = home/revision
@@ -96,15 +102,20 @@ def run(folder, action, name, source=None, slot=None, channel=None):
             value = path.read_text(encoding='utf8') if filename.endswith('.html') else read(path)
             if value != expected:
                 raise ValueError('Campaign output changed. Restore the original revision.')
-    elif action == 'handoff':
+    elif action in ('handoff','scripts'):
         raise ValueError('No current plan. Run campaign plan and review the new revision.')
     else:
         with tempfile.TemporaryDirectory(dir=home) as temp:
             for filename, value in outputs.items():
                 save(Path(temp)/filename, value)
             Path(temp).rename(dest)
+    channel = 'reels' if channel == 'instagram' else channel
+    if action == 'scripts':
+        from .scripts import draft
+        if 'script-template.json' not in extra:
+            raise ValueError('A shortlisted promotional idea is required')
+        return draft(folder, dest, profile, brief, plan, ads, extra['script-template.json'], slot, channel)
     if action == 'handoff':
-        channel = 'reels' if channel == 'instagram' else channel
         if channel not in brief['platforms'] or not 1 <= slot <= len(plan['slots']):
             raise ValueError('Slot or channel is outside this campaign')
         chosen = plan['slots'][slot-1]
@@ -122,6 +133,8 @@ def run(folder, action, name, source=None, slot=None, channel=None):
                     brief={k:v for k,v in brief.items() if k != 'assignments'},
                     assignment=dict(chosen, targets=[target]), checks=plan['checks'], measurement=plan['measurement'],
                     production_allowed=False, **review)
+    if 'script-template.json' in extra:
+        summary['script_template'] = str(dest/'script-template.json')
     if ads is not None:
         summary.update(advertising=str(dest/'advertising.html'), evidence=str(dest/'advertising.json'),
                        review_template=str(dest/'ad-review-template.json'))
@@ -137,13 +150,17 @@ if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('folder', type=Path)
-    parser.add_argument('action', choices=['init','plan','handoff'])
+    parser.add_argument('action', choices=['init','plan','handoff','scripts'])
     parser.add_argument('name')
     parser.add_argument('--input', type=Path)
-    parser.add_argument('--slot', type=int)
+    parser.add_argument('--slot', type=int, action='append')
     parser.add_argument('--channel')
     args = parser.parse_args()
     try:
+        if args.action != 'scripts' and args.slot is not None:
+            if len(args.slot) != 1:
+                raise ValueError('Select a single slot for handoff')
+            args.slot = args.slot[0]
         result = run(args.folder.resolve(), args.action, args.name, args.input, args.slot, args.channel)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, TypeError, KeyError) as error:

@@ -16,7 +16,7 @@ node ../SMM-Agent/smm.mjs campaign init launch
 node ../SMM-Agent/smm.mjs campaign plan launch
 ```
 
-Open the returned HTML to review the proposed work and evidence gaps. The campaign commands run offline and stop before scripting, rendering or publishing. The commands below remain available for individual jobs.
+Open the returned HTML to review the proposed work and evidence gaps. Planning runs offline and stops before scripting. Selecting slots for scripts is a separate step. The commands below remain available for individual jobs.
 
 ### Which ads deserve a script?
 
@@ -33,10 +33,20 @@ flowchart LR
     F -->|No| G[Revise idea]
     G --> C
     F -->|Yes| H[Owner selection]
+    H --> I[Script A/B and timed shots]
+    I --> J[Script review]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
-    class A,B,C,D,E,F,G green
+    class A,B,C,D,E,F,G,I,J green
     class H dark
+```
+
+### Turn selected ideas into advertising scripts
+
+After the owner chooses ideas, the offline [Advertising Script Engine](AD_SCRIPTS.md) builds a pair of openings per channel, a shared demonstration, evidence and CTA. Review the shot list in your browser or open the ZIP for the narrator text and estimated subtitles. For a custom story, Codex fills the returned private copy template and reruns the command.
+
+```sh
+node ../SMM-Agent/smm.mjs campaign scripts launch --slot 2 --slot 1
 ```
 
 ## Choose narration
