@@ -172,6 +172,63 @@ class Scripts(unittest.TestCase):
         self.assertFalse((self.folder/'renders').exists())
         self.assertFalse((self.folder/'production').exists())
 
+    def test_experiment_stays_local_and_reuses_verified_cuts(self):
+        from unittest.mock import patch
+        from campaign import experiment, render
+        from campaign.scripts import checksum
+        from production import audience
+        from production.engine.audio import wav,SR
+        from shutil import copytree
+        import numpy as np
+
+        def speak(tasks, root):
+            for task in tasks:
+                wav(task['output'],.12*np.sin(np.arange(SR)*.05))
+
+        def encode(blocks,cfg,assets,sound,job,out,**kwargs):
+            (out/'video.mp4').write_bytes(str(blocks).encode())
+
+        def evaluate(path,folder):
+            files=[path/k for k in ('video.mp4','timeline.json','subtitles.srt','voice.wav')]+[folder/'product.json']
+            return dict(hashes={p.name:checksum(p) for p in files},version=audience.VERSION,
+                        model='local',mode='sales',score=8,passed=True,blockers=[],
+                        criteria={k:dict(score=8,note='ok') for k in (*audience.RUBRIC,'muted','pace')})
+
+        def visual(folder,root,cut,entry,timeline,board,audio):
+            dest=copytree(cut,root/board['concept'])
+            save(dest/'storyboard.json',board)
+
+        cfg=self.production()
+        cfg['destination']='studio.example'
+        save(self.home/'ad-production.json',cfg)
+        home,data,batch=render.select(self.folder,'sale',cfg['package'],[2],'reels','B')
+        with patch('campaign.render.synthesize',speak), patch('campaign.render.encode',encode), \
+             patch('campaign.render.verify',return_value={'frames':270,'fps':30}), \
+             patch('campaign.render.audience.evaluate',evaluate),patch('production.motion.check_runtime'), \
+             patch('campaign.concepts.render_one',side_effect=visual) as render_visual, \
+             patch('campaign.concepts.audio_hash',return_value='fixed'):
+            result=render.make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart')
+            source=Path(result['video']).parent.name
+            options=dict(source=source,closing=dict(action='Install Studio',benefit='Restore edits',
+                                                   moment='before you send',spoken_destination='studio dot example'))
+            def run_test(produce):
+                return experiment.run(self.folder,'sale',source,options,produce)
+            with self.assertRaisesRegex(ValueError,'Bind'):
+                experiment.run(self.folder,'sale',source,dict(options,source='other'))
+            plan=run_test(False)
+            self.assertEqual(plan['combinations'],8)
+            render_visual.assert_not_called()
+            completed=run_test(True)
+            self.assertEqual(completed['status'],'tie')
+            self.assertFalse(completed['published'])
+            self.assertTrue(Path(completed['preview']).is_file())
+            with patch('campaign.experiment.copy_cut',side_effect=AssertionError):
+                self.assertEqual(run_test(True),completed)
+            render_visual.assert_called_once()
+            (Path(plan['plan']).parent/'hook'/'video.mp4').write_bytes(b'stale')
+            with self.assertRaisesRegex(ValueError,'incomparable'):
+                run_test(True)
+
     def test_improved_cut_with_passing_average_is_held_if_click_is_weak(self):
         from campaign.render import select,make_cut
         from unittest.mock import patch

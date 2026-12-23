@@ -104,3 +104,45 @@ node "$agent" visual-patterns --media /absolute/path/to/approved-clips --fps 8 -
 ```
 
 The default is 4 fps. Selecting 8 fps also samples OCR every half second in the first three seconds. Omit `--faces` when Vision is unavailable. Higher sampling and spatial measurements require the original approved MP4. Reusing an older scan without media leaves unobserved zones unknown. Run the same command without `--media` for a read-only analysis of cached evidence.
+
+## 5. Creative Experiment Engine
+
+Use this optional check for an advertising decision on one campaign, platform and take. Skip it when the unresolved issue is missing proof, an unverified offer or missing sales data. Editorial workflows stay separate. For a single visual question use the visual comparison above.
+
+Start with a current audited campaign cut. Use the cut directory name as `CUT`. The engine reads the campaign KPI and script package, checks asset and audit hashes, and holds product claims and evidence fixed. The first command only screens the proposed combinations.
+
+```sh
+node "$agent" campaign experiment launch --source "$CUT" --input experiment.json
+```
+
+With an existing product-approved CTA card for the original cut, omit `--input` to use its short action and destination. For an already revised CTA the default comparison is the script's original closing. Supply a private JSON file to override these defaults. Replace the placeholder with the exact source directory name. Only include approved wording for the same product and audience. The spoken address must match the production destination.
+
+```json
+{
+  "source": "<cut-directory-name>",
+  "visual": "spotlight",
+  "extra_hook": "Which file did you send?",
+  "closing": {
+    "benefit": "Restore the approved edit",
+    "moment": "before you share it",
+    "action": "Download the editor",
+    "spoken_destination": "studio dot example"
+  }
+}
+```
+
+The optional third hook is a reserve. The existing A/B opening has priority when it fits. The optional visual is `paper` or `spotlight`. An alternate closing shows the benefit and speaks a single action and destination. It keeps an existing qualifier. Verify claims and terms before rendering.
+
+- The plan checks 8 combinations, or 12 with the reserve. It checks copy length, estimated duration and distinctness. It gives no conversion forecast.
+- Keep the control and change one factor per challenger. The opening test targets the hook rating, the presentation test targets retention and the close targets click motivation. A shorter closing may also shorten the video. The design does not estimate interactions.
+- Review `plan.json`. To produce the three challengers locally using the control voice and the installed Remotion runtime, add the explicit flag below. Use the same input as the planning command.
+
+```sh
+node "$agent" campaign experiment launch --source "$CUT" --input experiment.json --voice-provider local
+```
+
+The private `campaigns/<campaign>/experiments/<id>/index.html` plays the four cuts and jumps to each ending. Keep it in its product workspace because it links to existing cuts and audits. A matching visual comparison can supply the presentation cut. Each reused output must pass file and model checks. The two copy tests verify the unchanged scenes' speech samples. Failed or stale audits stop comparison. A complete run also writes `result.json`.
+
+Overall quality and click motivation must each reach 8/10 with no blockers. The existing ranking prefers eligible cuts by click score, then overall score. A tie or no qualifying result exits with status 2. The original may remain first. Nothing is published or queued.
+
+The viewer model evaluates the whole story from OCR, speech and technical evidence. The report flags a changed hook rating when only the ending changed. Use local scores to decide what to inspect. Only measured audience outcomes can support a conversion claim. For a later live test, use the [attribution workflow](ops/README.md#attribute-sales), assign each approved cut a distinct code, predefine the measurement window and compare the campaign KPI under comparable exposure. Organic reach alone cannot establish causality.

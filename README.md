@@ -88,6 +88,15 @@ node ../SMM-Agent/smm.mjs campaign storyboard launch --package "$PACKAGE" --slot
 node ../SMM-Agent/smm.mjs campaign concepts launch --source "$CUT"
 ```
 
+### Decide which ad change is worth testing
+
+The [Creative Experiment Engine](VISUALS.md#5-creative-experiment-engine) compares one verified control with three isolated changes. Swap the hook, the visual treatment or the closing action. The plan screens 8–12 combinations and reuses relevant cuts. No publishing or paid model calls. Keep the control when the evidence is inconclusive.
+
+```sh
+node ../SMM-Agent/smm.mjs campaign experiment launch --source "$CUT" --input experiment.json
+# Add --voice-provider local to render and compare after inspecting the plan.
+```
+
 ## Choose narration
 
 Run `node ../SMM-Agent/smm.mjs voice-status` from the product folder to check key presence without making a request. Interactive runs ask before synthesis. With a key, the first choice is paid OpenAI Cedar. Without one, the first choice is local Kokoro. A noninteractive CLI with a key requires an explicit choice. Previews never synthesize. Keep the same flags to resume a job.

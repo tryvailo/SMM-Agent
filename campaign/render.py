@@ -158,10 +158,10 @@ def prepare(job, folder, variant, cfg, voice):
         raise ValueError('Actual speech exceeds 30 seconds. Shorten the script.')
 
 
-def make_cut(folder, home, package, data, entry, voice, revision=None, *, visual=None):
+def make_cut(folder, home, package, data, entry, voice, revision=None, *, visual=None, experiment=None):
     item,variant,cfg=entry
     name=variant['id']
-    parent=private_dir(home/'cuts')
+    parent=private_dir(experiment.parent if experiment else home/'cuts')
     origin=dict(package=package,revision=data['revision'],campaign=home.name,variant=name,
                 layout=deepcopy(cfg),voice=voice,script=deepcopy(variant))
     if revision:
@@ -189,7 +189,7 @@ def make_cut(folder, home, package, data, entry, voice, revision=None, *, visual
              state='local_draft',package=package,brief_sha256=checksum(home/'scripts'/package/'briefs.json'),
              presenter='retimed_local_video' if cfg.get('presenter') else None,
              narration=dict(provider='local',voice=voice)))
-        target=parent/(name+'-'+fingerprint([origin,video]))
+        target=experiment or parent/(name+'-'+fingerprint([origin,video]))
         if target.is_symlink():
             raise ValueError('Invalid output link')
         if target.exists():

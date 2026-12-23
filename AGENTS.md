@@ -35,6 +35,8 @@ Keep the shared agent product-independent. Never borrow another product's data, 
 
 For visual direction, follow [the local visual workflow](VISUALS.md). Report scanned versus ranked clips and independent creators by channel. Preview the storyboard and disclose defaults. Use approved product assets and an installed browser for optional Remotion cuts. Keep held drafts private.
 
+For a cross-factor advertising decision, use the [Creative Experiment Engine](VISUALS.md#5-creative-experiment-engine). Check the campaign KPI and existing evidence first. Screen combinations before production, test one change per cut, and flag inconsistent ratings. Keep simulated scores separate from observed customer behavior.
+
 For a visual comparison, use `campaign concepts` with the exact verified source cut. Keep partial reviews separate from full scans. Report ties and holds, both scores and limitations of local simulation. Never substitute a different script or resynthesize speech for the comparison.
 
 When asked to improve click motivation on a campaign cut, follow [CTA improvement](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut). Prepare the private phrases from the approved offer and demonstrated outcome. Use the exact original cut and `--improve-cta`. Inspect the final review status, spoken address and captions. Report both scores separately and never present simulated motivation as measured clicks.
