@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import wave
 
 import numpy as np
@@ -34,6 +35,15 @@ class PerformanceTests(unittest.TestCase):
         self.assertTrue(a[7*SR//8:].all())
         with self.assertRaises(ValueError):
             performance.drive(self.path,self.driver,self.blocks[1:3])
+
+    def test_recipe_cannot_enable_network_on_a_cache_miss(self):
+        (self.path/'photo.png').write_bytes(b'portrait')
+        cfg = dict(performance=dict(portrait='photo.png',emotion='neutral',seed=14,headMotion=.78,
+                                    allow_download=True))
+        with patch.object(performance, 'generate', side_effect=AssertionError) as generate:
+            with self.assertRaisesRegex(ValueError, 'local avatar'):
+                performance.prepare(cfg,self.path,self.path,self.blocks)
+            generate.assert_not_called()
 
     def test_cache_requires_current_voice_settings_and_complete_frames(self):
         performance.drive(self.path,self.driver,self.blocks)

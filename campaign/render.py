@@ -204,13 +204,9 @@ def make_cut(folder, home, package, data, entry, voice, revision=None, *, visual
     try:
         report=audience.evaluate(target,folder)
         audience.save(target,report)
-        if revision or visual:
-            result=cta.outcome(target,name,blocks[-1]['end'],report)
-            if visual:
-                result.update(storyboard=str(target/'storyboard.json'),engine='remotion')
-            return result
-        result.update(score=report['score'],blockers=report['blockers'],audit=str(target/'audience.json'),
-                      status='ready_for_review' if report['passed'] else 'held')
+        result=cta.outcome(target,name,blocks[-1]['end'],report)
+        if visual:
+            result.update(storyboard=str(target/'storyboard.json'),engine='remotion')
     except Exception as exc:
         result.update(error='Quality audit failed: '+str(exc))
     return result

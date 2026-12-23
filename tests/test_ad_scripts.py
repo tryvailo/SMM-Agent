@@ -165,7 +165,8 @@ class Scripts(unittest.TestCase):
         home,data,batch=select(self.folder,'sale',cfg['package'],[2],'reels','B')
         with patch('campaign.render.synthesize',synthesize), patch('campaign.render.encode',encode), \
                 patch('campaign.render.verify',return_value={}), \
-                patch('campaign.render.audience.evaluate',return_value=dict(passed=False,blockers=[],score=7)):
+                patch('campaign.render.audience.evaluate',return_value=dict(passed=False,blockers=[],score=7,
+                    criteria={'click':dict(score=8,note='Clear')})):
             result=make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart')
         self.assertEqual(result['status'],'held')
         self.assertTrue(Path(result['audit']).is_file())
@@ -229,7 +230,7 @@ class Scripts(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'incomparable'):
                 run_test(True)
 
-    def test_improved_cut_with_passing_average_is_held_if_click_is_weak(self):
+    def test_first_and_improved_cuts_with_passing_average_is_held_if_click_is_weak(self):
         from campaign.render import select,make_cut
         from unittest.mock import patch
         cfg=self.production()
@@ -240,6 +241,8 @@ class Scripts(unittest.TestCase):
         with patch('campaign.render.prepare'),patch('campaign.render.plan',return_value=([{'end':10}],{})), \
                 patch('campaign.render.produce'),patch('campaign.render.encode',encode), \
                 patch('campaign.render.verify',return_value={}),patch('campaign.render.audience.evaluate',return_value=report):
+            first=make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart')
+            self.assertEqual((first['status'],first['click']),('held',7))
             result=make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart',
                             revision=dict(source='original',strategy='action'))
         self.assertEqual((result['status'],result['click']),('held',7))

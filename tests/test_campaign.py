@@ -56,6 +56,46 @@ class Campaign(unittest.TestCase):
             self.assertFalse((self.folder/path).exists())
         self.assertEqual(read(self.folder/'product.json'), self.product)
 
+    def test_one_method_and_scoped_requirements(self):
+        plan = run(self.folder,'plan','one',self.file)
+        route = read(Path(plan['route']))
+        handoff = run(self.folder,'handoff','one',slot=2,channel='tiktok')
+        for result in (plan,route,handoff):
+            self.assertEqual(result['methodology_version'],'1.0')
+            self.assertEqual(result['review_scope'],'private_campaign')
+            self.assertEqual(result['stages'],route['stages'])
+            self.assertIn('keyword_research',result['optional_stages'])
+            self.assertTrue(set(result['stages']).isdisjoint(result['optional_stages']+result['after_publication']))
+            self.assertEqual(result['after_publication'],['attribution','next_decision'])
+            self.assertEqual(result['stages'][-1],'owner_cut_review')
+            self.assertFalse(result['production_allowed'])
+        self.assertEqual([s['stages'] for s in route['slots']], [['comparison_evidence'],[],['validate_trend']])
+        self.assertEqual(handoff['assignment']['stages'],[])
+        html = Path(plan['report']).read_text()
+        self.assertEqual(html.count('class="hold">Needs evidence</strong>'), 2)
+        for title in ('METHOD 1.0','Required for every assignment','Required for this format',
+                      'Optional tools','Only after a confirmed publication'):
+            self.assertIn(title,html)
+
+    def test_route_coverage_and_stop_conditions(self):
+        for direction,formats in DIRECTIONS.items():
+            for fmt in formats:
+                raw = dict(self.request,content_type=direction,formats=[fmt],videos=1,
+                           topics=['revision'],excluded_formats=[],goal='engagement',primary_kpi='Saves')
+                brief,_ = normalize(self.product,raw)
+                plan = route(self.folder,self.product,brief)
+                self.assertIn('owner_plan_review',plan['stages'])
+                self.assertEqual(plan['after_publication'][0],'audience_metrics')
+                self.assertEqual(len(set(plan['stages'])),len(plan['stages']))
+                self.assertEqual('local_production' in plan['stages'],plan['engine']!='editor_brief')
+                self.assertEqual('quality_review' in plan['stages'],plan['engine'] in ('sales','editorial'))
+                self.assertEqual('creative_experiment' in plan['optional_stages'],plan['engine']=='sales')
+                self.assertEqual(plan['review_scope']=='local_calendar', direction=='editorial')
+                self.assertEqual(plan['review_scope']=='private_companion', direction=='interactive')
+                translated = route(self.folder,self.product,dict(brief,language='fr'))
+                self.assertNotIn('local_production',translated['stages'])
+                self.assertEqual(translated['review_scope'],'brief_only')
+
     def test_conflicts_and_unknown_fields_fail_closed(self):
         for bad in [dict(formats=['quiz']), dict(formats=['archive_story']),
                     dict(formats=['other']), dict(formats=['comparison'],excluded_formats=['comparison']),

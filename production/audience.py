@@ -22,7 +22,7 @@ from PIL import Image
 from .engine.audio import decode, SR, stamp
 
 VERSION = 1
-MINIMUM = 80   # sum of ten integer scores, no rounding before admission
+REVIEW_THRESHOLD = 8
 RUBRIC = {
     'hook': 'Would a stranger stop scrolling in the first 2 seconds? Specific risk, question or surprise.',
     'pain': 'Do I understand the problem and personal stakes by second 3?',
@@ -283,11 +283,15 @@ def score(criteria,blockers):
         if type(item['score']) is not int or not 0<=item['score']<=10 or not isinstance(item['note'],str) or not item['note'].strip():
             raise ValueError('Bad criterion')
     total=sum(x['score'] for x in criteria.values())
-    return total/10,total>=MINIMUM and not blockers
+    return total/10,total>=REVIEW_THRESHOLD*len(criteria) and not blockers
+
+
+def evidence_files(folder, product):
+    return [folder/name for name in ('video.mp4', 'timeline.json', 'subtitles.srt', 'voice.wav')] + [product/'product.json']
 
 
 def evaluate(folder,product,model=None,judge=None):
-    paths=[folder/k for k in ('video.mp4','timeline.json','subtitles.srt','voice.wav')]+[product/'product.json']
+    paths=evidence_files(folder,product)
     hashes={p.name:digest(p) for p in paths}
     facts=inspect(folder,read(product/'product.json'))
     meta=read(folder/'timeline.json')

@@ -231,7 +231,7 @@ function main([action,...args]){
     if(args.length)throw Error(usage);
     const check=spawnSync(process.execPath,[join(agent,'production/engine/openai/speak.mjs'),project,'--available'],{stdio:'ignore'});
     if(![0,2].includes(check.status))throw Error('Cannot check OpenAI configuration.');
-    console.log(JSON.stringify({openaiKeyPresent:check.status===0,recommended:check.status===0?'openai':'local'}));
+    console.log(JSON.stringify({openaiKeyPresent:check.status===0,recommended:'local'}));
     return;
   }
   if(problem)throw Error(problem);

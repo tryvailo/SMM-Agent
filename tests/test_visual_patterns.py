@@ -219,7 +219,7 @@ class Visuals(unittest.TestCase):
         with self.assertRaises(ValueError):
             source_cut(self.root,'launch','../escape')
         with self.assertRaises(ValueError):
-            finish(self.root,{},'test','hash',{})
+            finish(self.root,self.root,{},'test','hash',{})
 
     def test_comparison_verifies_real_inputs_before_selecting(self):
         from campaign import concepts
@@ -236,11 +236,11 @@ class Visuals(unittest.TestCase):
             grade=9 if name=='paper' else 8
             criteria={k:dict(score=grade,note='test') for k in (*audience.RUBRIC,'pace','muted')}
             hashes={p.name:checksum(p) for p in folder.iterdir()}
-            hashes['product.json']='fixed'
+            hashes['product.json']=checksum(self.root/'product.json')
             reports[name]=dict(mode='sales',model='local',version=audience.VERSION,score=grade,
                                hashes=hashes,criteria=criteria,passed=True,blockers=[])
         def finish():
-            return concepts.finish(self.root,reports,'source','stream',{'patterns':'id'})
+            return concepts.finish(self.root,self.root,reports,'source','stream',{'patterns':'id'})
         with patch.object(concepts,'audio_hash',return_value='stream'), patch.object(
                 concepts,'pixel_check',return_value=dict(windows={'first_second':{'motion':.01}},frames=8,fps=8)):
             result=finish()

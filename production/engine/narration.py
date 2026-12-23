@@ -5,7 +5,6 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-import sys
 import wave
 
 MODEL='gpt-realtime-2.1-mini'
@@ -52,25 +51,6 @@ def available(product):
                           stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL).returncode
     if status not in (0,2):raise ValueError('Cannot check OpenAI configuration. Use --voice-provider local or check .env.')
     return status==0
-
-
-def choose(product,args):
-    if getattr(args,'plan_only',False) or getattr(args,'voice_provider',None) or getattr(args,'voice',None):
-        return
-    if not sys.stdin.isatty():
-        if available(product):
-            raise ValueError('OpenAI key detected. Choose --voice-provider openai (paid) or --voice-provider local (free).')
-        return
-    found=available(product)
-    message=('Ключ OpenAI найден. Озвучка: [1] OpenAI (платно, Cedar) или 2 — Kokoro (локально)? '
-             if found else 'Ключ OpenAI не найден. Озвучка: [1] Kokoro (локально) или 2 — остановиться для настройки ключа? ')
-    print(message,file=sys.stderr,end='',flush=True)
-    reply=sys.stdin.readline()
-    if not reply:raise ValueError('Voice selection cancelled.')
-    value=reply.strip().lower()
-    if value in ('1',''):args.voice_provider='openai' if found else 'local'
-    elif value=='2' and found:args.voice_provider='local'
-    else:raise ValueError('Voice selection cancelled. Set OPENAI_API_KEY or specify --voice-provider.')
 
 
 def remote(tasks,product,selected):

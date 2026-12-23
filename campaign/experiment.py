@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import wave
 
-from production import audience, motion, patterns
+from production import motion, patterns
 from trends.collect import read
 from trends.__main__ import save
 from trends.scripts import clean, fits
@@ -142,13 +142,8 @@ def audit_cut(path,folder,control):
     if path.resolve()!=path or not path.is_dir():
         raise ValueError('Missing or linked experiment cut')
     audit=read(path/'audience.json')
-    files=[path/file for file in ('video.mp4','timeline.json','subtitles.srt','voice.wav')]+[folder/'product.json']
-    if (not audit or audit['model']!=control['model'] or audit['version']!=audience.VERSION
-            or audit['mode']!='sales' or any(p.is_symlink() or not p.is_file() for p in files)
-            or audit['hashes']!={p.name:checksum(p) for p in files}
-            or audit['hashes']['product.json']!=control['hashes']['product.json']
-            or read(path/'timeline.json')['sha256']!=audit['hashes']['video.mp4']
-            or audience.score(audit['criteria'],audit['blockers'])!=(audit['score'],audit['passed'])):
+    if (not cta.verified(path,folder,audit) or audit.get('model')!=control['model']
+            or audit['hashes']['product.json']!=control['hashes']['product.json']):
         raise ValueError('Missing, changed or incomparable experiment audit')
     return audit
 

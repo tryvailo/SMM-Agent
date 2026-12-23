@@ -9,8 +9,29 @@ from .__main__ import private_dir
 from .brief import clean
 from .scripts import checksum, fingerprint, media
 
-TARGET = 8
+TARGET = audience.REVIEW_THRESHOLD
 LIMIT = 3
+
+
+def verified(cut, folder, report):
+    """Validate a saved campaign audit, including held cuts used as controls."""
+    try:
+        paths = audience.evidence_files(cut, folder)
+        return (cut.resolve() == cut and report['version'] == audience.VERSION
+                and report['mode'] == 'sales' and isinstance(report['blockers'], list)
+                and type(report['passed']) is bool
+                and audience.score(report['criteria'], report['blockers']) == (report['score'], report['passed'])
+                and all(p.is_file() and not p.is_symlink() for p in paths)
+                and report['hashes'] == {p.name: checksum(p) for p in paths}
+                and read(cut/'timeline.json')['sha256'] == report['hashes']['video.mp4'])
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+
+
+def eligible(report):
+    """A valid general audience pass is necessary but insufficient for campaign ads."""
+    return (report['passed'] and not report['blockers'] and report['score'] >= TARGET
+            and report['criteria']['click']['score'] >= TARGET)
 
 
 def baseline(folder, home, package, data, entry, voice, source):
@@ -30,19 +51,14 @@ def baseline(folder, home, package, data, entry, voice, source):
             timeline['package'] != package or timeline['brief_sha256'] != checksum(home/'scripts'/package/'briefs.json')
             or source != name+'-'+fingerprint([origin, timeline['sha256']])):
         raise ValueError('Source does not match this script, layout or voice')
-    files = [cut/k for k in ('video.mp4','voice.wav','timeline.json','subtitles.srt')] + [folder/'product.json']
-    if (not report or report['version'] != audience.VERSION or report['mode'] != 'sales'
-            or any(p.is_symlink() or not p.is_file() for p in files)
-            or report['hashes'] != {p.name:checksum(p) for p in files}
-            or timeline['sha256'] != report['hashes']['video.mp4']
-            or audience.score(report['criteria'], report['blockers']) != (report['score'], report['passed'])):
+    if not verified(cut, folder, report):
         raise ValueError('Missing, stale or inconsistent source audit')
     return outcome(cut, name, timeline['frames']/timeline['fps'], report)
 
 
 def outcome(cut, name, seconds, report):
     click = report['criteria']['click']
-    ready = report['passed'] and report['score'] >= TARGET and not report['blockers'] and click['score'] >= TARGET
+    ready = eligible(report)
     return dict(variant=name, video=str(cut/'video.mp4'), seconds=seconds,
                 status='ready_for_review' if ready else 'held', score=report['score'],
                 blockers=report['blockers'], audit=str(cut/'audience.json'),

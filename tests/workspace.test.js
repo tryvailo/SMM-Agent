@@ -115,6 +115,13 @@ test('keyword discovery uses the current workspace and cannot switch products',t
   fails('discover','--limit','17');
 });
 
+test('voice status never selects a paid default when a key is configured',t=>{
+  const {cwd,run}=workspace(t);
+  run('init','project');
+  fs.writeFileSync(join(cwd,'.env'),'OPENAI_API_KEY="fixture"');
+  assert.deepEqual(JSON.parse(run('voice-status')),{openaiKeyPresent:true,recommended:'local'});
+});
+
 test('campaigns ask for a direction, keep revisions private and scope the handoff',t=>{
   const {cwd,run,fails}=workspace(t);
   fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Studio')));
@@ -127,6 +134,8 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   fs.writeFileSync(init.request,JSON.stringify(config));
   const output=JSON.parse(run('campaign','plan','promo'));
   assert.equal(output.engine,'sales');
+  assert.equal(output.methodology_version,'1.0');
+  assert.equal(output.review_scope,'private_campaign');
   assert.equal(read(output.route).offline,true);
   const handoff=JSON.parse(run('campaign','handoff','promo','--slot','1','--channel','reels'));
   assert.equal(handoff.revision,output.revision);

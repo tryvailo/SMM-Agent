@@ -13,7 +13,7 @@ from trends.collect import read
 from .brief import DIRECTIONS, GOALS, normalize, template
 from .report import render
 from .idea_score import score
-from .router import route
+from .router import METHOD_VERSION, route
 
 
 def digest(obj):
@@ -71,7 +71,7 @@ def run(folder, action, name, source=None, slot=None, channel=None):
     if questions:
         if action in ('handoff','scripts'):
             raise ValueError('Complete the campaign brief first')
-        return dict(status='needs_input', request=str(request), questions=questions,
+        return dict(methodology_version=METHOD_VERSION, status='needs_input', request=str(request), questions=questions,
                     choices=dict(goals=GOALS, formats_by_direction=DIRECTIONS,
                                  platforms=['tiktok','instagram']), production_allowed=False)
     plan = route(folder, profile, brief)
@@ -110,6 +110,7 @@ def run(folder, action, name, source=None, slot=None, channel=None):
                 save(Path(temp)/filename, value)
             Path(temp).rename(dest)
     channel = 'reels' if channel == 'instagram' else channel
+    workflow = {key: plan[key] for key in ('methodology_version', 'stages', 'optional_stages', 'after_publication', 'review_scope')}
     if action == 'scripts':
         from .scripts import draft
         if 'script-template.json' not in extra:
@@ -132,7 +133,7 @@ def run(folder, action, name, source=None, slot=None, channel=None):
         return dict(revision=revision, engine=plan['engine'], status=plan['status'],
                     brief={k:v for k,v in brief.items() if k != 'assignments'},
                     assignment=dict(chosen, targets=[target]), checks=plan['checks'], measurement=plan['measurement'],
-                    production_allowed=False, **review)
+                    production_allowed=False, **workflow, **review)
     if 'script-template.json' in extra:
         summary['script_template'] = str(dest/'script-template.json')
     if ads is not None:
@@ -142,7 +143,7 @@ def run(folder, action, name, source=None, slot=None, channel=None):
                 videos=brief['videos'], channels=brief['platforms'],
                 needs_evidence=[s['slot'] for s in plan['slots'] if any(t['missing'] for t in s['targets'])],
                 request=str(request), brief=str(dest/'brief.json'), route=str(dest/'route.json'),
-                report=str(dest/'index.html'), production_allowed=False, **summary)
+                report=str(dest/'index.html'), production_allowed=False, **workflow, **summary)
 
 
 if __name__ == '__main__':

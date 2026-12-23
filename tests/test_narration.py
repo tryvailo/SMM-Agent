@@ -1,5 +1,4 @@
 import argparse
-import io
 import json
 import os
 from pathlib import Path
@@ -21,31 +20,22 @@ class Narration(unittest.TestCase):
         self.product.mkdir(parents=True)
         self.args=argparse.Namespace(voice_provider=None,voice=None,plan_only=False)
 
-    def test_presence_check_local_scope_and_preview(self):
+    def test_presence_check_local_scope(self):
         with patch.dict(os.environ,{'OPENAI_API_KEY':''}):
             self.assertFalse(n.available(self.product))
             (self.root/'.env').write_text('OPENAI_API_KEY="dummy"')
             self.assertTrue(n.available(self.product))
-        self.args.plan_only=True
-        with patch.object(n,'available',side_effect=AssertionError):
-            n.choose(self.product,self.args)
-        self.assertIsNone(n.selection(self.args))
 
-    def test_interactive(self):
-        for key,answer,expected in [(True,'','openai'),(True,'1','openai'),(True,'2','local'),(False,'1','local')]:
-            self.args.voice_provider=None
-            stdin=io.StringIO(answer+'\n')
-            stdin.isatty=lambda:True
-            with patch.object(n,'available',return_value=key),patch('sys.stdin',stdin),patch('sys.stderr',io.StringIO()):
-                n.choose(self.product,self.args)
-            self.assertEqual(self.args.voice_provider,expected)
-
-    def test_background_needs_explicit_choice_when_key_present(self):
-        with patch.object(n,'available',return_value=True),patch('sys.stdin',io.StringIO()):
-            with self.assertRaisesRegex(ValueError,'Choose'):n.choose(self.product,self.args)
-            self.args.voice_provider='local'
-            n.choose(self.product,self.args)
-            self.assertIsNone(n.selection(self.args))
+    def test_default_is_local_even_with_a_key(self):
+        with patch.dict(os.environ,{'OPENAI_API_KEY':'dummy'}), patch.object(n,'available',side_effect=AssertionError):
+            for plan_only in (False, True):
+                self.args.plan_only=plan_only
+                self.assertIsNone(n.selection(self.args))
+            self.args.voice='af_heart'
+            self.assertEqual(n.selection(self.args),dict(provider='local',voice='af_heart'))
+            self.args.voice='cedar'
+            with self.assertRaises(ValueError):
+                n.selection(self.args)
 
     def test_cache_and_error(self):
         self.args.voice_provider='openai'

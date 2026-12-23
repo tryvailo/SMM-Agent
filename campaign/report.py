@@ -5,7 +5,13 @@ CHANNEL = {'tiktok': 'TikTok', 'reels': 'Instagram Reels'}
 
 
 def label(s):
-    names = {'ugc':'UGC', 'problem_solution':'Problem → solution', 'before_after':'Before / after'}
+    names = {'reels.py':'Interactive', 'cta_revision':'CTA revision', 'campaign_brief':'Campaign brief and KPI',
+             'two_openings':'Two openings', 'phone_preview':'Phone check with sound and muted',
+             'owner_production_request':'Owner requests production', 'hypothesis':'Audience hypothesis',
+             'private_campaign':'Private campaign folder', 'local_calendar':'Local calendar via the archive runner',
+             'private_companion':'Private companion bundle', 'brief_only':'Plan only',
+             'next_decision':'Repeat, revise, stop or wait',
+             'ugc':'UGC', 'problem_solution':'Problem → solution', 'before_after':'Before / after'}
     if s in names:
         return names[s]
     return e(s.replace('_', ' ').capitalize())
@@ -20,20 +26,25 @@ def render(b, route, ads=None):
 <title>Campaign brief</title><style>''', STYLE, '''
 article{margin:12px 0}section article{margin:0}header p{color:#dafa81}
 .hold{color:#824405;background:#ffefcb;padding:5px 9px;border-radius:6px}
-body{overflow-wrap:anywhere}.stage{line-height:2}li{margin:6px 0}
+body{overflow-wrap:anywhere}.steps{list-style:none;display:flex;flex-wrap:wrap;
+gap:8px;padding:0;margin:12px 0 0;counter-reset:step}
+.steps li{padding:6px 11px;border-radius:9px;background:#f2f5f2;font-size:14px}
+ol.steps li{background:#e5f4e6;counter-increment:step}
+ol.steps li:before{content:counter(step,decimal-leading-zero) " ";color:#00674c;font-weight:650}
 nav a{display:grid;grid-template-columns:2em 1fr 10em;gap:8px;align-items:center;text-decoration:none;
 padding:13px 14px;border-bottom:1px solid #dae5db;color:inherit}
 nav a:hover,nav a:focus{background:#e5f4e6}nav{margin:18px 0;background:white;border-radius:12px}
 nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-color:#00674c}
 @media(max-width:640px){nav a{grid-template-columns:2em 1fr}nav strong{grid-column:2;text-align:left}}
-</style>''',f"""<header><small>CAMPAIGN BRIEF · {route['as_of']} · OFFLINE</small>
+</style>''',f"""<header><small>METHOD {route['methodology_version']} · {route['as_of']} · OFFLINE</small>
 <h1>{e(b['product'])} / {label(b['content_type'])}</h1>
 {platforms} · {e(b['market'])} · {e(b['language'])}
-<p>Awaiting owner review. Production is on hold.</p></header>
+<p>Awaiting owner review. Production is on hold.</p>
+Review destination · {label(route['review_scope'])}</header>
 <h2>{label(b['goal'])} · {e(b['primary_kpi'])}</h2>
 <section><article><strong>{b['videos']}</strong>video assignments</article>
 <article><strong>{pending}</strong>with additional evidence requests</article>
-<article><strong>{e(route['engine'])}</strong>proposed workflow</article></section>
+<article><strong>{label(route['engine'])}</strong>proposed workflow</article></section>
 """]
     decisions = {}
     if ads:
@@ -41,10 +52,14 @@ nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-c
         decisions = {(i['slot'],i['channel']):i['decision'] for i in ads['ideas']}
     out.append('<nav aria-label="Assignments">')
     for slot in route['slots']:
-        badge = '<strong class="hold">Needs evidence</strong>' if any(t['missing'] for t in slot['targets']) else '<strong>For review</strong>'
-        if ads:
+        if any(t['missing'] for t in slot['targets']):
+            reason = 'Needs evidence' if all(t['missing'] for t in slot['targets']) else 'Check channels'
+            badge = f'<strong class="hold">{reason}</strong>'
+        elif ads:
             states = dict.fromkeys(decisions[slot['slot'],t['channel']] for t in slot['targets'])
             badge = '<strong>' + ' / '.join(label(k) for k in states) + '</strong>'
+        else:
+            badge = '<strong>For review</strong>'
         out.append(f"""<a href="#slot-{slot['slot']}"><b>{slot['slot']:02}</b>
         <span>{e(slot.get('angle',slot['topic']))}</span>{badge}</a>""")
     out.append(f"""</nav><details><summary>Audience, format choices and constraints</summary>
@@ -57,8 +72,15 @@ nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-c
                        ('constraints','Campaign rules')]:
         if b[key]:
             out.append(f"<b>{title}</b><p>{e(b[key])}</p>")
-    out.append('</details><h2>How this campaign runs</h2><p class="stage">'+
-               ' → '.join(label(x) for x in route['stages'])+'</p>')
+    out.append('</details><h2>How this campaign runs</h2>')
+    for key, title in [('stages', 'Required for every assignment'),
+                       ('optional_stages', 'Optional tools · use only for a specific decision'),
+                       ('after_publication', 'Only after a confirmed publication')]:
+        if route[key]:
+            tag = 'ul' if key == 'optional_stages' else 'ol'
+            steps = ''.join('<li>'+label(x)+'</li>' for x in route[key])
+            out.append(f'<article><b>{title}</b><{tag} class="steps">{steps}</{tag}></article>')
+    out.append('<p>Check any format requirements below before selecting an idea. Publication is a separate owner decision.</p>')
     out.extend('<p>'+e(s)+'</p>' for s in route['checks'])
     if route['research']:
         out.append('<h2>Local research</h2><section>')
@@ -73,6 +95,8 @@ nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-c
 <h3>{e(s.get('angle',s['topic']))}</h3>
 <p>{e(s['topic'])} {(' · '+e(s['competitor'])) if 'competitor' in s else ''}</p>
 <p>{e(s['method'])}</p>""")
+        if s['stages']:
+            out.append('<p><b>Required for this format</b> · '+' · '.join(label(x) for x in s['stages'])+'</p>')
         if 'proof' in s:
             out.append('<p><b>Proposed proof shot</b> · '+e(s['proof'])+'</p>')
         groups = {}

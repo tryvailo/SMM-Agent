@@ -88,6 +88,8 @@ def main():
     p.add_argument('product',type=Path)
     p.add_argument('variant')
     p.add_argument('--output',type=Path)
+    p.add_argument('--allow-portrait-download',action='store_true',
+                   help='Allow external engine and model downloads for an uncached portrait')
     p.add_argument('--recipe',type=Path)
     p.add_argument('--week',help='Use the immutable weekly brief YYYY-MM-DD')
     p.add_argument('--supersedes',help='An earlier local cut of the same story to replace after audit')
@@ -119,8 +121,6 @@ def build(args, job=None, *, pipeline=None):
                     v['blocks']=[dict(b) for b in job['blocks']]
     blocks,cfg=plan(data,args.variant,json.loads(instructions))
     needs_voice=any(b['track']=='VO' and not s.get('recording') for b,s in zip(blocks,cfg['scenes']))
-    if needs_voice and not pipeline and not job:
-        narration.choose(product,args)
     selected=narration.selection(args) if needs_voice else None
     if not needs_voice and not pipeline:
         cfg['voice']='recorded'
@@ -145,7 +145,7 @@ def build(args, job=None, *, pipeline=None):
         performance=None
         if cfg.get('performance'):
             from .performance import prepare
-            performance=prepare(cfg,media,out,blocks)
+            performance=prepare(cfg,media,out,blocks,allow_download=getattr(args,'allow_portrait_download',False))
         encode(blocks,cfg,media,signal,tmp,out)
         verified=verify(out/'video.mp4',blocks[-1]['end'])
         log=dict(variant=args.variant,state='local_draft',voice=cfg.get('voice','recorded'),scenes=blocks,

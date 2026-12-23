@@ -65,6 +65,20 @@ class CampaignCTA(TestCase):
     def improve(self,limit=3):
         return cta.improve(self.folder,self.home,self.package,self.data,self.entry,'voice',limit,self.render)
 
+    def test_reuse_requires_exact_audit_and_unlinked_evidence(self):
+        report = self.report(7)
+        self.assertTrue(cta.verified(self.cut,self.folder,report))
+        self.assertFalse(cta.eligible(report))
+        self.assertTrue(cta.eligible(self.report(8)))
+        for change in [dict(mode='editorial'), dict(passed=1), dict(version=0),
+                       dict(blockers=''), dict(criteria={}), dict(hashes={})]:
+            self.assertFalse(cta.verified(self.cut,self.folder,dict(report,**change)))
+        original = self.cut/'voice.wav'
+        replacement = self.folder/'matching.wav'
+        original.rename(replacement)
+        original.symlink_to(replacement)
+        self.assertFalse(cta.verified(self.cut,self.folder,report))
+
     def test_feedback_changes_next_cut_until_both_scores_pass(self):
         original=deepcopy((self.data,self.entry))
         self.render.side_effect=[self.attempt(7,note='Missed the link'),self.attempt(8,other=8)]

@@ -476,7 +476,6 @@ def main():
     args.channel=args.channel or ('reels' if args.mode=='editorial' else 'tiktok')
     try:
         with contextlib.redirect_stdout(sys.stderr):
-            narration.choose(args.product.resolve(),args)
             result=run(args.product,args)
     except BlockingIOError:
         parser.exit(1,'This product already has an active job. Run again when it finishes.\n')

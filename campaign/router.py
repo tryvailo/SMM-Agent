@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from trends.momentum import analyze
 from .brief import PROMOTIONAL
 
+METHOD_VERSION = '1.0'
+
 MEASUREMENT = {
     'product_sales': 'Carry a placement code through checkout. Match confirmed payments and refunds.',
     'installs': 'Match the campaign link to a completed installation or first launch.',
@@ -75,26 +77,28 @@ def route(folder, profile, brief, now=None):
     quiz = kind == 'interactive'
     media = {t['keyword']: t['proof'] for t in profile.get('topics', [])} if promotional else {}
     context = {}
+    optional = []
     if promotional:
         engine = 'sales'
-        stages = ['competitors', 'keywords', 'trend_review', 'hook_review', 'product_proof']
+        stages = ['product_proof', 'sources_and_rights', 'hook_review', 'advertising_idea_review']
+        optional = ['competitor_discovery', 'keyword_research', 'trend_review', 'visual_patterns']
         checks = ['Check the opening, visible benefit, product claims and reason to act.']
         if brief['market'] != profile['market']:
-            checks.append('Market differs from the profile. Collect matching local research first.')
+            checks.append('Market differs from the profile. Product-library signals are excluded.')
         else:
             context = {c: research(folder, c, now) for c in channels}
     elif archive:
         engine = 'editorial'
-        stages = ['archive_selection', 'sources_and_rights', 'idea_review', 'story_structure']
+        stages = ['archive_selection', 'sources_and_rights', 'idea_review']
         checks = ['Verify record approval, source excerpts, credits and the resolution.']
     elif quiz:
         engine = 'reels.py'
-        stages = ['sources_and_rights', 'idea_review', 'round_design', 'answer_check', 'phone_preview']
+        stages = ['sources_and_rights', 'idea_review']
         checks = ['Check fairness, timer, spoilers and proof. Private review outside the calendar.']
     else:
         engine = 'editor_brief'
-        stages = ['audience_question', 'source_review', 'story_structure']
-        checks = ['Verify examples and permissions. Select a compatible production recipe manually.']
+        stages = ['audience_question', 'sources_and_rights', 'story_structure']
+        checks = ['Verify examples and permissions.']
     if brief['language'] != 'en':
         checks.append('Plan only. The built-in narration adapters currently require English.')
     archive_missing = False
@@ -103,11 +107,37 @@ def route(folder, profile, brief, now=None):
         if any(p.is_symlink() for p in files) or sum(p.is_file() for p in files) != 1:
             archive_missing = True
 
+    # One common route plus evidence checks scoped to the selected format.
+    stages = ['campaign_brief', 'hypothesis'] + stages + ['owner_plan_review']
+    if engine != 'editor_brief' and brief['language'] == 'en':
+        if archive:
+            stages.append('story_structure')
+            optional.append('bounded_revisions')
+        if quiz:
+            stages += ['round_design', 'answer_check']
+        stages += ['two_openings', 'script_review', 'owner_production_request']
+        if not quiz:
+            checks.append('Standard cuts need 8/10 overall and zero blockers before owner review.')
+        if promotional:
+            optional += ['storyboard', 'cta_revision', 'visual_comparison', 'creative_experiment']
+            checks.append('Campaign ads also need 8/10 for click motivation, including the first cut.')
+        if quiz:
+            stages += ['phone_preview', 'local_production', 'manual_quality_review']
+        else:
+            stages += ['local_production', 'quality_review', 'phone_preview']
+        stages.append('owner_cut_review')
+        review_scope = {'sales':'private_campaign', 'editorial':'local_calendar', 'reels.py':'private_companion'}[engine]
+    else:
+        review_scope = 'brief_only'
+        checks.append('Stop after plan review. Select a compatible production workflow separately.')
+    # The goal selects the measurement, independently of the production tool.
+    conversion = brief['goal'] in ('product_sales', 'installs', 'leads', 'activation')
+    after = ['attribution' if conversion else 'audience_metrics', 'next_decision']
     slots = []
     for i, row in enumerate(brief['assignments'], 1):
         fmt, topic = row['format'], row['topic']
         requirements = []
-        steps = stages.copy()
+        steps = []
         if 'competitor' in row:
             steps.append('comparison_evidence')
             requirements.append(COMPARISON_CHECK)
@@ -133,22 +163,12 @@ def route(folder, profile, brief, now=None):
         if quiz:
             slot['reel_format'] = 'challenge' if fmt == 'quiz' else fmt
         slots.append(slot)
-    # Include a stage in the campaign overview only when at least one slot uses it.
-    stages = list(dict.fromkeys(step for slot in slots for step in slot['stages']))
-    stages += ['owner_plan_review', 'two_openings', 'production', 'quality_review', 'owner_cut_review']
-    if engine in ('sales', 'editorial'):
-        checks.append('Standard cuts need 8/10 or more and zero blockers before owner review.')
-        stages.append('channel_confirmation')
-    if promotional and brief['goal'] in ('product_sales', 'installs', 'leads', 'activation'):
-        stages.append('attribution')
-    else:
-        stages.append('audience_metrics')
-    plan = dict(as_of=now.date().isoformat(), engine=engine, stages=stages,
+    plan = dict(as_of=now.date().isoformat(), engine=engine, methodology_version=METHOD_VERSION,
+                stages=stages, optional_stages=optional, after_publication=after, review_scope=review_scope,
                 status='awaiting_plan_review', offline=True, production_allowed=False,
                 checks=checks, slots=slots, measurement=MEASUREMENT[brief['goal']],
                 research={c:{k:v for k,v in value.items() if k not in ('signals', 'creatives')} for c,value in context.items()})
     if promotional:
         from .advertising import analyze_ads
-        plan['stages'].insert(plan['stages'].index('owner_plan_review'), 'advertising_idea_review')
         plan['advertising'] = analyze_ads(folder, brief, plan, context, now)
     return plan

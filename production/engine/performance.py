@@ -124,7 +124,7 @@ def validate(take,photo,voice,driver,opts,seconds):
     return report
 
 
-def prepare(cfg,media,out,scenes):
+def prepare(cfg,media,out,scenes,*,allow_download=False):
     import tempfile
     from .audio import asset
     opts=cfg['performance']
@@ -139,6 +139,8 @@ def prepare(cfg,media,out,scenes):
         key=hashlib.sha256(json.dumps([ENGINE,sha(driver),sha(photo),sha(out/'voice.wav'),settings],sort_keys=True).encode()).hexdigest()
         take=parent/key
         if not take.exists():
+            if not allow_download:
+                raise ValueError('No cached portrait performance. Use a local avatar clip or a screen-only edit.')
             draft=Path(tmp)/'take'
             generate(photo,out,draft,settings,scenes)
             validate(draft,photo,out/'voice.wav',driver,settings,duration)

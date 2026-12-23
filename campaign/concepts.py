@@ -57,11 +57,7 @@ def source_cut(folder, campaign, source):
     if 'motion' in origin and origin['motion']['board']!=fingerprint(read(cut/'storyboard.json')):
         raise ValueError('Stale storyboard')
     audit = read(cut/'audience.json')
-    paths = [cut/file for file in ('video.mp4','voice.wav','timeline.json','subtitles.srt')]+[folder/'product.json']
-    if (any(p.is_symlink() or not p.is_file() for p in paths) or audit['version']!=audience.VERSION
-            or audit['mode']!='sales' or audit['hashes']!={p.name:checksum(p) for p in paths}
-            or timeline['sha256']!=audit['hashes']['video.mp4']
-            or audience.score(audit['criteria'],audit['blockers'])!=(audit['score'],audit['passed'])):
+    if not cta.verified(cut,folder,audit):
         raise ValueError('Source audit or files have changed')
     if len(timeline['scenes'])!=len(entry[1]['blocks']):
         raise ValueError('Changed scene count')
@@ -127,7 +123,7 @@ def rank(reports):
     rows=[]
     for concept,r in reports.items():
         click=r['criteria']['click']['score']
-        eligible=r['passed'] and not r['blockers'] and min(r['score'],click)>=cta.TARGET
+        eligible=cta.eligible(r)
         rows.append(dict(concept=concept,score=r['score'],click=click,blockers=r['blockers'],
                          eligible=eligible,feedback=r['criteria']['click']['note']))
     rows.sort(key=lambda x:(x['eligible'],not x['blockers'],x['click'],x['score']),reverse=True)
@@ -155,7 +151,7 @@ def run(folder,campaign,source):
             shutil.copyfile(cut/file,control/file)
     for name in ALTERNATIVES:
         reports[name]=render_one(folder,root,root/'control',entry,timeline,treatment(board,name),audio)
-    return finish(root,reports,source,audio,board)
+    return finish(folder,root,reports,source,audio,board)
 
 
 def pixel_check(path):
@@ -167,7 +163,7 @@ def pixel_check(path):
     return dict(frames=len(images),fps=8,windows=windows,changes=scan['change_seconds'])
 
 
-def finish(root,reports,source,audio,board):
+def finish(folder,root,reports,source,audio,board):
     if set(reports)!={'control',*ALTERNATIVES}:
         raise ValueError('Incomplete experiment')
     base=read(root/'control'/'timeline.json')
@@ -175,19 +171,15 @@ def finish(root,reports,source,audio,board):
     for key,report in reports.items():
         if report['model']!=reports['control']['model']:
             raise ValueError('Different audience models')
-        if (report['version']!=audience.VERSION or report['mode']!='sales'
-                or audience.score(report['criteria'],report['blockers'])!=(report['score'],report['passed'])
-                or set(report['hashes'])!={'video.mp4','timeline.json','voice.wav','subtitles.srt','product.json'}):
-            raise ValueError('Inconsistent audit')
-        for file,digest in report['hashes'].items():
-            if file!='product.json' and checksum(root/key/file)!=digest:
-                raise ValueError('Comparison input changed')
-            if file in ('voice.wav','subtitles.srt','product.json') and digest!=reports['control']['hashes'][file]:
+        if not cta.verified(root/key,folder,report):
+            raise ValueError('Comparison input changed or inconsistent audit')
+        for file in ('voice.wav','subtitles.srt'):
+            if report['hashes'][file]!=reports['control']['hashes'][file]:
                 raise ValueError('Inconsistent comparison')
         timeline=read(root/key/'timeline.json')
         video=root/key/'video.mp4'
         if (timeline['scenes']!=base['scenes'] or timeline['frames']!=base['frames']
-                or timeline['sha256']!=report['hashes']['video.mp4'] or audio_hash(video)!=audio):
+                or audio_hash(video)!=audio):
             raise ValueError('Comparison needs identical scenes, timing and audio')
         checks[key]=pixel_check(video)
     result=dict(rank(reports),source=source,audio=audio,patterns=board['patterns'],

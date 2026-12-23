@@ -58,7 +58,7 @@ Rate each test from 0 to 10 with a short reason. Use 0 for absent, 5 for plausib
 
 **Check evidence first.** Record the source, page or item, what it proves and its limits. If the central claim is unsupported or disputed beyond what the angle admits, mark **Verify** regardless of score. Research or narrow the claim, then reassess. Media permissions still need a separate check.
 
-**Decide before writing.** Default to **Draft** at 8/10 or above with a clear question, a supported answer and a reason to stay. Aim for 9. Otherwise **Rework** the weakest point and rescore, or **Replace** if no defensible angle remains. Rank eligible ideas by score and explain any different publication order. Continue directly to the story workflow for eligible ideas unless the owner requested a pause. This is a writer’s check, separate from render evaluation.
+**Decide before writing.** Default to **Draft** at 8/10 or above with a clear question, a supported answer and a reason to stay. Aim for 9. Otherwise **Rework** the weakest point and rescore, or **Replace** if no defensible angle remains. Rank eligible ideas by score and explain any different publication order. Continue to the story workflow only for owner-selected ideas when the request includes drafting. This is a writer’s check, separate from render evaluation.
 
 ### Private idea card
 
@@ -124,7 +124,7 @@ Read both complete drafts under `scripts` in the preview output, including for r
 Install the [engine and local evaluator](production/engine/README.md) and [calendar dependencies](README.md#review-and-publish) on the rendering computer. The current compositor uses macOS fonts and automated speech is English. A different operating system can prepare a plan. Render with the same topic and channel.
 
 ```sh
-node "$agent" run --mode editorial --topic "harbour clock" --channel reels --max-attempts 3
+node "$agent" run --mode editorial --topic "harbour clock" --channel reels --max-attempts 3 --voice-provider local
 node "$agent" calendar
 ```
 
