@@ -52,7 +52,7 @@ def outcome(cut, name, seconds, report):
 def proposals(card, destination):
     fields = ('action','benefit','moment','spoken_destination')
     required = {'source', *fields}
-    optional = {'offer', 'qualifier', 'device', 'control', 'control_sha256'}
+    optional = {'offer', 'qualifier', 'device', 'control', 'control_sha256', 'test_title'}
     if not required <= set(card) <= required | optional:
         raise ValueError('Expected source, action, benefit, moment and spoken_destination')
     if ('control' in card) != ('control_sha256' in card):
@@ -71,6 +71,8 @@ def proposals(card, destination):
     action_line = [action, 'at '+address+'.']
     site_step = ['Visit '+address+'.', action+'.']
     incentive = [card['offer'].rstrip('.')+'.'] if 'offer' in card else []
+    if 'test_title' in card and set(card) & {'device','control','offer'}:
+        raise ValueError('Use a short test on its own closing card')
     if 'device' in card:
         # Guide the viewer through the actual landing page and the first useful task.
         device = card['device']
@@ -113,6 +115,9 @@ def revise(data, entry, card, phrases):
     shot.pop('split', None)
     shot.update(headline=moment[0].upper()+moment[1:], lines=[card['benefit']],
                 button=card['action'], address=cfg['destination'], phrases=phrases)
+    if 'test_title' in card:
+        shot.update(headline=card['test_title'],label=card['action'],
+                    lines=[card['benefit'],moment[0].upper()+moment[1:]])
     if 'offer' in card:
         shot.update(label=card['benefit'], lines=[card['offer']])
     if 'device' in card:

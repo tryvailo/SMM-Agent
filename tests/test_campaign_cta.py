@@ -182,3 +182,16 @@ class CampaignCTA(TestCase):
         with self.assertRaisesRegex(ValueError,'image changed'):
             self.improve()
         self.render.assert_called_once()
+
+    def test_repeatable_task_needs_a_prompt_and_an_observable_result(self):
+        card=dict(self.card,test_title='Run a restore test',benefit='Delete a test line',
+                  moment='then restore it from history')
+        options=cta.proposals(card,'editor.example')
+        _,(_,variant,cfg)=cta.revise(self.data,self.entry,card,options['destination'])
+        shot=cfg['scenes'][-1]
+        self.assertEqual(shot['headline'],'Run a restore test')
+        self.assertEqual(shot['lines'],['Delete a test line','Then restore it from history'])
+        self.assertEqual(shot['label'],card['action'])
+        self.assertIn('restore it from history',variant['blocks'][-1]['spoken'])
+        with self.assertRaisesRegex(ValueError,'own closing card'):
+            cta.proposals(dict(card,device='your laptop'),'editor.example')

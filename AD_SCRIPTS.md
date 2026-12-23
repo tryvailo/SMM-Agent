@@ -131,6 +131,7 @@ Use English phrases up to 31 characters each for the action, benefit, moment and
 
 Optional take fields let the agent show the actual next step. Verify them against the product before rendering. The engine checks the domain and file integrity. It cannot confirm business terms or button labels.
 
+- `test_title` turns the last card into a short exercise. Use a heading like “Run a restore test”, a safe task in `benefit` such as “Delete a sample line”, and a check in `moment` such as “then restore it from history”. The action and domain stay visible. This layout has room for the task, check and optional qualifier. Omit `offer`, `device` and `control` for this layout.
 - `offer` is a confirmed incentive of up to 31 characters. It stays on screen. Action-first versions also say it aloud.
 - `device` is a short phrase such as “your laptop”. Supply the actual control as the action, for example “Click Restore”. The card shows two numbered steps. The voice can walk through the device, site, control and first useful task.
 - `control` and `control_sha256` pin an optional real crop of the landing page button under the product media folder. Supply a relative path and its lowercase SHA-256 digest together. Use a wide image (aspect ratio 1.5–5) showing the exact control and any essential offer details for this device. It replaces the drawn button and incentive text. The domain stays above it. Check the pointer position in the export.

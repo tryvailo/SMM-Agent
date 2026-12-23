@@ -81,6 +81,11 @@ def paint(base,shot,t,screen):
     elif shot.get('control'):
         line(p,420,170,shot['address'],78,758,TEAL,770,'mm')
         cursor(p,round(735-119*ease((t-.38)/.62)),round(416-77*ease((t-.38)/.62)))
+    elif shot.get('address') and len(lines)==2:
+        line(p,420,182,shot['address'],78,758,TEAL,770,'mm')
+        d.rounded_rectangle((33,262,807,492),22,fill='#ddf7eb')
+        for j,text in enumerate(lines):
+            line(p,420,333+90*j,text,56,745,INK,725,'mm')
     elif shot.get('address'):
         line(p,420,186,lines[0],59,750,INK,700,'mm')
         line(p,420,288,shot['address'],80,760,TEAL,770,'mm')
