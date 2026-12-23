@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | voice-status | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | campaign {init|plan|handoff} <id> [--input request.json] [--studio id] [--slot n --channel tiktok|reels] | voice-status | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -103,6 +103,19 @@ function run(args){
     '--mode',mode,...(topic?['--topic',topic]:[]),'--max-attempts',attempts,...(from?['--from-job',from]:[]),
     ...(v['plan-only']?['--plan-only']:[])]);
 }
+function campaign(args,workspace){
+  const str={type:'string'};
+  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:str,input:str,slot:str,channel:str}});
+  const [action,id]=positionals;
+  if(positionals.length!==2||!['init','plan','handoff'].includes(action)||(workspace&&v.studio!==undefined))throw Error(usage);
+  const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
+  const profile=validateProfile(read(plain(join(dir,'product.json'))));
+  if(profile.demo)throw Error('Use a real product profile.');
+  return execute('python3',['-B','-S','-E','-m','campaign',dir,action,slug(id),
+    ...(v.input!==undefined?['--input='+plain(resolve(v.input))]:[]),
+    ...(v.slot!==undefined?['--slot='+v.slot]:[]),...(v.channel!==undefined?['--channel='+v.channel]:[])]);
+}
+
 function watcher(args,workspace){
   const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:{type:'string'},public:{type:'boolean'}}});
   if(positionals.length!==1||!['run','schedule','status','stop'].includes(positionals[0])||
@@ -149,6 +162,7 @@ function trends(args,workspace){
 function main([action,...args]){
   if(action==='run')return run(args);
   if(!action||action==='--help')return console.log(usage);
+  if(action==='campaign'&&project===agent)return campaign(args);
   if(action==='watcher'&&project===agent)return watcher(args);
   if(action==='content'&&project===agent)return content(args);
   if(action==='discover'&&project===agent)return discover(args);
@@ -186,6 +200,8 @@ function main([action,...args]){
   const node=(file,a,env)=>execute(process.execPath,[join(agent,file),...a],env);
   const python=(...a)=>execute('python3',a);
   switch(action){
+    case 'campaign':
+      return campaign(args,dir);
     case 'watcher':
       return watcher(args,dir);
     case 'content':

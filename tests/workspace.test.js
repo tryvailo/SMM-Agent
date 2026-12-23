@@ -114,3 +114,25 @@ test('keyword discovery uses the current workspace and cannot switch products',t
   fails('discover','--studio','elsewhere');
   fails('discover','--limit','17');
 });
+
+test('campaigns ask for a direction, keep revisions private and scope the handoff',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Studio')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  const init=JSON.parse(run('campaign','init','promo'));
+  assert.equal(init.status,'needs_input');
+  assert.equal(init.request,join(directory,'campaigns','promo','request.json'));
+  const config={...read(init.request),goal:'installs',content_type:'advertising',formats:['product_demo'],
+    topics:['test'],cta:'Try Studio',platforms:['instagram'],videos:1,primary_kpi:'First installs'};
+  fs.writeFileSync(init.request,JSON.stringify(config));
+  const output=JSON.parse(run('campaign','plan','promo'));
+  assert.equal(output.engine,'sales');
+  assert.equal(read(output.route).offline,true);
+  const handoff=JSON.parse(run('campaign','handoff','promo','--slot','1','--channel','reels'));
+  assert.equal(handoff.revision,output.revision);
+  assert.equal(handoff.production_allowed,false);
+  fails('campaign','plan','promo','--public');
+  fails('campaign','plan','promo','--studio','other');
+  fails('campaign','plan','../bad');
+  fails('campaign','handoff','promo','--slot','1','--channel','tiktok');
+});

@@ -6,6 +6,18 @@
 
 ![Two production modes with independent inputs and a shared review gate](diagrams/modes.svg)
 
+## Start with the campaign brief
+
+Tell Codex the goal, direction, permitted and excluded formats, channels, audience, volume and success metric. The [Campaign Brief and Content Router](CAMPAIGNS.md) keeps these choices private to the current assignment. One product can have several independent campaigns.
+
+```sh
+node ../SMM-Agent/smm.mjs campaign init launch
+# Fill the returned request.json or have Codex complete it from your instructions.
+node ../SMM-Agent/smm.mjs campaign plan launch
+```
+
+Open the returned HTML to review the proposed work and evidence gaps. The campaign commands run offline and stop before scripting, rendering or publishing. The commands below remain available for individual jobs.
+
 ## Choose narration
 
 Run `node ../SMM-Agent/smm.mjs voice-status` from the product folder to check key presence without making a request. Interactive runs ask before synthesis. With a key, the first choice is paid OpenAI Cedar. Without one, the first choice is local Kokoro. A noninteractive CLI with a key requires an explicit choice. Previews never synthesize. Keep the same flags to resume a job.
