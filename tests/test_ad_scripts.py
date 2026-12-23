@@ -172,6 +172,23 @@ class Scripts(unittest.TestCase):
         self.assertFalse((self.folder/'renders').exists())
         self.assertFalse((self.folder/'production').exists())
 
+    def test_improved_cut_with_passing_average_is_held_if_click_is_weak(self):
+        from campaign.render import select,make_cut
+        from unittest.mock import patch
+        cfg=self.production()
+        home,data,batch=select(self.folder,'sale',cfg['package'],[2],'reels','B')
+        report=dict(passed=True,blockers=[],score=8.7,criteria={'click':dict(score=7,note='Unclear action')})
+        def encode(*args,**kwargs):
+            (args[-1]/'video.mp4').write_bytes(b'test movie')
+        with patch('campaign.render.prepare'),patch('campaign.render.plan',return_value=([{'end':10}],{})), \
+                patch('campaign.render.produce'),patch('campaign.render.encode',encode), \
+                patch('campaign.render.verify',return_value={}),patch('campaign.render.audience.evaluate',return_value=report):
+            result=make_cut(self.folder,home,cfg['package'],data,batch[0],'af_heart',
+                            revision=dict(source='original',strategy='action'))
+        self.assertEqual((result['status'],result['click']),('held',7))
+        self.assertEqual(read(Path(result['audit'])),report)
+        self.assertFalse((self.folder/'renders').exists())
+
     def test_render_rejects_unsafe_or_unverified_layouts(self):
         from campaign.render import select
         cfg=self.production()

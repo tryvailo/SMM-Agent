@@ -29,6 +29,13 @@ def panel(shot,media):
     d=ImageDraw.Draw(p)
     d.line((42,105,798,105),'#e0e4e2',3)
     line(p,42,57,shot['label'],37,750,TEAL)
+    if shot.get('control'):
+        with Image.open(asset(media,shot['control'])) as im:
+            if not 1.5 <= im.width/im.height <= 5:
+                raise ValueError('Use a wide crop of the landing control')
+            scale=min(740/im.width,248/im.height)
+            size=(round(im.width*scale),round(im.height*scale))
+            p.paste(im.convert('RGB').resize(size,Image.Resampling.LANCZOS),((840-size[0])//2,365-size[1]//2))
     if shot.get('image'):
         with Image.open(asset(media,shot['image'])) as im:
             x,y,r,b=shot['crop']
@@ -71,6 +78,14 @@ def paint(base,shot,t,screen):
             for j,text in enumerate(lines):
                 y=429+(j-(len(lines)-1)/2)*62
                 line(p,420,y,text,51,737,TEAL,720,'mm')
+    elif shot.get('control'):
+        line(p,420,170,shot['address'],78,758,TEAL,770,'mm')
+        cursor(p,round(735-119*ease((t-.38)/.62)),round(416-77*ease((t-.38)/.62)))
+    elif shot.get('address'):
+        line(p,420,186,lines[0],59,750,INK,700,'mm')
+        line(p,420,288,shot['address'],80,760,TEAL,770,'mm')
+        d.rounded_rectangle((42,368,798,493),62,fill=GOLD)
+        line(p,420,428,shot['button'],55,706,INK,745,'mm')
     else:
         for j,text in enumerate(lines):
             line(p,420,185+84*j,text,65,748,INK,730,'mm')
@@ -114,7 +129,9 @@ def movie(blocks,cfg,media,sound):
             y=922+32*(1-ease(t/.24))
             layer(im,shadow(840,530),507,y)
             layer(im,p,507,y)
-            if s['layout']=='cta':
+            if s.get('qualifier'):
+                line(im,507,1441,s['qualifier'],37,825,'white',620,'mm')
+            elif s['layout']=='cta' and not s.get('address'):
                 line(im,507,1441,cfg['destination'],57,812,GOLD,720,'mm')
             else:
                 line(im,507,1441,cfg['disclosure'],32,825,'#edf7f6',570,'mm')

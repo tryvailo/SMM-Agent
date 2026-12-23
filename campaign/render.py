@@ -19,6 +19,7 @@ from trends.__main__ import save
 from .__main__ import run, private_dir
 from .scripts import media, checksum, fingerprint
 from .brief import clean
+from . import cta
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOT_FIELDS = {'layout','bg','bg_seconds','headline','label','lines','button','note','corrected',
@@ -155,12 +156,14 @@ def prepare(job, folder, variant, cfg, voice):
         raise ValueError('Actual speech exceeds 30 seconds. Shorten the script.')
 
 
-def make_cut(folder, home, package, data, entry, voice):
+def make_cut(folder, home, package, data, entry, voice, revision=None):
     item,variant,cfg=entry
     name=variant['id']
     parent=private_dir(home/'cuts')
     origin=dict(package=package,revision=data['revision'],campaign=home.name,variant=name,
                 layout=deepcopy(cfg),voice=voice,script=deepcopy(variant))
+    if revision:
+        origin['cta_revision']=revision
     with tempfile.TemporaryDirectory(dir=parent) as temp:
         job=Path(temp)
         out=job/'output'
@@ -193,6 +196,8 @@ def make_cut(folder, home, package, data, entry, voice):
     try:
         report=audience.evaluate(target,folder)
         audience.save(target,report)
+        if revision:
+            return cta.outcome(target,name,blocks[-1]['end'],report)
         result.update(score=report['score'],blockers=report['blockers'],audit=str(target/'audience.json'),
                       status='ready_for_review' if report['passed'] else 'held')
     except Exception as exc:
@@ -210,14 +215,22 @@ def main():
     p.add_argument('--slot',type=int,action='append',required=True)
     p.add_argument('--voice-provider',choices=['local'],required=True)
     p.add_argument('--voice',default='af_heart')
+    p.add_argument('--improve-cta',action='store_true')
+    p.add_argument('--max-attempts',type=int,choices=range(1,cta.LIMIT+1))
     args=p.parse_args()
+    if args.max_attempts and not args.improve_cta:
+        p.error('--max-attempts requires --improve-cta')
     os.umask(0o077)
     try:
         voice=selection(args)['voice']
         folder=args.folder.resolve()
         home,data,batch=select(folder,args.name,args.package,args.slot,
                                'reels' if args.channel=='instagram' else args.channel,args.take)
-        results=[make_cut(folder,home,args.package,data,entry,voice) for entry in batch]
+        if args.improve_cta:
+            results=[cta.improve(folder,home,args.package,data,entry,voice,args.max_attempts or cta.LIMIT,make_cut)
+                     for entry in batch]
+        else:
+            results=[make_cut(folder,home,args.package,data,entry,voice) for entry in batch]
         print(json.dumps(dict(cuts=results,published=False),ensure_ascii=False,indent=2))
         if not all(r['status']=='ready_for_review' for r in results):
             raise SystemExit(2)

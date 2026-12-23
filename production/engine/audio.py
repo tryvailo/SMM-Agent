@@ -26,6 +26,14 @@ def asset(root,name):
 
 
 def timed_cues(block,shot,start,end):
+    if 'phrases' in shot:
+        phrases=shot['phrases']
+        if not phrases or not all(phrases) or ' '.join(phrases)!=block['spoken']:
+            raise ValueError('Caption phrases must match the speech')
+        weights=np.cumsum([0]+[len(p) for p in phrases])
+        edges=start+(end-start)*(weights/weights[-1])
+        edges[-1]=end
+        return [(float(a),float(z),p) for a,z,p in zip(edges,edges[1:],phrases)]
     words=block['spoken'].split()
     n=shot.get('split',len(words))
     if n<1 or n>=len(words):

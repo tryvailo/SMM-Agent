@@ -33,6 +33,8 @@ Keep the shared agent product-independent. Never borrow another product's data, 
 5. Run `node "$agent" plan` for each requested platform with its channel and format. Listen to available audio, shorten long lines, regenerate the package and report limitations. SRT timings are estimates. Verify both products' features and the date before proposing comparisons.
 6. Approval, paid generation, upload and publishing each require owner direction and the relevant account access. Never publish drafts. Keep failed, stale or blocked audits and scores below 8/10 out of review.
 
+When asked to improve click motivation on a campaign cut, follow [CTA improvement](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut). Prepare the private phrases from the approved offer and demonstrated outcome. Use the exact original cut and `--improve-cta`. Inspect the final review status, spoken address and captions. Report both scores separately and never present simulated motivation as measured clicks.
+
 ## Choose narration before synthesis
 
 Before generating a new voice track, check whether OpenAI is configured with `node "$agent" voice-status`. Never display a key. Ask the owner once per run in their language whether to use local open-source Kokoro or paid OpenAI. If a key exists, offer OpenAI first with Cedar unless another voice was chosen. If the owner already chose, follow that choice. Pass the explicit `--voice-provider` and optional `--voice` to the command. Never infer payment approval solely from a key. No question is needed for a draft without synthesis.

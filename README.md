@@ -37,11 +37,14 @@ flowchart LR
     I --> J[Script review]
     J -->|Owner requests a cut| K[Local production]
     K --> L{Cut passes quality checks?}
-    L -->|Yes| M[Owner review]
+    L -->|Pass| M[Owner review]
+    L -->|CTA mode, weak click score| O[Revise closing card and voice]
+    O -->|Up to three new cuts| K
+    O -->|Limit reached| N
     L -->|No| N[Private revision]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
-    class A,B,C,D,E,F,G,I,J,K,L,N green
+    class A,B,C,D,E,F,G,I,J,K,L,N,O green
     class H,M dark
 ```
 
@@ -56,6 +59,8 @@ node ../SMM-Agent/smm.mjs campaign scripts launch --slot 2 --slot 1
 ### Produce selected campaign cuts
 
 [Campaign production](AD_SCRIPTS.md#render-a-selected-script-locally) connects a saved script package to the Production Engine. Use local Kokoro narration, an optional prepared video avatar, approved product footage and synchronized captions. The finished MP4 goes through a local quality audit. Passing cuts remain private for owner review.
+
+[Automatic CTA improvement](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut) uses the original audit to revise a weak closing invitation. Add `--improve-cta` after preparing the private action, benefit and destination. The agent tests up to three new cuts and requires at least 8/10 for both click motivation and overall quality, with no blockers. The click score is a local viewer simulation.
 
 ## Choose narration
 

@@ -104,3 +104,46 @@ This fictional example uses a five-block script. The screenshot must also appear
 - An `evidence` scene uses an original `image` with a `crop` of left, top, right and bottom or a landscape `capture` with `capture_width`, `capture_height`, `offset` and `seconds`. For a capture set `lines` to an empty list. Both kinds must be fingerprinted script assets. Keep labels short and mask private information before adding the source.
 - Speech determines the actual frame durations. For a long caption set `split` to the word boundary, or use 0 for one short line. Original WAV excerpts retain their own audio and captions. Verify spoken names, numbers, the full condition of each claim and the exported SRT.
 - Each cut is private under `campaigns/<campaign>/cuts/`. The command checks the saved package and media, then exports H.264 1080 × 1920 at 30 fps with AAC 48 kHz. Review the MP4, SRT, clean speech WAV, input record, timeline and `audience.json`. The local evaluator uses loopback, measures audio and OCR against the finished MP4 and scores the viewer experience. Only a score of at least 8/10 with zero blockers returns `ready_for_review`. A held batch exits with code 2. An unavailable audit leaves the cut private. No calendar, scheduling, approval or publication changes are made.
+
+## Improve the CTA on a finished cut
+
+Use this option when the owner asks to revise the closing invitation. Start with an audited original campaign cut. Keep the offer, channel, take, voice and destination fixed. The original script package and cut remain available for comparison.
+
+Create `ad-cta.json` beside `ad-production.json`. Use the exact product name, package, take ID and original cut directory name. Derive the three phrases from the demonstrated task and the permitted action. Avoid unverified promises about pricing, access, urgency or results.
+
+```json
+{
+  "product": "Your exact product name",
+  "package": "0123456789abcdef0123",
+  "stories": {
+    "ad-02-tiktok-A": {
+      "source": "ad-02-tiktok-A-1234567890abcdef0123",
+      "action": "Open the editor",
+      "benefit": "Restore the right revision",
+      "moment": "before you share",
+      "spoken_destination": "editor dot example"
+    }
+  }
+}
+```
+
+Use English phrases up to 31 characters each for the action, benefit, moment and spoken address, without trailing punctuation. Use a lowercase initial for the time clause. The spoken address must match the production destination, here `editor.example`. This version supports bare domains with spaces for pronunciation and “dot” for periods. Check the pronunciation in the final audio.
+
+Optional take fields let the agent show the actual next step. Verify them against the product before rendering. The engine checks the domain and file integrity. It cannot confirm business terms or button labels.
+
+- `offer` is a confirmed incentive of up to 31 characters. It stays on screen. Action-first versions also say it aloud.
+- `device` is a short phrase such as “your laptop”. Supply the actual control as the action, for example “Click Restore”. The card shows two numbered steps. The voice can walk through the device, site, control and first useful task.
+- `control` and `control_sha256` pin an optional real crop of the landing page button under the product media folder. Supply a relative path and its lowercase SHA-256 digest together. Use a wide image (aspect ratio 1.5–5) showing the exact control and any essential offer details for this device. It replaces the drawn button and incentive text. The domain stays above it. Check the pointer position in the export.
+- `qualifier` is a prerequisite or restriction of up to 48 characters. It replaces the footer on the last scene only. Include any required disclosure there.
+
+```sh
+node "$agent" campaign render launch --package "$PACKAGE" --slot 2 \
+  --channel tiktok --take A --voice-provider local --voice af_heart \
+  --improve-cta --max-attempts 3
+```
+
+The command validates the source files and audit. If the click score is below 8, it combines the action, destination and situational benefit into alternative endings. Feedback about a missed link prioritizes saying the address first. Feedback about a passive invitation prioritizes the demonstrated benefit. Use the actual destination control for the intended device when writing the action. Each attempt uses a different order, regenerates narration, captions and the closing card, then grades the exported MP4 with the same local evaluator. The action and address stay visible throughout the end card.
+
+- A passing original needs no render. The first version with both click motivation and overall quality at least 8/10 and no blockers is ready for owner review.
+- The limit is 1–3 new versions per take per run, default 3. A blocker, an unavailable audit or a qualifying click score with weak overall quality stops the loop for separate review. Held results exit with code 2. Invalid inputs stop before rendering that take.
+- Inspect the returned `review` file under `cta-reviews/` for the original and each attempt. Use its final status for CTA review. The standard `audience.json` still reports the general quality gate. Neither report measures real click-through rate. No calendar entry or post is created.
