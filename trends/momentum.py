@@ -78,7 +78,7 @@ def structural(hook):
                 mechanism=device)
 
 
-def analyze(folder, channel, now, library=None):
+def analyze(folder, channel, now, library=None, *, include_creatives=False):
     posts,stats = collect(folder,library,now)
     raw = {(p['platform'],p['id']):p for p in posts}
     rows = rank(posts)
@@ -86,10 +86,14 @@ def analyze(folder, channel, now, library=None):
     by_id = {r['id']:r for r in rows if r['platform']==channel}
     groups = defaultdict(list)
     queue = []
+    creatives = []
     for h in indexed['hooks']:
         if h['platform'] != channel:
             continue
         r = by_id[h['id']]
+        if include_creatives and r['type'] == 'video':
+            creatives.append(dict(h, brand=r['brand'], published=r['published'], measured=r['measured'],
+                                  views=r['latest'], reason=r['reason'], baseline_ids=r['baseline_ids']))
         if r['type'] != 'video' or r['placement']=='paid':
             continue
         p = raw[channel,r['id']]
@@ -131,7 +135,10 @@ def analyze(folder, channel, now, library=None):
                  (g['references'][0]['growth'] or {}).get('ratio') or 0 if g['supporters'] else 0,
                  (g['references'][0]['score'] or {}).get('ratio',0)),reverse=True)
     queue.sort(key=lambda r:(bool(r['growth'] and r['growth']['accelerating']),r['published'] or ''),reverse=True)
-    return dict(channel=channel,as_of=now.date().isoformat(),posts=len(by_id),
+    result = dict(channel=channel,as_of=now.date().isoformat(),posts=len(by_id),
                 recent_linked=sum(bool(r['brand'] and r['published'] and raw[channel,r['id']]['start']
                                   >= now-timedelta(days=7)) for r in by_id.values()),
                 watcher_samples=stats.get('watcher_rows',0),formats=formats,needs_review=queue)
+    if include_creatives:
+        result['creatives'] = creatives
+    return result

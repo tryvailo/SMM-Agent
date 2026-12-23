@@ -1,0 +1,78 @@
+# Advertising Intelligence
+
+Use the [campaign planner](CAMPAIGNS.md) to decide which concepts deserve a script. The report explains what competing videos actually showed, what the proposed product can demonstrate and what still needs checking. Everything stays in the selected product workspace. Planning uses the existing local files and standard library. No model calls, accounts, downloads or background tasks are required.
+
+## Ask Codex
+
+> Plan three product ads for first launches on TikTok and Instagram. Use one real task per idea. Look through the local competitor research for similar openings, ordinary results as well as hits, and gaps in the evidence. Check the demo material, complete the idea reviews and show me the ranked shortlist and the changes you recommend. Stop before scripting.
+
+1. Start a [campaign](CAMPAIGNS.md). For each proposed video include a concrete `angle` and a `proof` shot in its assignment or use the topic's proof from the profile. Give each variant its own slot. Use only the permitted formats.
+2. Run `node "$agent" campaign plan launch`. Open the returned `advertising.html`. Inspect the local source material. Add reviewed observations where useful. A campaign without observations still uses compatible existing hook reviews. Missing data stays visible.
+3. Have Codex or an editor fill in the returned `ad-review-template.json` **as a separate file** named `ad-review.json` beside the private `request.json`. Keep existing valid reviews. Leave a card blank if it has not been assessed. Never edit a generated revision.
+4. Run the plan again. Read the strongest proposal, both channel decisions and the evidence behind each rating. `advertising.json` contains the source records, comparison IDs, scores, blockers and shortlist. `index.html` links the campaign to these scorecards.
+5. Use `node "$agent" campaign handoff launch --slot 1 --channel instagram` to inspect a proposal. Only `eligible_for_owner_selection: true` invites an owner decision. A handoff for an ineligible proposal returns the work required to revisit it. All handoffs keep `production_allowed: false`.
+
+## How to evaluate a concept
+
+| Criterion | Weight | What earns a strong rating |
+| --- | ---: | --- |
+| Problem | 20% | A specific viewer risks a concrete loss or mistake. |
+| Hook | 20% | A viewer can understand the tension in the first seconds. |
+| Value | 15% | One product action resolves the problem. |
+| Proof | 15% | A readable result can be shown with available evidence. |
+| Motivation | 15% | The viewer has a clear reason to take the requested action now. |
+| Research | 10% | The software checks evidence separately for each channel. |
+| Feasibility | 5% | Approved assets and a reproducible demonstration exist. |
+
+For each of the six editorial criteria give a whole number and a specific reason, such as `"proof": [9, "The restored revision is visible in demo B at 00:06."]`. Use 0 for absent, 5 for plausible but incomplete, 8 for a clear demonstration and 10 for exceptional evidence. Include a source locator or an explicit gap in `support`, a concrete next edit in `improvement` and set `verified` only after checking the central claim. These are editorial judgments shared across channels. The program cannot authenticate the editor's assertions.
+
+For a named comparison complete the card's `comparison` object with a real `date` (YYYY-MM-DD), identical test `conditions` including task, versions and plans, plus distinct `product_source` and `competitor_source` locators. Leave all four empty if the comparison is pending. Do not claim superiority from a competitor's social post.
+
+The weighted mean is out of ten. A score of **8 or higher** and no blockers yields `shortlist`. Below 8 yields `rework`. Missing proof, a missing angle, an unverified claim, incomplete comparison evidence or a missing required trend takes precedence and yields `verify` on a scored idea. Blank or outdated reviews yield `unassessed`. The keys bind each assessment to the campaign brief and the specific assignment. Reassess changed slots with the current template. Check evidence again when source assets change. Replan after editing the files or on a new UTC date.
+
+A strong original concept can qualify with limited competitor data. View counts cannot establish sales. Measure the actual KPI after publication. Owner selection and the finished cut's quality checks remain separate steps. Standalone generation commands do not enforce the campaign review.
+
+## Local competitor evidence
+
+The [trend engine](trends/README.md) supplies brand-linked videos, openings, local frame scans and per-author baselines. Use the product's reviewed hook index and approved topic aliases. The campaign keeps channels, distribution labels and measurement types separate. A different campaign market skips the profile's research. Paid posts provide context only.
+
+Optionally add `ad-observations.json` at the **product workspace root**. The following fictional entry illustrates the shape. Replace every identifier and observation with a verified local record. Use `reels` for Instagram. Omit anything you could not see or hear.
+
+```json
+{
+  "product": "Your exact product name",
+  "market": "GB",
+  "records": [
+    {
+      "platform": "reels",
+      "id": "example123",
+      "creator": "designteam",
+      "brand": "Other editor",
+      "locator": "Approved review 12, 00:00–00:08",
+      "treatments": ["product_demo"],
+      "visual_hook": "The document opens with a blank page.",
+      "promise": "Recover an earlier version.",
+      "reveal": "History panel at 00:03.",
+      "demonstration": "The missing paragraph reappears at 00:07.",
+      "adaptation": "Use our own test file and show the restored line."
+    }
+  ]
+}
+```
+
+Optional fields also include `spoken_hook` and `cta`. Do not infer speech from text on screen. Only a matching platform, ID, author, brand and visual review can receive notes. A reviewed format matching a campaign format by name is recognized automatically. Explicit treatment tags override that mapping. Select from the promotional [formats](CAMPAIGNS.md#choose-the-direction). Use an empty list for context only.
+
+### How research points work
+
+A direct topic link or a multiword match in the topic terms is required. For named comparisons the competitor must match too. A matching treatment and a reviewed opening are required for performance credit. The report compares views to the median of the same creator's previous 12 comparable videos. The screening comparison requires at least 72 hours of exposure but ages may differ. Only `matched_72h` uses matched organic measurements. Within each format group every creator contributes one median, including ordinary executions. A supporting creator reaches at least 1.5×. The report recomputes seven-day, 30-day and all-time groups independently, and shows weaker examples when available.
+
+| Points | Best applicable evidence |
+| ---: | --- |
+| 0 | No eligible local example |
+| 2 | Topic context only |
+| 4 | Reviewed treatment without sufficient performance support |
+| 6 | A supporting creator or historical support without recent replication |
+| 8 | At least two supporting creators in the past 30 days |
+| 10 | Replicated 30-day support at matched 72-hour exposure, or a qualified current trend for an explicit trend assignment |
+
+A trend assignment also requires [current acceleration](trends/CONTENT.md) from two independent creators with visual evidence for the same topic on that channel. A popular historical example alone cannot satisfy that check.

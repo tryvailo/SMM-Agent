@@ -11,7 +11,7 @@ def label(s):
     return e(s.replace('_', ' ').capitalize())
 
 
-def render(b, route):
+def render(b, route, ads=None):
     pending = sum(any(t['missing'] for t in s['targets']) for s in route['slots'])
     platforms = ' + '.join(CHANNEL[x] for x in b['platforms'])
     out = ['''<!doctype html><html lang="en"><meta charset="utf-8">
@@ -34,9 +34,17 @@ nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-c
 <section><article><strong>{b['videos']}</strong>video assignments</article>
 <article><strong>{pending}</strong>with additional evidence requests</article>
 <article><strong>{e(route['engine'])}</strong>proposed workflow</article></section>
-<nav aria-label="Assignments">"""]
+"""]
+    decisions = {}
+    if ads:
+        out.append('<p><a href="advertising.html">Advertising intelligence · evidence and idea scores →</a></p>')
+        decisions = {(i['slot'],i['channel']):i['decision'] for i in ads['ideas']}
+    out.append('<nav aria-label="Assignments">')
     for slot in route['slots']:
         badge = '<strong class="hold">Needs evidence</strong>' if any(t['missing'] for t in slot['targets']) else '<strong>For review</strong>'
+        if ads:
+            states = dict.fromkeys(decisions[slot['slot'],t['channel']] for t in slot['targets'])
+            badge = '<strong>' + ' / '.join(label(k) for k in states) + '</strong>'
         out.append(f"""<a href="#slot-{slot['slot']}"><b>{slot['slot']:02}</b>
         <span>{e(slot.get('angle',slot['topic']))}</span>{badge}</a>""")
     out.append(f"""</nav><details><summary>Audience, format choices and constraints</summary>
@@ -69,9 +77,12 @@ nav strong{text-align:right;font-size:14px;color:#00674c}article:target{border-c
             out.append('<p><b>Proposed proof shot</b> · '+e(s['proof'])+'</p>')
         groups = {}
         for t in s['targets']:
-            groups.setdefault(tuple(t['missing']), []).append(CHANNEL[t['channel']])
-        for missing, names in groups.items():
+            decision = decisions.get((s['slot'], t['channel']))
+            groups.setdefault((decision,tuple(t['missing'])), []).append(CHANNEL[t['channel']])
+        for (decision, missing), names in groups.items():
             badge = '<span class="hold">Needs evidence</span>' if missing else '<b>Proposed for review</b>'
+            if decision:
+                badge = f'''<a href="advertising.html#idea-{s['slot']}">{label(decision)} · scorecard</a>'''
             out.append('<p>'+badge+' · '+e(' + '.join(names))+'</p>')
             out.extend('<p>'+e(reason)+'</p>' for reason in missing)
         out.append('</article>')

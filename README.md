@@ -18,6 +18,27 @@ node ../SMM-Agent/smm.mjs campaign plan launch
 
 Open the returned HTML to review the proposed work and evidence gaps. The campaign commands run offline and stop before scripting, rendering or publishing. The commands below remain available for individual jobs.
 
+### Which ads deserve a script?
+
+[Advertising Intelligence](ADVERTISING.md) compares locally reviewed competitor videos with each creator’s usual reach. Codex or an editor checks the idea and its proof. The planner calculates channel support and ranks ideas for owner selection. Open `advertising.html` for the source examples, scores and recommended edits.
+
+```mermaid
+flowchart LR
+    A[Campaign brief] --> B[Local competitor evidence]
+    B --> C[Idea and proof review]
+    C --> D{Evidence complete?}
+    D -->|Missing| E[Verify sources]
+    E --> C
+    D -->|Yes| F{At least 8/10?}
+    F -->|No| G[Revise idea]
+    G --> C
+    F -->|Yes| H[Owner selection]
+    classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
+    classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
+    class A,B,C,D,E,F,G green
+    class H dark
+```
+
 ## Choose narration
 
 Run `node ../SMM-Agent/smm.mjs voice-status` from the product folder to check key presence without making a request. Interactive runs ask before synthesis. With a key, the first choice is paid OpenAI Cedar. Without one, the first choice is local Kokoro. A noninteractive CLI with a key requires an explicit choice. Previews never synthesize. Keep the same flags to resume a job.

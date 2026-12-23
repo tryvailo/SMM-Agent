@@ -130,6 +130,11 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   assert.equal(read(output.route).offline,true);
   const handoff=JSON.parse(run('campaign','handoff','promo','--slot','1','--channel','reels'));
   assert.equal(handoff.revision,output.revision);
+  assert.deepEqual(output.idea_decisions,{unassessed:1});
+  assert.equal(handoff.eligible_for_owner_selection,false);
+  assert.equal(handoff.next_action,'complete_assessment');
+  assert.equal(read(output.evidence).ideas[0].score,null);
+  assert.equal(fs.existsSync(output.advertising),true);
   assert.equal(handoff.production_allowed,false);
   fails('campaign','plan','promo','--public');
   fails('campaign','plan','promo','--studio','other');

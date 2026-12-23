@@ -12,6 +12,7 @@ from trends.__main__ import offline, save
 from trends.collect import read
 from .brief import DIRECTIONS, GOALS, normalize, template
 from .report import render
+from .idea_score import score
 from .router import route
 
 
@@ -71,10 +72,20 @@ def run(folder, action, name, source=None, slot=None, channel=None):
                     choices=dict(goals=GOALS, formats_by_direction=DIRECTIONS,
                                  platforms=['tiktok','instagram']), production_allowed=False)
     plan = route(folder, profile, brief)
-    html = render(brief, plan)
-    revision = digest([profile, raw, brief, plan, html])[:20]
+    ads = plan.pop('advertising', None)
+    extra = {}
+    summary = {}
+    if ads is not None:
+        from .ad_report import render_ads
+        sheet = score(home, brief, plan, ads)
+        summary = dict(idea_decisions=ads['counts'], shortlist=ads['shortlist'], stale_slots=ads['stale_slots'])
+        plan.update(summary)
+        extra = {'advertising.json':ads, 'advertising.html':render_ads(brief, plan, ads),
+                 'ad-review-template.json':sheet}
+    html = render(brief, plan, ads)
+    revision = digest([profile, raw, brief, plan, html] + ([extra] if extra else []))[:20]
     dest = home/revision
-    outputs = {'brief.json': brief, 'route.json': plan, 'index.html': html}
+    outputs = {'brief.json': brief, 'route.json': plan, 'index.html': html, **extra}
     if dest.is_symlink():
         raise ValueError('Unexpected revision link')
     if dest.exists():
@@ -98,15 +109,27 @@ def run(folder, action, name, source=None, slot=None, channel=None):
             raise ValueError('Slot or channel is outside this campaign')
         chosen = plan['slots'][slot-1]
         target = next(t for t in chosen['targets'] if t['channel'] == channel)
+        review = {}
+        if ads is not None:
+            item = next(i for i in ads['ideas'] if i['slot']==slot and i['channel']==channel)
+            ids = list(item['evidence']['examples'])
+            counter = (item['evidence']['pattern'] or {}).get('counterexample')
+            if counter:
+                ids.append(counter)
+            review = dict(idea_review=item, eligible_for_owner_selection=item['decision']=='shortlist',
+                          next_action=item['next_action'], examples=[ads['channels'][channel]['posts'][key] for key in ids])
         return dict(revision=revision, engine=plan['engine'], status=plan['status'],
                     brief={k:v for k,v in brief.items() if k != 'assignments'},
                     assignment=dict(chosen, targets=[target]), checks=plan['checks'], measurement=plan['measurement'],
-                    production_allowed=False)
+                    production_allowed=False, **review)
+    if ads is not None:
+        summary.update(advertising=str(dest/'advertising.html'), evidence=str(dest/'advertising.json'),
+                       review_template=str(dest/'ad-review-template.json'))
     return dict(status=plan['status'], revision=revision, engine=plan['engine'],
                 videos=brief['videos'], channels=brief['platforms'],
                 needs_evidence=[s['slot'] for s in plan['slots'] if any(t['missing'] for t in s['targets'])],
                 request=str(request), brief=str(dest/'brief.json'), route=str(dest/'route.json'),
-                report=str(dest/'index.html'), production_allowed=False)
+                report=str(dest/'index.html'), production_allowed=False, **summary)
 
 
 if __name__ == '__main__':

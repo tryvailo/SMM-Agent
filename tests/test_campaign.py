@@ -85,6 +85,8 @@ class Campaign(unittest.TestCase):
                 self.assertIn(step,plan['stages'])
                 self.assertEqual(output['engine'],engine)
                 self.assertNotIn('competitors',plan['stages'])
+                self.assertNotIn('advertising',output)
+                self.assertFalse(Path(output['route']).with_name('advertising.json').exists())
                 self.assertEqual(read(Path(output['brief']))['cta'],'')
                 self.assertEqual(output['needs_evidence'],[1] if name=='editorial' else [])
 

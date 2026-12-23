@@ -13,7 +13,7 @@ MEASUREMENT = {
     'activation': 'Measure the requested product action after the video.',
 }
 
-# These are editorial checks for a future handoff, not a new scoring engine.
+COMPARISON_CHECK = 'Obtain dated evidence for both products before making a comparison.'
 METHODS = {
     'problem_solution': 'Show the mistake, one action and the corrected outcome.',
     'product_demo': 'Record one real task and its visible result.',
@@ -42,7 +42,7 @@ METHODS = {
 
 
 def research(folder, channel, now):
-    result = analyze(folder, channel, now)
+    result = analyze(folder, channel, now, include_creatives=True)
     # Report only channel-level context. Require direct, visual support for a topic.
     signals = []
     for group in result['formats']:
@@ -52,7 +52,7 @@ def research(folder, channel, now):
             if ref['creator'] in group['supporters'] and (ref['growth'] or {}).get('accelerating'):
                 signals.append(dict(creator=ref['creator'], url=ref['url'], format=group['format'],
                                     placement=group['placement'], topics=ref['topics']))
-    return dict(posts=result['posts'], recent_linked=result['recent_linked'],
+    return dict(creatives=result['creatives'], posts=result['posts'], recent_linked=result['recent_linked'],
                 needs_review=len(result['needs_review']), signals=signals)
 
 
@@ -110,7 +110,7 @@ def route(folder, profile, brief, now=None):
         steps = stages.copy()
         if 'competitor' in row:
             steps.append('comparison_evidence')
-            requirements.append('Obtain dated evidence for both products before making a comparison.')
+            requirements.append(COMPARISON_CHECK)
         if archive_missing:
             requirements.append('Supply exactly one local archive index before story selection.')
         if promotional and topic not in media and not row.get('proof'):
@@ -143,7 +143,12 @@ def route(folder, profile, brief, now=None):
         stages.append('attribution')
     else:
         stages.append('audience_metrics')
-    return dict(as_of=now.date().isoformat(), engine=engine, stages=stages,
+    plan = dict(as_of=now.date().isoformat(), engine=engine, stages=stages,
                 status='awaiting_plan_review', offline=True, production_allowed=False,
                 checks=checks, slots=slots, measurement=MEASUREMENT[brief['goal']],
-                research={c:{k:v for k,v in value.items() if k != 'signals'} for c,value in context.items()})
+                research={c:{k:v for k,v in value.items() if k not in ('signals', 'creatives')} for c,value in context.items()})
+    if promotional:
+        from .advertising import analyze_ads
+        plan['stages'].insert(plan['stages'].index('owner_plan_review'), 'advertising_idea_review')
+        plan['advertising'] = analyze_ads(folder, brief, plan, context, now)
+    return plan
