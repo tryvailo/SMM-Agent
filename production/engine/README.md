@@ -11,6 +11,23 @@ The [editorial runner](../../EDITORIAL.md) also uses the macOS Georgia font. Its
 - For `VO` use `recording` or `recordingByVariant` to provide distinct A/B lines. For synthesis, remove recording fields and set `voice` and `speed`. `CLIP` requires `clip`, `transcript` and `row`. `NAT` has no spoken line.
 - Omit `avatar` and `performance` for a screen-only edit. For a prepared `avatar`, set each scene's `perform` times in seconds for start, speech end and pause end. For portrait animation, configure `performance` with `portrait`, `seed`, `emotion` and `headMotion`. Use only approved materials.
 
+## Use a renderer from your project
+
+The built-in `footage`, `card`, `cta`, `story` and `archive` scenes need no extension. For product-specific scenes, keep the renderer source in the project's Git repository, for example `tools/reels/renderer/`. It is Python that runs with your user permissions, so the engine never loads it from the project. The owner reviews one version and installs a copy for one workspace.
+
+From the product folder, list the files and their digest, read the code, then approve exactly that version.
+
+```sh
+node "$agent" renderer status --source tools/reels/renderer
+node "$agent" renderer install --source tools/reels/renderer --digest "$DIGEST"
+```
+
+- Use a flat directory with `__init__.py` and up to 32 Python files of at most 256 KB each. Define `render` and `CLOSE` in `__init__.py`. Rendering imports every file, so leave out one-off scripts. Keep images, fonts, notes and other assets elsewhere.
+- Status and installation never run the code. Rendering stops if the installed copy changes or the project source is changed, moved or deleted. Review the new version and install it again.
+- Approval applies to one workspace path. Another project with the same slug needs its own. Moving the project folder also needs a new approval.
+- Run `node "$agent" renderer remove` to revoke the copy. The project source stays in place. A scheduled worker loses the copy at once, or at the next `metrics` command if it is rendering. It receives a new approval at the next `metrics` command from the product folder. A blocked renderer is withdrawn from the worker with a message. Metrics, the schedule and stories with built-in scenes continue.
+- Products stored under the agent checkout still use `.local/renderers/<slug>`. Set the evaluator for separate workspaces in `.local/runtime.json`, as described in [Check the finished cut](#check-the-finished-cut).
+
 ## Choosing narration
 
 Both `run` (sales and editorial) and `render` default to local narration without reading credentials or asking for a provider. They accept `--voice-provider local --voice bm_george` or `--voice-provider openai --voice cedar`. Local runs retain the existing recipe default without a voice override. The OpenAI options are `cedar` (default), `marin` and `ash`. Existing recordings, clips and natural sound keep their own audio. Direct renders have fixed scene durations. Use `run` for automatic timing.

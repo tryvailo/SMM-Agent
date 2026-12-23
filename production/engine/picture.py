@@ -230,35 +230,11 @@ GENERIC = {'footage','card','cta','story','archive'}
 
 
 def renderer(product,cfg):
-    """Only trusted, machine-local extensions may implement nonstandard shots.
-
-    Never load Python from a product checkout, a recipe, or a downloaded asset.
-    """
-    from pathlib import Path
-    import importlib.util
-    import sys
-    import hashlib
-    import re
+    """Nonstandard shots need a studio extension or a renderer approved for this workspace."""
     if all(s['kind'] in GENERIC for s in cfg['scenes']):
         return None
-    root=Path(__file__).resolve().parents[2]
-    product=product.resolve()
-    if product.parent!=root/'products' or not re.fullmatch('[a-z0-9-]+',product.name):
-        raise ValueError('Custom scene unavailable. Use footage, card or cta.')
-    base=root/'.local'/'renderers'/product.name
-    file=base/'__init__.py'
-    if not file.is_file() or file.resolve()!=file:
-        raise ValueError('No trusted renderer for this product')
-    key='_local_renderer_'+hashlib.sha256(str(base).encode()).hexdigest()
-    if key not in sys.modules:
-        spec=importlib.util.spec_from_file_location(key,file)
-        plugin=importlib.util.module_from_spec(spec)
-        sys.modules[key]=plugin
-        try:spec.loader.exec_module(plugin)
-        except Exception:
-            sys.modules.pop(key,None)
-            raise
-    return sys.modules[key]
+    from .extensions import load
+    return load(product)
 
 
 def card(im,shot,block,logo,cfg):

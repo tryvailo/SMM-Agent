@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | renderer {status [--source directory]|install --source directory --digest sha256|remove} | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -153,6 +153,17 @@ function campaign(args,workspace){
     ...(v.slot??[]).map(n=>'--slot='+n),...(v.channel!==undefined?['--channel='+v.channel]:[])]);
 }
 
+function extension(args,workspace){
+  const str={type:'string'};
+  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{source:str,digest:str}});
+  const [action]=positionals;
+  if(positionals.length!==1||!['status','install','remove'].includes(action)||
+     (action==='install')!==(v.digest!==undefined)||(action==='install'&&v.source===undefined)||
+     (action==='remove'&&v.source!==undefined)||(v.digest!==undefined&&!/^[a-f0-9]{64}$/.test(v.digest)))throw Error(usage);
+  return execute('python3',['-B','-m','production.engine.extensions',workspace,action,
+    ...(v.source!==undefined?['--source='+resolve(v.source)]:[]),...(v.digest!==undefined?['--digest='+v.digest]:[])]);
+}
+
 function watcher(args,workspace){
   const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:{type:'string'},public:{type:'boolean'}}});
   if(positionals.length!==1||!['run','schedule','status','stop'].includes(positionals[0])||
@@ -242,6 +253,8 @@ function main([action,...args]){
       return patterns(args,dir);
     case 'campaign':
       return campaign(args,dir);
+    case 'renderer':
+      return extension(args,dir);
     case 'watcher':
       return watcher(args,dir);
     case 'content':
