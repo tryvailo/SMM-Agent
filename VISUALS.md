@@ -70,3 +70,37 @@ node "$agent" campaign render launch --package "$PACKAGE" --slot 2 \
 ```
 
 The renderer rebuilds the board from current inputs, including any [CTA revision](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut) requested with `--improve-cta --max-attempts 1`. The final board follows recorded speech and clip timing. Review the resulting local MP4, subtitles, audio, timeline, storyboard, input hashes and audit under `campaigns/<campaign>/cuts/`. Check text fit, crops and the closing action on a phone. A held cut exits with status 2. Remotion requires overall and click scores of at least 8/10, a passing local audit and no blockers for owner review. Approval and publishing are separate.
+
+## 4. Compare three visual treatments of one finished ad
+
+Start with a verified campaign cut, including a held draft if its audit is current. Set `CUT` to the directory name under `campaigns/launch/cuts/`. The selected campaign, product, package, take, recipe, media and any CTA revision must still match. Use the local Remotion setup above.
+
+```sh
+node "$agent" campaign concepts launch --source "$CUT"
+```
+
+The command checks the source and reuses its recorded voice, exact AAC stream, script, scene boundaries and subtitles. No speech request is made. Two Remotion renders run sequentially. Each new cut receives the local viewer audit. The control uses its saved audit under the same model and rubric version.
+
+| Treatment | Hypothesis |
+|---|---|
+| Control | Retain the existing campaign cut as the reference. |
+| Paper | A steady document on a light background with a small presenter and phrase captions may make the proof easier to read. |
+| Spotlight | A larger presenter in the opening, an animated card and word emphasis may hold attention. |
+
+Open the returned `index.html` in the private campaign's `concepts/` directory. Seek all three videos together, watch without sound and check the action. Each completed experiment has its own folder. Inspect `comparison.json` for the evidence snapshot, source ID, AAC hash, measured motion and ranking. The final encodes are sampled at 8 fps. Pixel changes are descriptive and carry no scoring bonus.
+
+The gate requires the local audit to pass with no blockers, both overall quality and click motivation at least 8/10, and matching source audio, narration, timing and subtitles. Among eligible cuts, click motivation ranks first and overall quality breaks a tie. A tie on both scores or zero eligible cuts returns exit status 2 with no winner. A failed or incomplete run has no valid comparison. Nothing is automatically approved, scheduled or published.
+
+This is a controlled creative comparison. The viewer model reads OCR, transcript and technical evidence. It can vary between runs and cannot measure real clicks, retention or sales. A concept changes several visual choices together, so the result cannot isolate a single cause.
+
+## Reading full scans and sampled reviews
+
+The report separates full scans, sparse visual reviews and missing evidence. If a product has `hook-audit.json`, records must match the ranked ID, platform, creator and brand and be marked visual. Reviewed format counts are unique creators per label. Player timestamps and untimed fragment notes do not enter timing statistics or outlier groups. Caption-only entries do not count as footage.
+
+A full scan reports the first second, seconds 1–3, middle and final three seconds separately. On short clips the opening takes priority. Each phase includes image change, peak time, sampled OCR word count and, for new scans, the most active cell in a 3×3 grid. Changes measure image differences and can come from a cursor, text or camera motion. They cannot identify gaze or confirm an edit.
+
+```sh
+node "$agent" visual-patterns --media /absolute/path/to/approved-clips --fps 8 --faces
+```
+
+The default is 4 fps. Selecting 8 fps also samples OCR every half second in the first three seconds. Omit `--faces` when Vision is unavailable. Higher sampling and spatial measurements require the original approved MP4. Reusing an older scan without media leaves unobserved zones unknown. Run the same command without `--media` for a read-only analysis of cached evidence.

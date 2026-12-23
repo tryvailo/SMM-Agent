@@ -135,3 +135,121 @@ class Visuals(unittest.TestCase):
         self.assertNotIn('<script>', page)
         self.assertIn('&lt;script&gt;', page)
         self.assertIn('2 changes', page)
+
+    def test_sparse_samples_separate_from_timing_and_reach(self):
+        self.rank(['a','b','c','d','e'])
+        for i in (1,2,3,4):
+            (self.base/f'signals/{i}.json').unlink()
+        notes = {str(i):dict(platform='tiktok', creator=a, kind='demo', visual=True,
+                             scene='<script>', times=[.1, .3]) for i,a in enumerate('abcde')}
+        notes['2']['creator']='other'
+        notes['3']['visual']=False
+        notes['4']['times']=[]
+        self.write('hook-audit.json',dict(records=notes))
+        result,path=patterns.snapshot(self.root)
+        group=result['channels']['tiktok']
+        self.assertEqual(group['frame_count'],20)
+        self.assertEqual(group['all']['authors'],1)
+        self.assertEqual(group['visual_authors'],3)
+        self.assertEqual(group['format_authors'],{'demo':3})
+        self.assertEqual(group['sampled_times'],2)
+        self.assertEqual([r['scope'] for r in group['partial']],['sampled','fragment'])
+        self.assertEqual(storyboard.direct(result,entry())['policy'],'defaults')
+        self.assertNotIn('<script>',(path/'patterns.html').read_text())
+
+    def test_high_rate_grid_and_nonoverlapping_phases(self):
+        from production import frames
+        import numpy as np
+        images=np.zeros((32,480,270,3),dtype=np.uint8)
+        images[4:,0:160,180:270]=255
+        stats=frames.measure(images,8)
+        d=patterns.describe(dict(scan(),seconds=4,frames=32,fps=8,ocr=[],**stats))
+        windows=d['windows']
+        self.assertEqual(windows['first_second']['active_zone'],'top-right')
+        self.assertEqual(windows['first_second']['peak_at'],.5)
+        self.assertIsNone(windows['hook']['active_zone'])
+        self.assertNotIn('body',windows)
+        self.assertEqual(sum(w['samples'] for w in windows.values()),31)
+        with self.assertRaises(ValueError):
+            patterns.describe(dict(scan(),activity_3x3=[[1]*9]))
+
+    def test_mid_clip_and_short_opening(self):
+        d=patterns.describe(dict(scan(),seconds=10,frames=40,delta=[0]*40))
+        self.assertEqual(d['windows']['body']['end'],7)
+        self.assertEqual(d['windows']['close']['start'],7)
+        s=patterns.describe(dict(scan(),seconds=.25,frames=1,ocr=[],delta=[0],change_seconds=[]))
+        self.assertIsNone(s['windows']['first_second']['motion'])
+
+    def test_controlled_visual_alternatives(self):
+        from campaign.concepts import treatment
+        report,_=patterns.snapshot(self.root)
+        board=storyboard.direct(report,entry(),timed=True)
+        original=deepcopy(board)
+        light=treatment(board,'paper')
+        dark=treatment(board,'spotlight')
+        self.assertEqual(board,original)
+        self.assertNotEqual(light['shots'][0]['presenter'],dark['shots'][0]['presenter'])
+        for a,b,c in zip(original['shots'],light['shots'],dark['shots']):
+            for field in ['start','end','headline','role','evidence','destination']:
+                self.assertEqual(a[field],b[field])
+                self.assertEqual(a[field],c[field])
+        with self.assertRaises(ValueError):
+            treatment(board,'../escape')
+
+    def test_comparison_pass_tie_and_blockers(self):
+        from campaign.concepts import rank
+        from campaign.concept_page import render
+        def audit(quality,click,blocked=False):
+            return dict(score=quality,passed=quality>=8,blockers=['bad'] if blocked else [],
+                        criteria={'click':dict(score=click,note='<script>')})
+        reports=dict(control=audit(9,7),paper=audit(9,9,True),spotlight=audit(7.9,10))
+        self.assertEqual(rank(reports)['status'],'held')
+        reports['paper']=audit(8,8)
+        result=rank(reports)
+        self.assertEqual(result['winner'],'paper')
+        self.assertNotIn('<p><script>',render(result))
+        reports['spotlight']=audit(8,8)
+        self.assertEqual(rank(reports)['status'],'tie')
+        self.assertIsNone(rank(reports)['winner'])
+        reports['spotlight']=audit(8,9)
+        self.assertEqual(rank(reports)['winner'],'spotlight')
+
+    def test_comparison_rejects_path_traversal_and_missing_cuts(self):
+        from campaign.concepts import source_cut, finish
+        with self.assertRaises(ValueError):
+            source_cut(self.root,'launch','../escape')
+        with self.assertRaises(ValueError):
+            finish(self.root,{},'test','hash',{})
+
+    def test_comparison_verifies_real_inputs_before_selecting(self):
+        from campaign import concepts
+        from campaign.scripts import checksum
+        from production import audience
+        reports={}
+        for name in ('control','paper','spotlight'):
+            folder=self.root/name
+            folder.mkdir()
+            for file in ('voice.wav','subtitles.srt','video.mp4'):
+                (folder/file).write_bytes(name.encode() if file=='video.mp4' else b'fixed')
+            self.write(name+'/timeline.json',dict(frames=10,scenes=[{'start':0}],
+                                                  sha256=checksum(folder/'video.mp4')))
+            grade=9 if name=='paper' else 8
+            criteria={k:dict(score=grade,note='test') for k in (*audience.RUBRIC,'pace','muted')}
+            hashes={p.name:checksum(p) for p in folder.iterdir()}
+            hashes['product.json']='fixed'
+            reports[name]=dict(mode='sales',model='local',version=audience.VERSION,score=grade,
+                               hashes=hashes,criteria=criteria,passed=True,blockers=[])
+        def finish():
+            return concepts.finish(self.root,reports,'source','stream',{'patterns':'id'})
+        with patch.object(concepts,'audio_hash',return_value='stream'), patch.object(
+                concepts,'pixel_check',return_value=dict(windows={'first_second':{'motion':.01}},frames=8,fps=8)):
+            result=finish()
+            self.assertEqual(result['winner'],'paper')
+            self.assertFalse(result['published'])
+            self.assertIn('Selected for owner review',(self.root/'index.html').read_text())
+            with patch.object(concepts,'audio_hash',return_value='replacement'):
+                with self.assertRaisesRegex(ValueError,'timing and audio'):
+                    finish()
+            (self.root/'paper/voice.wav').write_bytes(b'replaced')
+            with self.assertRaisesRegex(ValueError,'input changed'):
+                finish()

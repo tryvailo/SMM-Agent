@@ -58,7 +58,7 @@ def prepare(job,board,blocks,cfg,media,signal):
             for j,img in enumerate(reel):
                 img.save(public/f'proof{a+j}.jpg',quality=97)
             art['capture']=True
-        if s.get('bg'):
+        if s.get('bg') and board.get('concept')!='paper':
             for j,img in enumerate(frames(asset(media,s['bg']),360,640,n,seconds=s['bg_seconds'])):
                 img.save(public/f'bg{a+j}.jpg',quality=83)
             art['background']=True
@@ -72,7 +72,7 @@ def prepare(job,board,blocks,cfg,media,signal):
         shots.append(dict(**{k:v for k,v in direction.items() if k!='evidence'},**art,
                           first=a,last=z,cues=cues,index=i,captionY=b.get('caption_y',1296)))
     levels=np.sqrt(np.mean(signal[:count*STEP].reshape(count,STEP)**2,axis=1))
-    return dict(frames=count,shots=shots,name=cfg['name'],logo=bool(cfg.get('logo')),fps=FPS,
+    return dict(frames=count,shots=shots,concept=board.get('concept'),name=cfg['name'],logo=bool(cfg.get('logo')),fps=FPS,
                 descriptor=cfg['descriptor'],destination=cfg['destination'],disclosure=cfg['disclosure'],
                 levels=np.minimum(1,levels*6).round(3).tolist())
 

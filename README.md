@@ -41,6 +41,10 @@ flowchart LR
     J -->|Optional storyboard| Q
     Q --> R[Local Remotion frames]
     R --> K
+    K -->|Optional fixed script test| S[Control, Paper and Spotlight]
+    S --> T{Eligible unique winner?}
+    T -->|Yes| M
+    T -->|Tie or held| N
     K --> L{Cut passes quality checks?}
     L -->|Pass| M[Owner review]
     L -->|CTA mode, weak click score| O[Revise closing card and voice]
@@ -49,7 +53,7 @@ flowchart LR
     L -->|No| N[Private revision]
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
-    class A,B,C,D,E,F,G,I,J,K,L,N,O,P,Q,R green
+    class A,B,C,D,E,F,G,I,J,K,L,N,O,P,Q,R,S,T green
     class H,M dark
 ```
 
@@ -75,6 +79,14 @@ node ../SMM-Agent/smm.mjs campaign storyboard launch --package "$PACKAGE" --slot
 [Campaign production](AD_SCRIPTS.md#render-a-selected-script-locally) connects a saved script package to the Production Engine. Use local Kokoro narration, an optional prepared video avatar, approved product footage and synchronized captions. The finished MP4 goes through a local quality audit. Passing cuts remain private for owner review.
 
 [Automatic CTA improvement](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut) uses the original audit to revise a weak closing invitation. Add `--improve-cta` after preparing the private action, benefit and destination. The agent tests up to three new cuts and requires at least 8/10 for both click motivation and overall quality, with no blockers. The click score is a local viewer simulation.
+
+### Compare three edits of one script
+
+[Run a visual concept test](VISUALS.md#4-compare-three-visual-treatments-of-one-finished-ad) on a finished campaign cut. The local runner preserves the original audio and subtitles, renders Paper and Spotlight, measures the output at 8 fps and ranks eligible cuts. Compare them in one private browser view. Simulated click scores are estimates.
+
+```sh
+node ../SMM-Agent/smm.mjs campaign concepts launch --source "$CUT"
+```
 
 ## Choose narration
 

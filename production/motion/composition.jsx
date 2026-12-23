@@ -76,7 +76,7 @@ function Invitation({s,destination,t}){
         <Line size={54} width={735} color={lime}>{s.button}</Line>
       </div>}
     {test&&s.lines.map((x,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:20,width:780}}>
-      <span style={{...center,width:64,height:64,borderRadius:'50%',background:lime,fontWeight:700,fontSize:34}}>{i+1}</span>
+      <span style={{...center,width:64,height:64,borderRadius:'50%',background:lime,color:ink,fontWeight:700,fontSize:34}}>{i+1}</span>
       <Line size={50} width={685}>{x}</Line>
     </div>)}
   </div>;
@@ -92,10 +92,61 @@ function Subtitle({s,frame}){
     </Line>
   </div>;
 }
-function Film({shots,frames,name,descriptor,destination,logo,disclosure,levels}){
+// Two alternate art directions share the exact message, evidence, captions and audio.
+function Concept({s,shots,frame,t,k,entry,name,logo,descriptor,disclosure,destination,levels,concept}){
+  const light=concept==='paper';
+  const fg=light?ink:paper,accent=light?blue:'#fff285';
+  const action=s.layout==='cta',proof=s.layout==='evidence',replay=s.role==='replay';
+  const size=light?168:(s.role==='hook'?318:272);
+  const id=String(s.index+1).padStart(2,'0');
+  const position=light?{left:77,top:207}:{left:930-size,top:211};
+  const ratio=light?1.025:.92+.08*entry;
+  return <AbsoluteFill style={{fontFamily:font,color:fg,background:light?'#f5f3ea':'#201444'}}>
+    {!light&&s.background&&<Img src={staticFile('bg'+frame+'.jpg')} style={{...box(0,0,1080,1920),objectFit:'cover',opacity:.34}}/>}
+    {!light&&<AbsoluteFill style={{background:'linear-gradient(160deg,#3021b690 0%,#231744bb 48%,#0f0b28 86%)'}}/>}
+    {light&&<div style={{...box(0,0,1080,1920),background:'radial-gradient(#21337b20 1.7px,transparent 2px)',backgroundSize:'27px 27px'}}/>}
+    <div style={{...box(light&&s.portrait?273:78,light?217:235,light?660:460,176)}}>
+      <div style={{display:'flex',alignItems:'center',gap:16}}>
+        {logo&&<Img src={staticFile('logo.png')} style={{width:70,height:70,borderRadius:16}}/>}
+        <Line width={light?450:340} size={54} color={fg}>{name}</Line>
+      </div>
+      <Line size={34} width={light?612:465} color={accent} style={{marginTop:18}}>{s.destination&&!action?destination:descriptor}</Line>
+    </div>
+    {s.portrait&&<div style={{position:'absolute',...position,width:size,height:size,borderRadius:light?'50%':56,
+      border:'6px solid '+accent,overflow:'hidden',transform:light?'none':'rotate(3deg)'}}>
+      <Img src={staticFile('person'+frame+'.jpg')} style={{width:'100%',height:'100%',objectFit:'cover'}}/>
+    </div>}
+    <div style={{...box(78,light?407:425,light?875:450,54),display:'flex',gap:20,alignItems:'center'}}>
+      <Line size={34} width={140} color={accent}>{id+' / '+String(shots.length).padStart(2,'0')}</Line>
+      <div style={{flex:1,height:7,background:light?'#ccd1e4':'#ffffff26'}}>
+        <div style={{height:7,width:100*(s.index+k)/shots.length+'%',background:accent}}/>
+      </div>
+    </div>
+    <Line size={light?99:87} width={light?885:870} color={fg}
+      style={{position:'absolute',top:light?495:563,left:79,letterSpacing:'-0.03em',
+        transform:'translateX('+((1-entry)*(light?-24:64))+'px)',fontStyle:light?'normal':'italic'}}>{s.headline}</Line>
+    <div style={{...box(78,light?655:671,876,540),borderRadius:light?12:46,background:paper,overflow:'hidden',
+      outline:light?'3px solid #243561':'5px solid '+accent,boxShadow:light?'14px 15px 0 #243561':'0 22px 66px #0006',
+      transform:'scale('+ratio+')'}}>
+      {action?<Invitation s={s} destination={destination} t={t}/>:proof?<Evidence s={s} frame={frame} k={k}/>:<Message s={s} t={t}/>}
+    </div>
+    <Subtitle s={s} frame={frame}/>
+    <div style={{...box(78,1401,876,70),...center}}>
+      <Line size={34} width={866} color={fg} weight={500}>{s.qualifier||disclosure}</Line>
+    </div>
+    <div style={{...box(78,1490,876,73),...center,gap:25}}>
+      {replay&&<Line size={32} width={430} color={accent}>{s.label}</Line>}
+      {light?<div style={{display:'flex',alignItems:'center',gap:8}}>{Array.from({length:23},(_,j)=>
+        <div key={j} style={{width:7,background:blue,height:6+48*(levels[frame+j-11]||0)}}/>)}</div>:<Wave levels={levels} frame={frame}/>}
+    </div>
+  </AbsoluteFill>;
+}
+function Film(props){
+  const {shots,frames,name,descriptor,destination,logo,disclosure,levels}=props;
   const frame=useCurrentFrame();
   const s=shots.find(x=>frame>=x.first&&frame<x.last);
   const t=frame-s.first,k=t/(s.last-s.first),entry=ease(t/s.entry_frames);
+  if(props.concept)return <Concept {...props} {...{s,frame,t,k,entry}}/>;
   const lead=s.presenter==='lead',faceSize=lead?280:190;
   const action=s.layout==='cta',proof=s.layout==='evidence',replay=s.role==='replay';
   const emphasis=s.headline.split(' ');
