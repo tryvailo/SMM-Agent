@@ -9,6 +9,7 @@ import wave
 import numpy as np
 
 from .engine import audio, narration
+from .reel_ending import end_card, end_mix
 from .reel_plan import FPS, check_times, number, require, words
 
 
@@ -112,8 +113,14 @@ def score(clip, i, volume):
         part += volume*envelope*(np.sin(phase)+.32*np.sin(phase*2.001))
 
 
-def assemble(profile, timeline, tasks, out, selected):
-    takes, clips, titles = [], [], []
+def srt_for(shots):
+    return ''.join(f"{c['index']+1}\n{audio.stamp(c['start']/FPS)} --> "
+                   f"{audio.stamp(c['end']/FPS)}\n{c['text']}\n\n"
+                   for shot in shots for c in shot['cues']).rstrip()+'\n'
+
+
+def assemble(profile, timeline, tasks, out, selected, ending=None):
+    takes, clips = [], []
     start = 0
     for i, (shot, task) in enumerate(zip(timeline[:-1], tasks)):
         path = Path(task['output'])
@@ -135,8 +142,6 @@ def assemble(profile, timeline, tasks, out, selected):
             cue.update(start=cursor, speechEnd=end,
                        end=max(end, cursor+math.ceil(FPS*len(cue['text'])/profile['cps'])))
             cursor = cue['end']
-            titles.append(f"{cue['index']+1}\n{audio.stamp(cue['start']/FPS)} --> "
-                          f"{audio.stamp(cursor/FPS)}\n{cue['text']}\n")
         minimum = shot['minFrames']
         if 'timer' in shot:
             wait = shot['end']-shot['timer']
@@ -155,16 +160,16 @@ def assemble(profile, timeline, tasks, out, selected):
             score(clip[:(shot.get('timer', end)-start)*audio.STEP], i, level)
         clips.append(clip)
         start = end
-    timeline[-1].update(start=start, end=start+math.ceil(profile['outro']*FPS))
+    timeline[-1] = end_card(profile, start, timeline[-2]['cues'][-1]['index']+1, ending)
     check_times(timeline, profile)
-    clips.append(np.zeros((timeline[-1]['end']-start)*audio.STEP, dtype=np.float32))
+    clips.append(end_mix(timeline[-1], ending))
     audio.wav(out/'voice.wav', np.concatenate(clips))
     sheet = dict(provider=selected['provider'], voice=selected['voice'], takes=takes)
     (out/'takes.json').write_text(json.dumps(sheet, indent=2, ensure_ascii=False)+'\n')
-    return timeline, selected, '\n'.join(titles)
+    return timeline, selected, srt_for(timeline)
 
 
-def connected(profile, timeline, out, args, root):
+def connected(profile, timeline, out, args, root, *, ending=None):
     sheet = getattr(args, 'takes', None)
     if sheet:
         require(not args.voice_provider and not args.voice, 'Choose takes or synthesis')
@@ -184,4 +189,4 @@ def connected(profile, timeline, out, args, root):
             selected['cached'] = len(tasks)-selected['requests']
         else:
             audio.synthesize(tasks, root/'.local'/'voice')
-    return assemble(profile, timeline, tasks, out, selected)
+    return assemble(profile, timeline, tasks, out, selected, ending)

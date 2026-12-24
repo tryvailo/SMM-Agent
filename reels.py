@@ -29,7 +29,9 @@ def run(args):
     require(not args.takes or ('montage' in profile and args.mode == 'render'
                               and not args.voice_provider and not args.voice),
             'Use --takes alone for a montage render')
-    timeline = schedule(data, profile)
+    from production.reel_ending import end_voice
+    ending = end_voice(profile, base)
+    timeline = schedule(data, profile, ending=ending)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False, mode=0o700)
     save(out/'brief.json', data)
@@ -43,7 +45,7 @@ def run(args):
     if args.mode == 'render':
         for tool in (['ffmpeg', 'ffprobe'] + ([] if args.takes else ['node'])):
             require(shutil.which(tool), f'Missing dependency: {tool}')
-        timeline, voice, srt = record(data, profile, timeline, out, args)
+        timeline, voice, srt = record(data, profile, timeline, out, args, ending=ending)
     save(out/'timeline.json', timeline)
     if voice:
         if 'montage' in profile:
@@ -59,11 +61,15 @@ def run(args):
         credits = [f"{s['credit']} · {s['locator']} · {s['rights']} · {s['limits']}"
                    for s in data['sources'].values()]
         credits.append(f"Synthetic speech · {voice['provider']} · {voice['voice']}")
+        if ending is not None:
+            credits.append('Closing voice · ' + words(profile['montage']['endVoice']['credit']))
         (final/'Credits.md').write_text('\n\n'.join(credits)+'\n')
     report = dict(title=data['title'], format=data['format'], project=profile['name'],
                   timing='recorded' if voice else 'estimated', frames=timeline[-1]['end'],
                   seconds=timeline[-1]['end']/FPS, narration=voice, editorial='pending',
                   technical='decoded' if voice else 'preview', publication='private review only')
+    if ending is not None:
+        report['endVoice'] = profile['montage']['endVoice']
     if voice:
         if 'montage' in profile:
             from production.reel_audit import audit

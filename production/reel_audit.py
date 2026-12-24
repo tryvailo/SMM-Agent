@@ -6,16 +6,12 @@ from PIL import Image
 
 from .engine import audio
 from .reel_cut import caption, plate
+from .reel_ending import end_card, end_mix, end_voice
+from .reel_voice import srt_for
 from .reel_plan import FPS, check_times, require
 
 
-def srt_for(shots):
-    return ''.join(f"{c['index']+1}\n{audio.stamp(c['start']/FPS)} --> "
-                   f"{audio.stamp(c['end']/FPS)}\n{c['text']}\n\n"
-                   for shot in shots for c in shot['cues']).rstrip()+'\n'
-
-
-def sound_check(movie, shots):
+def sound_check(movie, shots, ending=None):
     mix = audio.decode(movie.parent.parent/'voice.wav')
     output = audio.decode(movie)
     n = shots[-1]['end']*audio.STEP
@@ -30,6 +26,12 @@ def sound_check(movie, shots):
             b = shot['end']*audio.STEP
             require(not np.any(mix[a:b]) and np.max(abs(output[a+1024:b-1024])) < .001,
                     'Sound during timer or end card')
+    if ending is not None:
+        start = shots[-1]['start']*audio.STEP
+        expected = end_mix(shots[-1], ending)
+        require(np.max(abs(mix[start:]-expected)) < .0002, 'End voice missing or changed')
+        require(np.mean((output[start:n]-expected)**2) < .025*np.mean(expected**2),
+                'Encoded end voice missing or changed')
     return peak
 
 
@@ -37,7 +39,11 @@ def audit(data, profile, base, shots, folder):
     check_times(shots, profile)
     require((folder/'subtitles.srt').read_text() == srt_for(shots), 'SRT mismatch')
     movie = folder/'video.mp4'
-    peak = sound_check(movie, shots)
+    ending = end_voice(profile, base)
+    require(shots[-1] == end_card(profile, shots[-1]['start'],
+                                  shots[-2]['cues'][-1]['index']+1, ending),
+            'End card cue mismatch')
+    peak = sound_check(movie, shots, ending)
     # Compare the caption band and end plate against reference pixels on every frame.
     # Re-encoding introduces minor RGB rounding and chroma differences.
     expected = np.asarray(plate(data, profile, base, shots[-1]).resize((360, 640)), dtype=np.int16)
@@ -48,7 +54,7 @@ def audit(data, profile, base, shots, folder):
     with subprocess.Popen(command, stdout=subprocess.PIPE) as reader:
         try:
             for shot in shots:
-                if shot['cues']:
+                if 'scene' in shot:
                     from .reel_montage import layout
                     frame = layout(data, profile, base, shot)[0](0)
                     def band(im):
@@ -59,7 +65,7 @@ def audit(data, profile, base, shots, folder):
                     raw = reader.stdout.read(count)
                     require(len(raw) == count, 'Missing decoded frame')
                     actual = np.frombuffer(raw, dtype=np.uint8).reshape(640, 360, 3)
-                    if shot['cues']:
+                    if 'scene' in shot:
                         index = next((c['index'] for c in shot['cues'] if c['start'] <= tick < c['end']), None)
                         delta = np.abs(actual[524:]-refs.get(index, blank))
                         require(np.mean(delta.max(axis=2) > 80) < .008, f'Caption mismatch at frame {tick}')

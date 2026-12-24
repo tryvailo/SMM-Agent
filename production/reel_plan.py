@@ -60,7 +60,7 @@ def validate(data, profile, base):
     require(data['format'] in FORMATS, 'Invalid format')
     if 'montage' in profile:
         config = profile['montage']
-        require(isinstance(config, dict) and set(config) <= {'music', 'labels', 'muted', 'light', 'storyGap'},
+        require(isinstance(config, dict) and set(config) <= {'music', 'labels', 'muted', 'light', 'storyGap', 'endVoice'},
                 'Unsupported montage settings')
         number(config.get('music', 0), 0, .025)
         number(config.get('storyGap', profile['breath']), .1, profile['limit'])
@@ -136,7 +136,7 @@ def check_times(timeline, profile):
     require(previous <= profile['limit'] * FPS, 'Duration exceeds project limit')
 
 
-def schedule(data, profile, lengths=None):
+def schedule(data, profile, lengths=None, *, ending=None):
     """Integer frames. Use estimates for preview and actual samples for final timing."""
     shots = []
     cursor = 0
@@ -172,6 +172,10 @@ def schedule(data, profile, lengths=None):
                 cursor += math.ceil(FPS * (profile['gap'] if reveal else profile['breath']))
             cursor = max(cursor, start + shot.get('minFrames', math.ceil(hold * FPS)))
             shots.append(dict(shot, end=cursor))
-    shots.append(dict(start=cursor, end=cursor+math.ceil(FPS*profile['outro']), cues=[]))
+    from .reel_ending import check_duplicate, end_card
+    card = end_card(profile, cursor, index, ending)
+    if card['cues']:
+        check_duplicate(shots, card['cues'][0]['text'])
+    shots.append(card)
     check_times(shots, profile)
     return shots

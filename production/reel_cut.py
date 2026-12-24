@@ -132,9 +132,9 @@ def preview(data, profile, base, timeline, out):
                     out / f"{cue['index'] if cue else 'end'}-{width}.png")
 
 
-def record(data, profile, timeline, out, args):
+def record(data, profile, timeline, out, args, *, ending=None):
     if 'montage' in profile:
-        return connected(profile, timeline, out, args, ROOT)
+        return connected(profile, timeline, out, args, ROOT, ending=ending)
     require(args.voice_provider, 'Choose --voice-provider local or openai explicitly')
     require(profile['language'] == 'en', 'Current speech adapters support English only')
     args.voice = words(args.voice if args.voice is not None else profile['voices'][args.voice_provider])

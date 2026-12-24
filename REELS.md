@@ -49,6 +49,12 @@ The same `reels.py` commands support moving archival images, side-by-side eviden
 
 The light color sets the center of a gradient over the background. Labels default to the project name. Keep names and quiz titles short enough for one line. Omit music for silence or choose an original motif level from 0 to 0.025. There is no music during the countdown or end plate. The story gap follows each documentary take. The last take and each explanation get at least the profile gap. The breath setting can add space inside a detected sentence pause without speeding up speech.
 
+### Optional end-card recording
+
+Set `montage.endVoice` in the profile to a single object with four strings. Use `file` for the name of an approved mono 48 kHz 16-bit PCM WAV beside the profile (up to 2 MB), `sha256` for its lowercase SHA-256 digest, `text` for the verbatim line and `credit` for its attribution. To compute the digest on macOS, run `shasum -a 256 close.wav` with your filename. Keep this recording out of the scene cues and the take sheet. Without the setting the card stays silent.
+
+Planning checks the file, duplicate speech and fit. Rendering places the recording ten frames into the existing card, leaving at least a quarter second after the cue. It uses the same file with any narrator and on offline replay, with no additional synthesis. The cue appears in the timeline, script and SRT. The picture stays clear of burned-in text. Check the credit, listen to the final transition and confirm the last word is complete. The decoded audit checks the clip against the approved recording while countdowns remain silent.
+
 ### Direct an image
 
 Keep `image` and `proofImage` for single stills. Replace either with `layers` or `proofLayers`, respectively, for a camera move, a timed cut or a comparison. Use `proofTitle` to change the heading on a quiz answer. Here is the visual portion of a quiz scene. The editor supplies the scan and a verified source named `register`.

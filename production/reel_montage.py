@@ -172,7 +172,7 @@ def montage_frames(data, profile, base, timeline, panels=None):
         for tick in sorted(points) if panels else range(shot['end']-start):
             frame = render(tick)
             cue = next((c for c in shot['cues'] if c['start'] <= start+tick < c['end']), None)
-            if cue:
+            if cue and 'scene' in shot:
                 frame = caption(frame, data, profile, cue)
             if panels:
                 for width in (360, 390):

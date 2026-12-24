@@ -27,7 +27,7 @@ For a price, verify the auction house, lot number, photo, quantity, size, condit
 - Use the active product's approved archive style, voice selection and end card. Preserve natural speech. Keep the question visible without sound. Display three stable choices together above the caption area. Keep the option letters and order unchanged through the answer.
 - Start the thinking time after the last clue and all choices are visible. Start after the last spoken clue AND its subtitle. Use the profile’s quiet interval for a simple choice, search, calculation or comparison. Choose by difficulty, never by round number. Repeated key letters are fine. Extend any round that still feels rushed. Use a quiet progress line. Hide the answer in the crop, captions, cover, reflections and sound until the reveal. Preserve the original record.
 - Reveal by letter and answer text with a second visual cue such as an outline. Reserve a single accent per round. Hold the proof about six seconds. Enlarge the decisive detail, then show where it belongs. Label editorial transcriptions and reconstructions accurately.
-- Use the project duration limit including the end card. Retain the product's caption placement and test it at phone size. Keep the end card separate and free of speech.
+- Use the project duration limit including the end card. Retain the product's caption placement and test it at phone size. Finish the answer and pause before the end card. Keep it silent unless the profile supplies an [approved closing recording](REELS.md#optional-end-card-recording).
 
 ## Reading and pacing for older viewers
 
