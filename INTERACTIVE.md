@@ -36,6 +36,13 @@ For a price, verify the auction house, lot number, photo, quantity, size, condit
 - Enlarge a decisive image detail or transcribe it visibly. Never rely on reading a curved edge. Use a clear progress line, no flashing or urgent countdown, and retain the key on the private scorecard. The cover and first frame must protect every answer.
 - Verify every round at 360 and 390 CSS pixels wide. Test silently through the timer, then listen at normal speed. Measure the interval from the end of the final clue and its subtitle to the first answer. Check captions, overflow, source, key and transition gaps. Repeat on the exported file after any change. Record the evidence, including whether platform overlays or actual viewers were tested. Treat these defaults as editorial choices, not age-based research.
 
+## Test the task before setting the timer
+
+1. Cover the evidence and read the narration, titles and options. If every answer follows from a formula or another episode, change the clues. Next show the picture alone. A deliberate search should leave a real choice about which detail or event matters. Save a close-up isolating the correct line for the explanation.
+2. Give the viewer one operation at a time. Avoid combining handwriting, translation, calculation and comparison within one countdown. Identify the event or price basis, keep the choices steady and state the answer by name or amount. When the comparison matters, keep both objects in view.
+3. Measure quiet time from the latest of the visible choices, the end of the last spoken clue and its caption. Stop at the earliest audible or visible reveal. If the answer is obvious early, repair the task before extending the timer. If the source is too small, enlarge it before allowing more time.
+4. Check the cover, post, later rounds and [other episodes in the batch](REELS.md#review-a-series-as-a-set) for spoilers. Save a timecode for each choice and reveal. Recheck the new cut at normal speed and muted.
+
 ## Review before handoff
 
 Play each round muted. Stop before the reveal, make a choice and check for leaks. Replay with sound. Compare the key with the source, answer text, spoken number and subtitle. Check the first and last words, timer duration, reading speed, safe areas and source visibility. Log timecodes, changes and a second viewing. Repeat after a failed check.

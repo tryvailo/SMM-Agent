@@ -41,6 +41,10 @@ For a campaign, `campaign plan` produces the route. `campaign handoff` reads one
 | Interactive | Verified answers, three fair rounds, reveal timing, readable clues and rights. Apply the editorial idea check and [round rules](INTERACTIVE.md). | [Companion](REELS.md) with phone proof and manual review. Private bundle |
 | Educational or storytelling | Document an audience question, a sourced example or authorized account and a clear resolution. | Editor brief. Choose a compatible recipe separately before production |
 
+For editorial stories and interactive rounds, run the [Cold Viewer Test](EDITORIAL.md#cold-viewer-test) before narration and on the exact export. Resolve any missing causal link before recommending the cut for approval. Record self-review and independent feedback separately.
+
+For a series, [compare the exact cuts together](REELS.md#review-a-series-as-a-set). Check that the opening question is answered by the evidence, listen without the picture and run the [interactive task test](INTERACTIVE.md#test-the-task-before-setting-the-timer) where applicable. Include the version and observed coverage with every recommendation.
+
 **Format-specific checks.** A named comparison or alternative needs separate dated evidence for each product under the same conditions. A before/after shot needs the same input and framing. A trend adaptation needs rising visual evidence for the same topic, channel, placement and format from at least two independent creators. A staged demonstration must be identified. Check release dates, versions and availability for updates. Never substitute a different format when evidence is missing.
 
 **Production boundaries.** Built-in narration currently requires English. The campaign router ends other languages at planning. `run`, weekly rendering and the companion have their own inputs. They do not import selected campaign scripts. For a one-off assignment with an already approved brief, reuse that brief directly and apply the same editorial checks once.

@@ -85,6 +85,24 @@ Read the whole draft aloud. Write down the opening question, the decisive detail
 
 Map the draft to the archive only after this check. Both hooks must lead to the same story. Several beats can share one fact. A final fact can supply the answer before a closing question. Recheck the complete narrative after every edit, including automated line substitutions.
 
+## Cold Viewer Test
+
+Run this comprehension check on **each** editorial story. Save a [private test record](templates/cold-viewer.md) per revision. The idea score predicts potential. This check asks whether a person can actually follow the story.
+
+1. **Before recording**, give someone unfamiliar with the topic the continuous script without its working title, post copy, prior episodes, notes or sources. Ask for the subject and question after the opening, then a one-sentence retelling after one read. Keep the expected answer private until the retelling is recorded. If working alone, simulate the check and label the result as self-review.
+2. **After export**, use the actual file on a phone-sized screen. Test the first three seconds muted, then play once at normal speed with sound, without pausing or explaining. Collect the retelling before any replay. Check the full muted version separately. Use a fresh reviewer for an independent second pass when available. For text, use the published layout and lead.
+3. **Compare** the viewer's account with the source and script. Can they identify the actor or object, the problem and its stakes, the decisive clue, the outcome and why it follows? Could they distinguish a claim from a finding? For a quiz check each round's question, choices, correct answer and explanation. Preserve time to think before revealing the answer.
+4. **Repair the first break.** Log the line or timecode and the mistaken inference. Explain a necessary term in plain language, connect a number to its unit or baseline, identify the speaker, or supply a missing cause. Cut a distraction before adding more copy. If the only explanation is tiny print, move it into the spoken story and captions. Resolve the opening question before any invitation to respond or follow.
+5. **Retest the revised story** from the beginning. Record the exact export, coverage and remaining uncertainty. Missing context, a misleading inference, or an answer to a different question blocks editorial acceptance regardless of the average score. Target at least 9/10 for comprehension or the higher project floor. A clear retelling with only minor friction can earn nine. A missing causal link requires a rewrite. Automated checks and self-review cannot establish real audience understanding or retention. Keep technical readiness and publication permission separate.
+
+### Compare the promise with the evidence
+
+Write down the opening question and the narrowest answer the source supports. Time the first action that changes the situation and the moment the viewer can answer. If the action works before the background, try that order. Keep a witness’s account, a measurement, a decision and any uncertainty distinct. Explain why the outcome follows before the final question. A strong opening that implies a more conclusive ending than the record supports needs revision.
+
+Listen once without looking at the picture. Note any missing name, event, unit, comparison or consequence. A visual search may require the picture, but the task and the spoken answer should make sense by ear. Repeat with sound muted and no surrounding copy. If the result depends on following a finger-sized document and a dense caption at the same time, separate the two, enlarge the evidence and hold it. Flag captions over 16 characters per second for inspection when competing with evidence. Count displayed characters including spaces over cue duration. This diagnostic does not change the product ceiling or predict viewer performance.
+
+Record the first failure and the smallest effective correction. Recheck both sides of every splice for syllables, pauses, highlights and captions. Keep narration at recorded speed. Recheck the full opening and resolution after changing their order. A missing cause, a prematurely exposed answer or a conflicting date blocks acceptance even when the export meets every technical limit.
+
 ## Prepare a story from primary material
 
 | Step | How to decide | What gets saved |

@@ -87,6 +87,10 @@ Keep `image` and `proofImage` for single stills. Replace either with `layers` or
 - `from` and `to` select zoom (1–6), horizontal and vertical position (0–1 over the available travel). Default start is [1, 0.5, 0.5]. Omit the end to keep the start. All question layers remain present throughout. Motion stops before the timer. Check readable clues and actual visibility by eye.
 - Optional `span` gives start and end fractions within a story or reveal. Use [0, 0.5] and [0.5, 1] for successive views. At least one layer must cover each frame. Each proof layer gets the profile proof hold. Question layers always span the full shot.
 
+### Check comprehension
+
+Run the [Cold Viewer Test](EDITORIAL.md#cold-viewer-test) on the script before paying for speech and on each revised MP4 before handoff. Save the [record](templates/cold-viewer.md) outside the delivery ZIP. A successful render does not score comprehension.
+
 ### Record and revise
 
 Use explicit provider flags on the first render. The private output includes one WAV per spoken group, `takes.json`, estimated panels and `recorded-panels` for measured timing. Review both phone sizes. Split subtitles in the speech or explain array. A whole array is spoken together. Keep groups under a minute. Numbered marks in the take sheet are estimated seconds from the raw take start, one per caption transition. Listen and adjust them before signing off. Keep a copy of the original take sheet.
@@ -100,3 +104,12 @@ This command reuses the selected recordings offline. Supply no provider or voice
 If the adapter rejects a take, the run stops. The message identifies the group in reading order and the zero-based WAV name. A story has one group per scene. For quizzes count the question and answer separately, starting with group 1 for the first question. Compare the indicated speech or explain array in the failed cut's `brief.json` with the source. Check spoken numbers, names and abbreviations. Keep transcript verification on. After correcting the issue and confirming the original spending authorization still applies, run the same provider and voice from the same project root into a **new** output directory. Verified unchanged groups are reused from the private cache. The failed group has no verified take. Include failed attempts in your budget log and confirm actual billing with the provider.
 
 An export checks the timeline and SRT, decodes every video frame, compares the caption region and end card, and checks the mix for clipping, encoding drift and quiet intervals. An incomplete render has no successful report. Compare the words to the audio and sources yourself. Check rights, visual spoilers, overlaps and platform overlays before distribution. Never share private takes or source scans in a review ZIP.
+
+## Review a series as a set
+
+Keep a private ledger of stable episode ID, revision, duration, file hash, opening question, decisive object or source ID, answer and reveal time. Compare across formats and earlier batches. Match feedback to a version before interpreting it. Mark ambiguous references as unresolved.
+
+- Replace a repeated object and answer when it would give away a later round. If a different question genuinely adds evidence, separate the appearances and put a challenge ahead of the explanation. Record that order in the handoff without scheduling anything.
+- Use the [viewer record](templates/cold-viewer.md) for each revised cut. Decide whether to keep it, change presentation or order, replace a round, or rebuild the narrative. Record the first confusing timecode and evidence for the decision. Retest the fix and its neighbours.
+- Decode every selected video and audio stream. Compare the actual timing, subtitle text, spoken figures, proof in the picture and final question. Verify the configured closing line appears once when enabled. Check the post, cover, description, source credits and all preview offsets against this revision.
+- Extract the final bundle offline. Verify one selected revision per ID, file counts and hashes against the private ledger. Check every local link, player and format filter. Keep work files, keys, raw takes and review notes outside the bundle. State what was sampled, what was watched in full, any missing device or viewer evidence and whether publication rights remain open.
