@@ -6,7 +6,7 @@ import subprocess
 
 from campaign.scripts import fingerprint
 from .alerts import growth
-from . import clip_review, media_signals, evidence_review, story_mechanics
+from . import hook_lab, clip_review, media_signals, evidence_review, story_mechanics, ending, opening as hook_review
 from .collect import collect, account
 from .score import rank
 from .scripts import DEVICES
@@ -49,19 +49,35 @@ def context(folder, post, library):
     return source
 
 
-SECTIONS=('hook','claim','conflict','structure','hypothesis','test')
+END_KINDS=('structure','hypothesis')
+SECTIONS=('hook','claim','conflict',*END_KINDS,'test')
 KINDS=set(SECTIONS)
 
 
 def review_schema(sample):
     """Ask about each part of the story once. An empty slot means abstention."""
+    if sample.get('draft_hooks'):
+        return hook_lab.DRAFT_SCHEMA
+    if sample.get('hook_only'):
+        return hook_review.schema(sample)
     ids=sorted(row[0] for row in sample['evidence'])
     fields=dict(device=dict(enum=[*DEVICES,None] if sample['opening'] else [None]))
-    for kind in SECTIONS:
+    sections=SECTIONS
+    if sample.get('ending_only'):
+        fields={}
+        sections=END_KINDS
+    for kind in sections:
+        allowed=ids
+        if kind in END_KINDS and sample.get('ending_pair'):
+            # Keep the visual comparison local to the pair. The writer may
+            # abstain or add supporting speech, overlay and screen references.
+            allowed=[k for k in ids if not k.startswith('V') or k in sample['last_frames']]
+        if kind=='claim':
+            allowed=[k for k in ids if k.startswith(('S','O'))] or ids
         fields[kind]=dict(type='object',additionalProperties=False,required=['text','refs'],
                           properties=dict(text=dict(type='string',maxLength=320),
-                                          refs=dict(type='array',items=dict(type='string',enum=ids),
-                                                    maxItems=4)))
+                                          refs=dict(type='array',items=dict(type='string',enum=allowed),
+                                                    maxItems=1 if kind=='claim' else 4)))
     return dict(type='object',additionalProperties=False,required=list(fields),properties=fields)
 
 
@@ -69,8 +85,13 @@ def unpack(answer):
     # Older local adapters may still return the flat list.
     if not isinstance(answer,dict) or 'findings' in answer:
         return answer
+    findings=unpack_sections(answer,SECTIONS)
+    return dict(device=answer['device'],findings=findings)
+
+
+def unpack_sections(answer,sections):
     findings=[]
-    for kind in SECTIONS:
+    for kind in sections:
         if kind=='conflict' and kind not in answer:
             continue
         slot=answer[kind]
@@ -79,7 +100,7 @@ def unpack(answer):
         if not isinstance(slot,dict) or set(slot)!={'text','refs'}:
             raise ValueError('Malformed clip section')
         findings.append(dict(kind=kind,**slot))
-    return dict(device=answer['device'],findings=findings)
+    return findings
 
 
 def validate(answer, ids):
@@ -126,7 +147,56 @@ def batches(evidence):
         yield group
 
 
-def assess(folder, data, language, engine):
+def instructions(sample):
+    if sample.get('draft_hooks'):
+        return hook_lab.WRITER
+    if sample.get('hook_only'):
+        return hook_review.RULES
+    return ending.RETRY_RULES if sample.get('ending_only') else clip_review.RULES
+
+
+def retry_ending(generate, sample, data):
+    """One restricted retry. A failure cannot invalidate a usable primary review."""
+    request=ending.retry_sample(sample)
+    try:
+        answer=generate(request)
+        if not isinstance(answer,dict) or set(answer)!=set(END_KINDS):
+            raise ValueError()
+        items=unpack_sections(answer,END_KINDS)
+        _,items=validate(dict(findings=items),set(request['last_frames']))
+        accepted,excluded=clip_review.check(items,sample,data)
+        return accepted,excluded,'ok' if accepted else 'insufficient_evidence'
+    except (ValueError,KeyError,TypeError,IndexError):
+        return [],[],'invalid_response'
+    except (RuntimeError,OSError,subprocess.SubprocessError):
+        return [],[],'unavailable'
+
+
+def review_opening(generate, data, language):
+    rows=hook_review.window(data['evidence'],data['duration'])
+    request=hook_review.request(rows,language,data['duration'])
+    if request is None:
+        return None,None
+    request,tracks=hook_lab.separate(request,rows,data.get('opening_details',{}))
+    try:
+        response=generate(request)
+        if not isinstance(response,dict):
+            raise ValueError('Invalid opening')
+        response=response.copy()
+        question=response.pop('viewer_question','')
+        item,review=hook_review.evaluate(response,request,rows,data.get('checks',[]))
+    except (ValueError,KeyError,TypeError,IndexError):
+        item,review=None,dict(status='invalid_response')
+    except (RuntimeError,OSError,subprocess.SubprocessError):
+        item,review=None,dict(status='unavailable')
+    if item and not hook_lab.supported(item['text'],item['refs'],request['evidence']):
+        item,review=None,dict(status='rejected',reason='uncertain_object')
+    if item:
+        review['retention']=hook_lab.hypothesis(review['technique'],item,question,request['evidence'])
+    return item,dict(review,**tracks,included=[c[0] for c in request['evidence']])
+
+
+def assess(folder, data, language, engine, profile=None):
     result = dict(status='disabled',engine=None,findings=[],device=None,reviewed=0)
     if engine=='off':
         return result
@@ -153,6 +223,28 @@ def assess(folder, data, language, engine):
             return 'needs_model'
         device,items=validate(unpack(answer),set(ids))
         clean,excluded=clip_review.check(items,sample,data)
+        if (engine=='llama' and sample.get('ending_pair')
+                and all(cues for _,cues in sample['ending_pair'])
+                and any(e['kind'] in END_KINDS for e in excluded)
+                and not any(f['kind'] in END_KINDS for f in clean)):
+            extra,failed,status=retry_ending(generate,sample,data)
+            result['ending_retry']=dict(status=status,accepted=[e['kind'] for e in extra])
+            clean.extend(extra)
+            excluded.extend(failed)
+        if engine=='llama' and sample['opening'] and data.get('opening',{}).get('visual'):
+            hook,review_meta=review_opening(generate,data,language)
+            if review_meta:
+                result['opening_review']=review_meta
+            if hook:
+                clean=[hook]+[f for f in clean if f['kind']!='hook']
+                device=hook_review.device(review_meta['technique'])
+                review_meta['experiment']=hook_lab.drafts(generate,profile or {},review_meta)
+            elif review_meta:
+                # A rejected detail must not re-enter via the full-clip fallback.
+                visual=[(r['ref'],r['time'],r['text']) for r in review_meta['tracks']['scene']]
+                clean=[f for f in clean if f['kind']!='hook' or (
+                    not ({k[0] for k in f['refs']} >= {'S','O'}) and
+                    hook_lab.supported(f['text'],f['refs'],visual))]
         if sample['opening'] and any(item['kind']=='hook' for item in clean):
             result['device']=device
         result.update(findings=clean,excluded=excluded,reviewed=1)
@@ -173,7 +265,7 @@ def assess(folder, data, language, engine):
                 configured = False
             if not configured:
                 return dict(result,status='needs_model')
-            with local_model(folder,system=rules,response_schema=review_schema) as (name,generate):
+            with local_model(folder,system=instructions,response_schema=review_schema) as (name,generate):
                 result['model']=name
                 result['status'] = review(generate)
     except (ValueError,KeyError,TypeError,IndexError):
@@ -209,15 +301,21 @@ def analyze(folder, data, profile, engine):
             evidence.append(dict(r,id=prefix+str(i)))
     evidence.sort(key=lambda r:r['start'])
     signals=media_signals.enrich(data,evidence,profile,folder)
-    opening = {k:[r['id'] for r in evidence if r['start']<3 and r['id'][0]==p
+    for i,view in enumerate(data.get('opening_views',{}).get('scenes',[]),1):
+        if not 0<=view['start']<=view['end']<min(3,data['duration']):
+            raise ValueError('Hook frame outside opening')
+        evidence.append(dict(view,id='H'+str(i)))
+    evidence.sort(key=lambda r:r['start'])
+    opening = {k:[r['id'] for r in evidence if r['start']<3 and r['id'][0] in p
                    and r.get('role') not in ('background','interface')]
-               for k,p in [('speech','S'),('screen','O'),('visual','V'),('changes','M')]}
+               for k,p in [('speech','S'),('screen','O'),('visual','VH'),('changes','M')]}
     result = dict(data,evidence=evidence,opening=opening,**signals)
     result['screen']=dict(data['screen'],lines=[{k:v for k,v in r.items() if k!='id'}
                                              for r in evidence if r['id'][0]=='O'])
     result['checks']=evidence_review.inspect(result)
-    ai = assess(folder,result,profile.get('language','en'),engine)
-    text = ' '.join(r['text'] for r in evidence if r['id'] in opening['screen']+opening['speech'] and r.get('prominent') is not False)
+    ai = assess(folder,result,profile.get('language','en'),engine,profile)
+    text = ' '.join(r['text'] for r in hook_review.window(evidence,data['duration'])
+                    if r['id'][0] in 'SO')
     device = None if data['partial'] else ai['device'] or classify(text)
     result.update(ai=ai,device=device)
     result['story']=story_mechanics.build(result,profile)

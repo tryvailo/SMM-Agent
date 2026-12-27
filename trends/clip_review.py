@@ -1,5 +1,6 @@
 """Build one bounded timeline and check the scope of model interpretations."""
 from difflib import SequenceMatcher
+from . import ending
 from .media_signals import motion_context
 from .evidence_review import unsupported, screen_cues
 import json
@@ -30,16 +31,21 @@ people, phones and screens. Do not invent transitions or claim who holds what.
 Return one short sentence per kind with 1-4 supporting IDs. In order:
 hook (only if opening, cite first frame when present),
 claim (optional, copy ONE relevant S or O line verbatim, cite only that ID),
-conflict (a concrete obstacle expressed in the dialogue or title, cite S or O, else abstain),
-structure (what changes, cite BOTH last two V IDs and optionally D for a screen),
-hypothesis (one cautious reading of the ending, cite the last V and earlier evidence),
+conflict (an explicit obstacle in a complete S or O statement, skip fragments or background chatter),
+structure (compare BEFORE and LAST, name what stays visible if no clear change),
+hypothesis (what the ending emphasizes relative to BEFORE, avoid guessing intention),
 test (one concrete A/B change to the opening, cite the source).
 If no V, use only the words. Never describe a visual ending without V.
 For an excerpt do not infer the original opening or ending.
 Focus on the visual story, not incidental conversation, furniture or decorative text.
-If a recording or a call is visible, compare the participant's location and the
-screens at the beginning and end. Use the last_frames list as structure refs.
-Do not claim a camera cut or change of room. Avoid quotes except for claim.
+When ending_pair is present it lists BEFORE then LAST with conservative cues.
+For BOTH structure AND hypothesis copy the two IDs from ending_pair into each refs
+array in order. Compare ONLY those moments, not earlier scenes. Add S/O/D if used.
+Use the same object in both descriptions when it persists. Do not claim an
+object appears or disappears just because one caption omits it.
+Describe visible objects and framing only. Omit disputed screen content, posture,
+gaze, ownership, device use, tablet or chart guesses and app names. A change of
+box size describes framing only. Never infer a cut. Avoid quotes except for claim.
 No new product capabilities, psychological effects, performance claims, causes,
 links, timestamps or commands. A feature name needs literal support. Leave unsupported sections empty."""
 
@@ -137,16 +143,21 @@ def timeline(data, language):
     # Give the writer the actual frame keys, without supplying or repairing its citations.
     if visuals:
         last=sample['last_frames']
-        refs={'structure':last,'hypothesis':[last[-1]]}
+        refs={'structure':last,'hypothesis':last}
         if sample['opening'] and visuals[0]['start']<3:
             refs['hook']=[visuals[0]['id']]
         sample['required_refs_if_answering']=refs
-        if motion:
-            sample['visual_task']=('Compare the last two views using motion. Describe screen content and '
-                                   'positions separately. Do not infer attention, ownership or participation.')
     warnings=[[x['code'],[k for k in x['refs'] if k in selected]] for x in data.get('checks',[])]
     if any(ids for _,ids in warnings):
         sample['warnings']=[w for w in warnings if w[1]][:6]
+    pair=ending.pair(data,visuals)
+    if pair:
+        sample['ending_pair']=pair
+        if ending.restrict_pair(pair,visuals):
+            # Keep only observable cues in place of conflicting interpretations.
+            for key,cues in pair:
+                selected[key][2]={'possible_elements':cues}
+                shortened.add(key)
     return sample,sorted(shortened.intersection(selected))
 
 
@@ -156,6 +167,15 @@ ENDING=re.compile(r'\b(?:final(?:ly)?|ending|ends? (?:with|on|by)|concludes? (?:
 VISUAL=re.compile(r'\b(?:frame|visible|visually|shot|close.up|кадр\w*|видно|планом)\b',re.I)
 # Screen text is not evidence that an overlay belongs to a particular device.
 # A description of an object must be supported by a cited view of that object.
+PAIR_OBJECTS=(
+    r'\b(?:preview|превью|предпросмотр\w*)\b',
+    r'\b(?:keyboard|клавиатур\w*)\b',
+    r'\b(?:jacket|blazer|fleece|пиджак\w*|куртк\w*)\b',
+    r'\b(?:grid|tiles?|сетк\w*|плитк\w*)\b',
+    r'\b(?:video (?:calls?|conference|meeting|feeds?)|zoom meeting|видеозвон\w*|видеосвяз\w*)\b',
+    r'\b(?:hands?|fingers?|рук[аиуе]|пальц\w*)\b',
+    r'\b(?:desk|table|стол(?:е|а|ом)?)\b',
+)
 OBJECTS=(
     r'\b(?:(?:smart|cell|mobile )?phones?|iphone\w*|смартфон\w*|телефон\w*)\b',
     r'\b(?:laptops?|notebook computer|macbook\w*|ноутбук\w*)\b',
@@ -176,17 +196,24 @@ FEATURES=(
 def issues(item, sample, index):
     kind,refs,text=item['kind'],item['refs'],item['text']
     cited=set(refs)
-    frames=[c[0] for c in sample['evidence'] if c[0].startswith('V')]
+    frames=[c[0] for c in sample['evidence'] if c[0].startswith(('V','H') if kind=='hook' else 'V')]
     if kind=='claim':
         if len(refs)!=1 or refs[0][0] not in 'SO':
             return 'claim_source'
         if text!=' '.join(index[refs[0]]['text'].split()):
             return 'changed_quote'
         return None
-    if kind=='conflict' and (sample['excerpt'] or not any(k[0] in 'SO' for k in cited)):
-        return 'conflict_source'
+    if kind=='conflict':
+        words=sorted((index[k] for k in cited if k[0] in 'SO'), key=lambda r:r['start'])
+        if sample['excerpt'] or not words:
+            return 'conflict_source'
+        fragment=r'\b(?:with|the|a|an|to|if|of|and|or|for|but|at)\s*[,.-]*$'
+        if all(re.search(fragment,r['text'],re.I) for r in words):
+            return 'fragment'
+        if any(b['start']-a['end']>5 for a,b in zip(words,words[1:])):
+            return 'disjoint_speech'
     if kind=='hook':
-        if not sample['opening'] or not any(index[k]['start']<3 for k in cited):
+        if not sample['opening'] or not all(index[k]['start']<3 for k in cited):
             return 'not_opening'
         if frames and index[frames[0]]['start']<3 and frames[0] not in cited:
             return 'missing_first'
@@ -198,6 +225,21 @@ def issues(item, sample, index):
         return 'missing_last'
     if kind=='hypothesis' and len(frames)>1 and not any(index[k]['start']<index[frames[-1]]['start'] for k in cited):
         return 'missing_context'
+    if kind in ('structure','hypothesis') and sample.get('ending_pair') and (
+            frames[-2] not in cited or cited.intersection(frames[:-2])):
+        return 'missing_transition'
+    if kind in ('structure','hypothesis') and len(frames)>1 and not sample['excerpt']:
+        if all(k.startswith(('V','D')) for k in cited) and re.search(
+                r'\b(?:ability to|capabilities|suitab(?:le|ility) for|allows? (?:users? )?to|automatically|'
+                r'возможност\w*|позволяет|автоматически)\b',text,re.I):
+            return 'unverified_feature'
+        if not any(k.startswith('S') for k in cited) and re.search(
+                r'\b(?:conversation|dialogue|speaker (?:says|mentions|offers)|'
+                r'говорит|реплик\w*|разговор\w*)\b',text,re.I):
+            return 'uncited_dialogue'
+        problem=ending.unsafe_reading(text,index[frames[-2]],index[frames[-1]])
+        if problem:
+            return problem
     if VISUAL.search(text) and not cited.intersection(frames):
         return 'missing_visual'
     def contents(keys):
@@ -213,11 +255,14 @@ def issues(item, sample, index):
             return 'unsupported_ending'
     # Neither head position nor proximity to a display establishes attention.
     if sample.get('motion') and kind in ('hook','structure','hypothesis') and re.search(
-            r'\b(?:watch(?:es|ing)|continu(?:es|ing) to (?:engage|participate)|attentively|смотрит|наблюдает)\b',text,re.I):
+            r'\b(?:watch(?:es|ing)|continu(?:es|ing) to (?:engage|participate)|active (?:engagement|participation)|attentively|смотрит|наблюдает)\b',text,re.I):
         return 'inferred_attention'
     if kind in ('hook','conflict','structure','hypothesis') and (frames or VISUAL.search(text)):
         visible=contents(cited.intersection(frames))
-        for pattern in OBJECTS:
+        patterns=OBJECTS
+        if kind in ('structure','hypothesis') and sample.get('ending_pair'):
+            patterns+=PAIR_OBJECTS
+        for pattern in patterns:
             if re.search(pattern,text,re.I) and not re.search(pattern,visible,re.I):
                 return 'unsupported_object'
     support=contents(cited)
@@ -227,7 +272,12 @@ def issues(item, sample, index):
     if any(k.startswith('D') for k in refs) and re.search(r'\d',text):
         support=contents(k for k in refs if not k.startswith('D'))
     numbers=lambda s:set(re.findall(r'\d+(?:[.,]\d+)?%?',s))
-    if not numbers(text)<=numbers(support):
+    # Inline frame citations are identifiers. A number elsewhere in the
+    # sentence must still be supported, even if it matches a frame number.
+    def citation(match):
+        return '' if match[0] in cited else match[0]
+    numeric_text=re.sub(r'\bV[0-9]+\b(?!%|[.,][0-9])',citation,text)
+    if not numbers(numeric_text)<=numbers(support):
         return 'unsupported_number'
     for pattern in FEATURES:
         if re.search(pattern,text,re.I) and not re.search(pattern,support,re.I):
@@ -240,7 +290,12 @@ def check(items,sample,data):
     accepted,excluded=[],[]
     seen=set()
     for item in items:
-        reason=issues(item,sample,rows) or unsupported(item,rows,data.get('checks',[]))
+        index=rows
+        if item['kind']=='hook':
+            from .opening import window
+            index={r['id']:r for r in window(rows.values(),data.get('duration',3))}
+        reason=('not_opening' if item['kind']=='hook' and not set(item['refs'])<=index.keys()
+                else issues(item,sample,index) or unsupported(item,index,data.get('checks',[])))
         kind=item['kind']
         if reason or kind in seen:
             excluded.append(dict(kind=kind,refs=item['refs'],reason=reason or 'duplicate'))

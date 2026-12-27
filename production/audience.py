@@ -258,7 +258,7 @@ def local_model(product=None, *, system=PROMPT, response_schema=None):
                 raise TimeoutError('Model unavailable')
             def judge(sample):
                 body=dict(temperature=0,seed=71,max_tokens=1450,
-                     messages=[dict(role='system',content=system),
+                     messages=[dict(role='system',content=system(sample) if callable(system) else system),
                                dict(role='user',content=json.dumps(sample,ensure_ascii=False))],
                      response_format={'type':'json_object'})
                 if response_schema is not None:

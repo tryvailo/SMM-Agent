@@ -1,6 +1,6 @@
 """Review-only exports. Model text and media cues never become markup."""
 from html import escape
-from . import evidence_review, story_mechanics
+from . import hook_lab, evidence_review, story_mechanics, opening
 from .report import STYLE, e
 
 NAMES = dict(question='Вопрос',contrast='Контраст',demo='Демонстрация',pause='Пауза',
@@ -79,6 +79,8 @@ def motion(d):
 
 
 def label(r):
+    if r['id'][0]=='H':
+        return 'Начало · движение и руки'
     if r['id'][0]=='D':
         return 'Экран · '+(r.get('track') or 'общий план')
     if r.get('adaptive'):
@@ -111,9 +113,22 @@ def status(d):
 
 REASONS = dict(evidence_review.WARNINGS,conflict_source='нет реплики или надписи с конфликтом',duplicate='повтор',changed_quote='цитата отличается от источника',
                claim_source='неверный источник цитаты',missing_visual='нет ссылки на кадр',
+               inferred_location='по двум кадрам нельзя подтвердить перемещение человека',
+               uncited_dialogue='пересказ разговора без ссылки на речь',
+               unconfirmed_sharing='вид окна звонка не подтверждает демонстрацию экрана',
+               unconfirmed_absence='пропуск детали в описании не доказывает её отсутствие в кадре',
+               disjoint_speech='разрозненные фрагменты не подтверждают единый конфликт',
+               unknown_framing='последний кадр не подтверждает расширение плана',
+               unverified_feature='одни кадры не устанавливают возможности продукта',
+               uncertain_detail='вид устройства или графика не подтверждён обоими планами',
+               uncertain_posture='описания позы различаются, её смена не установлена',
+               inferred_activity='по кадру нельзя установить, что именно читает человек',
+               fragment='обрывок фразы не устанавливает конфликт',
                missing_last='нет ссылки на последний кадр',missing_context='нет более раннего контекста',
                missing_transition='нет пары последних кадров',unsupported_ending='не подтверждён финал',
-               not_opening='нет источника в начале',missing_first='нет первого кадра',
+               unsupported_technique='для приёма нет признаков в указанных источниках',
+               missing_words='приём требует фразы или титра',
+               not_opening='источник вне первых трёх секунд',missing_first='нет первого кадра',
                unsupported_number='число отсутствует в источнике',
                unsupported_object='предмет не упомянут в описании указанных кадров',
                inferred_attention='по положению человека нельзя установить, куда он смотрит',
@@ -151,6 +166,23 @@ def review_notes(d):
                f"· сокращено {len(a['shortened'])}. Полные данные есть в хронологии.")
     yield ('Описания кадров — наблюдения VLM. Цитаты сверены с распознанным текстом. '
            'Слова автора и предположения AI не подтверждают свойства продукта.')
+    extra=d.get('opening_views',{})
+    if extra.get('status') in ('ok','motion_only'):
+        yield (f"Начало · проверено кадров {extra['samples']}. "
+               + (f"Возможная рука в {extra['hand_samples']}. Это не устанавливает действие."
+                  if extra['status']=='ok' else 'Доступна только оценка движения.'))
+    elif extra.get('status')=='unavailable':
+        yield 'Дополнительная проверка движения недоступна.'
+    review=a.get('opening_review')
+    if review:
+        note={'ok':'принят','abstained':'нет версии','invalid_response':'неверный формат ответа',
+              'unavailable':'модель недоступна','rejected':'отклонён'}.get(review['status'],'нет данных')
+        if review.get('reason'):
+            note+=' · '+REASONS[review['reason']]
+        yield f"Отдельный разбор начала · {note} · источники {', '.join(review['included'])}"
+    if 'ending_retry' in a:
+        retry=a['ending_retry']
+        yield f"Отдельная проверка двух последних кадров · {retry['status']} · принято выводов {len(retry['accepted'])}"
     for item in a.get('excluded',[]):
         yield 'Исключено · '+REASONS[item['reason']]+' · '+', '.join(item['refs'])
 
@@ -165,11 +197,22 @@ def experiment(d):
 def render(d):
     def refs(ids):
         return ' '.join(f'<a href="#{e(k)}">{e(k)}</a>' for k in ids) or '—'
+    early=opening.window(d['evidence'],d['duration'])
     def introduction(kind):
-        return ' '.join(f'<p>{e(r["text"])} {refs([r["id"]])}</p>' for r in d['evidence']
+        return ' '.join(f'<p>{e(r["text"])} {refs([r["id"]])}</p>' for r in early
                         if r['id'] in d['opening'][kind]) or '<p>Нет данных</p>'
     a = d['ai']
-
+    technique=a.get('opening_review',{}).get('technique')
+    hook=next((f for f in a['findings'] if f['kind']=='hook'),None)
+    lead=''
+    if hook:
+        title=opening.TECHNIQUES.get(technique,'Версия о начале')
+        lead=f"<aside><b>{e(title)}</b> · {e(hook['text'])} {refs(hook['refs'])}</aside>"
+    detail_lines=list(hook_lab.lines(a.get('opening_review',{})))
+    if detail_lines:
+        lead+='<details open><summary>Источники, жесты и варианты для продукта</summary>'
+        lead+=''.join(f'<p>{e(note)} {refs(ids) if ids else ""}</p>' for note,ids in detail_lines)
+        lead+='</details>'
     html = ['''<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -184,11 +227,12 @@ p{overflow-wrap:anywhere}header{overflow-wrap:anywhere}aside{background:#def0e1;
 <a href="screen-text.json">OCR</a><a href="analysis.md">Markdown</a><a href="analysis.json">JSON</a></nav>
 <section>{''.join('<article>'+e(s)+'</article>' for s in status(d))}</section>
 <h2>Первые {min(3,d['duration']):g} с {'фрагмента' if d['partial'] else ''}</h2>
+{lead}
 <section><article class="signal"><small>РЕЧЬ ИЛИ СУБТИТРЫ</small>{introduction('speech')}</article>
 <article class="signal"><small>НА ЭКРАНЕ</small>{introduction('screen')}</article>
-<article class="signal"><small>ПРЕДПОЛАГАЕМЫЙ ПРИЁМ · {'AI' if a['device'] else 'ПРАВИЛА'}</small>
+<article class="signal"><small>ПРИЁМ ДЛЯ СЦЕНАРИЯ · {'AI' if a['device'] else 'ПРАВИЛА'}</small>
 <strong>{e(NAMES.get(d['device'],'Не определён'))}</strong>Изменения кадра · {refs(d['opening']['changes'])}</article></section>
-<p>Показаны целые реплики, начавшиеся в этом интервале. Возможный призыв к действию · {refs(d['cta'])}</p>
+<p>Показаны слова, закончившиеся в этом интервале. Без таймкодов слов пересекающие границу реплики видны только в хронологии. Возможный призыв к действию · {refs(d['cta'])}</p>
 <p>Первое возможное упоминание бренда · {refs(d['mentions'][:1])}</p>
 <h2>Контекст публикации</h2><article>"""]
     html.extend('<p>'+e(line)+'</p>' for line in metrics(d))
@@ -253,6 +297,13 @@ def markdown(d):
              literal(d['post'] or 'Локальный файл'),*status(d),*map(literal,metrics(d)),
              '## Проверка источников',*map(literal,review_notes(d)),
              '## Единый разбор',NAMES.get(d['device'],'Приём неизвестен')]
+    technique=d['ai'].get('opening_review',{}).get('technique')
+    if technique:
+        lines.append('## Хук · '+opening.TECHNIQUES[technique])
+        for r in opening.window(d['evidence'],d['duration']):
+            lines.append(literal(r['id']+' · '+timing(r)+' · '+r['text']))
+    for note,ids in hook_lab.lines(d['ai'].get('opening_review',{})):
+        lines.append(literal(note+(' · '+', '.join(ids) if ids else '')))
     if d['ai']['findings'] and not any(item['kind']=='test' for item in d['ai']['findings']):
         lines.append(experiment(d))
     for item in d['ai']['findings']:

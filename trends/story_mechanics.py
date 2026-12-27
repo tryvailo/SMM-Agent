@@ -125,7 +125,13 @@ def build(data,profile):
     elif demo and demo['id'][0]=='V':
         use('demo',demo,'caption')
     if not data['partial'] and frames:
-        if 'hypothesis' in findings:
+        # A spoken closing request is more specific than a generic guess
+        # about the background. Keep the model's reading in its own section.
+        last_speech=next((s for s in reversed(speech) if s['id'][0]=='S'),None)
+        if (last_speech and last_speech['id'] in data.get('cta',[])
+                and last_speech['end']>=max(data['duration']*.8,data['duration']-4)):
+            use('payoff',last_speech,'quote')
+        elif 'hypothesis' in findings:
             use('payoff',findings['hypothesis'],'hypothesis')
         elif frames[-1]['id'] not in blocked and not re.search(
                 r'\b(?:watching|watches|looking at|смотрит)\b',scene_text(frames[-1]),re.I):

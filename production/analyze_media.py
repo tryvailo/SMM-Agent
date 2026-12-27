@@ -17,7 +17,7 @@ from campaign.scripts import checksum, fingerprint, media
 from trends.storage import read, save
 from trends.content import local_only
 from . import transcribe as tr
-from . import parakeet, media_models, vision, vision_detail, tracking, focused_vision, optical_flow
+from . import parakeet, media_models, vision, vision_detail, tracking, focused_vision, optical_flow, opening_views, opening_objects
 
 
 @contextmanager
@@ -85,6 +85,8 @@ def extract(folder, path, lang, asr, ocr, refresh=False, vlm='off'):
             return result
         speech = stage('speech',speech_key,lambda: tr.speech(path,duration,streams,lang,asr,config,work,ultra))
         screen = stage('screen',visual_key,lambda: tr.screen(path,lang,ocr,work))
+        details = dict(status='disabled', scenes=[])
+        opening = dict(status='disabled',scenes=[])
         focus = dict(status='disabled',extra=[],screens=[],warnings=[])
         motion = dict(status='disabled' if vlm=='off' else 'unavailable',tracks=[],samples=0)
         scenes = dict(status='disabled' if vlm=='off' else 'needs_model',source=None,scenes=[])
@@ -126,7 +128,24 @@ def extract(folder, path, lang, asr, ocr, refresh=False, vlm='off'):
                         motion=tracking.describe(path,boxes,screen['changes'],scenes['scenes'])
                     except (OSError,ValueError,sp.SubprocessError):
                         motion=dict(status='unavailable',tracks=[],samples=0)
-    return dict(media_sha256=digest,duration=duration,language=lang,speech=speech,
+                def run_opening():
+                    preflight()
+                    return opening_views.describe(path,work)
+                opening_key=fingerprint([digest,platform.mac_ver()[0],revision(shutil.which('ffmpeg')),
+                    checksum(opening_views.WORKER),checksum(Path(opening_views.__file__)),
+                    checksum(Path(tr.frames.__file__))])
+                opening=stage('opening',opening_key,run_opening)
+                times=opening_objects.positions(scenes['scenes'])
+                if times:
+                    def check_objects():
+                        preflight()
+                        return opening_objects.describe(path,times,visual,work)
+                    detail_key=fingerprint([vision_key,times,checksum(Path(vision_detail.__file__)),
+                                            checksum(Path(opening_objects.__file__))])
+                    details=stage('opening-objects',detail_key,check_objects)
+                else:
+                    details=dict(status='not_needed',scenes=[])
+    return dict(opening_details=details,opening_views=opening,media_sha256=digest,duration=duration,language=lang,speech=speech,
                 screen=screen,vision=scenes,tracking=motion,focus=focus),cached
 
 

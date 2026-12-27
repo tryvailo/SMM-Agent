@@ -17,6 +17,7 @@ WARNINGS={
     'ambiguous_ui':'Назначение экрана не подтверждено независимым текстом.',
     'view_disagreement':'Общий план и деталь расходятся в назначении одного экрана.',
     'quantity_mismatch':'В речи и титре в один момент указаны разные проценты.',
+    'inferred_use':'Раздельное положение человека и устройства не доказывает использование.',
     'separate_boxes':'В кадре есть раздельные области человека и телефона. Нельзя установить владельца или направление взгляда.',
     'unverified_recording':'По кнопке, таймеру или волне нельзя подтвердить работающую запись.',
     'screen_mismatch':'В описании телефона и в его увеличенном фрагменте разные признаки интерфейса.',
@@ -109,7 +110,14 @@ def unsupported(item,index,checks):
     text=item['text']
     ids=set(item['refs'])
     words=' '.join(index[k]['text'] for k in ids if k[0] in 'SO')
-    if (tags(text)&{'map','health'})-tags(words):
+    # A spoken appointment with a doctor supports 'medical appointment',
+    # never a medical interface, diagnosis, or the purpose of a device.
+    ui_text=text
+    if item['kind']=='hook' and any(
+        k.startswith('S') and re.search(r'\b(?:meeting|appointment|visit) with (?:\w+ ){0,3}doctor\b',
+                                       index[k]['text'],re.I) for k in ids):
+        ui_text=re.sub(r'\bmedical (?:meeting|appointment|visit)\b','',text,flags=re.I)
+    if (tags(ui_text)&{'map','health'})-tags(words):
         return 'ambiguous_ui'
     # An ad may *say* this. Only a literal attributed quote may preserve it.
     if re.search(r'\b(?:guarantee[sd]?|never (?:again )?(?:miss|lose|forget)\w*|'
@@ -127,6 +135,10 @@ def unsupported(item,index,checks):
             return code
         if code in ('screen_mismatch','view_disagreement') and re.search(PHONE,text,re.I) and tags(text):
             return code
+        if code=='separate_boxes' and re.search(
+                r'\b(?:device (?:use|usage)|using (?:the |a )?(?:device|phone|laptop)|использу\w+ устройство)\b',
+                text,re.I):
+            return 'inferred_use'
         if code=='separate_boxes' and re.search(r'\b(?:holds?|holding|carries|carrying|держит|несёт)\b',text,re.I) and re.search(PHONE,text,re.I):
             return code
     return None
