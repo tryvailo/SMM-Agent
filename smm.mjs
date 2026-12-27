@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | renderer {status [--source directory]|install --source directory --digest sha256|remove} | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--studio id] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--local-model] [--library local.db] | discover [--studio id] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | renderer {status [--source directory]|install --source directory --digest sha256|remove} | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--notify] [--studio id] | compare-media [--studio id] [--post platform:id ...] | analyze-media --file clip.mp4 [--studio id] [--post platform:id] [--language en] [--library local.db] [--partial] [--refresh] [--asr auto|parakeet|whisper|apple|off] [--ocr auto|tesseract|apple|off] [--vlm auto|litert|off] [--ai auto|llama|apple|off] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--from-analysis id] [--local-model] [--library local.db] | discover [--studio id] [--library local.db] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] [--review platform:id --decision save|hide|snooze|reset] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -165,17 +165,36 @@ function extension(args,workspace){
 }
 
 function watcher(args,workspace){
-  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:{type:'string'},public:{type:'boolean'}}});
+  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{studio:{type:'string'},public:{type:'boolean'},notify:{type:'boolean'}}});
   if(positionals.length!==1||!['run','schedule','status','stop'].includes(positionals[0])||
      (workspace&&v.studio!==undefined))throw Error(usage);
   if(Boolean(v.public)!==['run','schedule'].includes(positionals[0]))throw Error('Only watcher run and schedule require --public.');
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
-  return execute('python3',['-B','-S','-E','-m','ops.watcher',dir,...positionals,...(v.public?['--public']:[])]);
+  return execute('python3',['-B','-S','-E','-m','ops.watcher',dir,...positionals,...(v.public?['--public']:[]),...(v.notify?['--notify']:[])]);
+}
+
+function compareMedia(args,workspace){
+  const {values:v}=parseArgs({args,options:{studio:{type:'string'},post:{type:'string',multiple:true}}});
+  if(workspace && v.studio!==undefined)throw Error(usage);
+  const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
+  return execute('python3',['-B','-E','-m','trends.story_pairs',dir,...(v.post??[]).map(id=>'--post='+id)]);
+}
+
+function analyzeMedia(args,workspace){
+  const str={type:'string'},flag={type:'boolean'};
+  const {values:v}=parseArgs({args,options:{studio:str,file:str,post:str,language:str,library:str,
+    asr:str,ocr:str,vlm:str,ai:str,partial:flag,refresh:flag}});
+  if(!v.file || (workspace&&v.studio!==undefined) || (v.library&&!v.post))throw Error(usage);
+  const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
+  const options=['file','post','language','asr','ocr','vlm','ai'].filter(k=>v[k]!==undefined).map(k=>'--'+k+'='+v[k]);
+  return execute('python3',['-B','-E','-m','production.analyze_media',dir,...options,
+    ...(v.library?['--library',plain(resolve(v.library))]:[]),...(v.partial?['--partial']:[]),
+    ...(v.refresh?['--refresh']:[])]);
 }
 
 function content(args,workspace){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{studio:str,library:str,channel:str,topic:str,'local-model':{type:'boolean'}}});
+  const {values:v}=parseArgs({args,options:{studio:str,library:str,channel:str,topic:str,'from-analysis':str,'local-model':{type:'boolean'}}});
   if(workspace&&v.studio!==undefined)throw Error('Use --studio only in the agent checkout.');
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
   const profile=validateProfile(read(plain(join(dir,'product.json'))));
@@ -183,28 +202,31 @@ function content(args,workspace){
   const db=v.library!==undefined?['--library',plain(resolve(v.library))]:[];
   const local=v['local-model'];
   return execute('python3',['-B','-E',...(local?[]:['-S']),'-m','trends.content',dir,...db,
-    '--channel',v.channel??'tiktok',...(v.topic!==undefined?['--topic',v.topic]:[]),...(local?['--local-model']:[])]);
+    '--channel',v.channel??'tiktok',...(v.topic!==undefined?['--topic',v.topic]:[]),...(v['from-analysis']!==undefined?['--from-analysis='+v['from-analysis']]:[]),
+    ...(local?['--local-model']:[])]);
 }
 
 function discover(args,workspace){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{studio:str,query:{...str,multiple:true},channel:str,limit:str,public:{type:'boolean'}}});
+  const {values:v}=parseArgs({args,options:{studio:str,library:str,query:{...str,multiple:true},channel:str,limit:str,public:{type:'boolean'}}});
   if(workspace&&v.studio!==undefined)throw Error('Use --studio only in the agent checkout.');
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
   if((v.limit!==undefined&&!/^(?:[1-9]|1[0-6])$/.test(v.limit))||
      (v.channel!==undefined&&!['tiktok','reels'].includes(v.channel)))throw Error(usage);
   return execute('python3',['-B','-S','-E','-m','trends.discovery',dir,
+    ...(v.library!==undefined?['--library',plain(resolve(v.library))]:[]),
     ...(v.query||[]).map(q=>'--query='+q),...(v.channel!==undefined?['--channel='+v.channel]:[]),
     ...(v.limit!==undefined?['--limit='+v.limit]:[]),...(v.public?['--public']:[])]);
 }
 
 function trends(args,workspace){
   const str={type:'string'};
-  const {values:v}=parseArgs({args,options:{studio:str,library:str}});
+  const {values:v}=parseArgs({args,options:{studio:str,library:str,review:str,decision:str}});
   if(workspace&&v.studio!==undefined)throw Error('Use --studio only in the agent checkout.');
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
   const db=v.library!==undefined?['--library',plain(resolve(v.library))]:[];
-  return execute('python3',['-B','-S','-E','-m','trends',dir,...db]);
+  return execute('python3',['-B','-S','-E','-m','trends',dir,...db,
+    ...(v.review!==undefined?['--review='+v.review]:[]),...(v.decision!==undefined?['--decision='+v.decision]:[])]);
 }
 
 function main([action,...args]){
@@ -213,6 +235,8 @@ function main([action,...args]){
   if(action==='visual-patterns'&&project===agent)return patterns(args);
   if(action==='campaign'&&project===agent)return campaign(args);
   if(action==='watcher'&&project===agent)return watcher(args);
+  if(action==='compare-media'&&project===agent)return compareMedia(args);
+  if(action==='analyze-media'&&project===agent)return analyzeMedia(args);
   if(action==='content'&&project===agent)return content(args);
   if(action==='discover'&&project===agent)return discover(args);
   if(action==='trends'&&project===agent)return trends(args);
@@ -257,6 +281,10 @@ function main([action,...args]){
       return extension(args,dir);
     case 'watcher':
       return watcher(args,dir);
+    case 'compare-media':
+      return compareMedia(args,dir);
+    case 'analyze-media':
+      return analyzeMedia(args,dir);
     case 'content':
       return content(args,dir);
     case 'discover':

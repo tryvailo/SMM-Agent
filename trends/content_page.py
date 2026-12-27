@@ -23,6 +23,9 @@ td:first-child{min-width:86px}td:nth-child(2){width:37%}
           <section><article><strong>{rising}</strong>Rising formats</article>
           <article><strong>{analysis['recent_linked']}</strong>Recent brand posts</article>
           <article><strong>{len(analysis['needs_review'])}</strong>Openings awaiting review</article></section>"""]
+    if analysis.get('from_analysis'):
+        html.append('<p>Concept 01 uses the opening device from <a href="../../analysis/'+
+                    e(analysis['from_analysis'])+'/index.html">your selected clip</a>.</p>')
     if not rising:
         html.append('<aside>No replicated acceleration in this sample. These are test ideas. Historical lift cannot establish current growth or sales.</aside>')
     html.append('<p>Draft only · Check factual claims, timing and footage before production.</p><p>'+e(compiled['specs'][-1])+'</p>')

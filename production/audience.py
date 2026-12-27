@@ -215,7 +215,7 @@ def request(port,key,path,body=None):
 
 
 @contextmanager
-def local_model(product=None, *, system=PROMPT):
+def local_model(product=None, *, system=PROMPT, response_schema=None):
     # The model can push macOS into swap. Keep a reserve and abort on pressure.
     reserve=2*1024**3
     if shutil.disk_usage(Path.home()).free < reserve:
@@ -261,6 +261,10 @@ def local_model(product=None, *, system=PROMPT):
                      messages=[dict(role='system',content=system),
                                dict(role='user',content=json.dumps(sample,ensure_ascii=False))],
                      response_format={'type':'json_object'})
+                if response_schema is not None:
+                    body['response_format']=dict(type='json_schema',json_schema=dict(
+                        name='review',strict=True,schema=response_schema(sample)))
+                    body['chat_template_kwargs']=dict(enable_thinking=False)
                 raw=request(port,key,'/v1/chat/completions',body)['choices'][0]
                 if raw['finish_reason']!='stop':
                     raise ValueError('Incomplete assessment')

@@ -1,16 +1,20 @@
 """Index reviewed evidence and count each creator once within each pattern."""
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from statistics import median
 
 from .collect import read, account
 
 
-def opening_signals(folder, code):
+def opening_signals(folder, code, platform, legacy):
     directory = folder/'production'/'signals'
     if directory.is_symlink() or directory.parent.is_symlink():
         raise ValueError('Unexpected signals link')
-    data = read(directory/(code+'.json'), {})
+    data = read(directory/(platform+'-'+code+'.json'))
+    if data is None:
+        if not legacy:
+            return None
+        data = read(directory/(code+'.json'), {})
     frames = [x for x in data.get('ocr', []) if 0 <= x.get('t', -1) < 3]
     cuts = [t for t in data.get('change_seconds', []) if 0 < t < 3]
     if not frames and not cuts:
@@ -39,12 +43,15 @@ def build(folder, rows):
         for code in story.get('refs', []):
             if story.get('keyword'):
                 topics[str(code)].add(story['keyword'])
+    counts = Counter(row['id'] for row in rows)
     hooks, patterns = [], defaultdict(lambda: defaultdict(list))
     for row in rows:
         if not row['brand']:
             continue
         code = row['id']
-        note = audits.get(code, {})
+        scoped = row['platform']+':'+code
+        legacy = counts[code] == 1
+        note = audits.get(scoped, audits.get(code, {}) if legacy else {})
         if note and (account(note) != (row['platform'], row['creator']) or
                      note.get('brand', row['brand']) != row['brand']):
             note = {}
@@ -52,13 +59,13 @@ def build(folder, rows):
         evidence = 'visual' if visual else ('caption' if note else 'unreviewed')
         hook = dict(id=code, platform=row['platform'], creator=row['creator'], url=row['url'],
                     evidence=evidence, level=note.get('level'), hook=note.get('hook') or note.get('kind'),
-                    format=note.get('format') or note.get('kind'), topics=sorted(topics[code]),
+                    format=note.get('format') or note.get('kind'), topics=sorted(topics[scoped] | (topics[code] if legacy else set())),
                     opening=note.get('scene') if visual else None, lesson=note.get('lesson'),
                     placement=row['placement'], score=row['score'], confidence=row['confidence'])
         text = ' '.join(str(note.get(k) or '') for k in ('caption','scene','hook','kind'))
         hook['matches'] = {name:found for name, terms in search.items()
                            if (found := [t for t in terms if re.search(r'(?<!\w)'+re.escape(t)+r'(?!\w)', text, re.I)])}
-        hook['first_3s'] = opening_signals(folder, code)
+        hook['first_3s'] = opening_signals(folder, code, row['platform'], legacy)
         hooks.append(hook)
         if not visual or not row['score'] or not hook['hook']:
             continue

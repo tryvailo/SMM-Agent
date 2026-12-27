@@ -6,42 +6,7 @@ import re
 from .collect import collect
 from .hooks import build
 from .score import rank
-
-
-def growth(post, now):
-    """Two consecutive comparable intervals, with no interpolated counts."""
-    start = post['start']
-    if not start or start < now - timedelta(days=7) or start != post['end']:
-        return None
-    samples = post['samples']
-    if not samples:
-        return None
-    last = max(samples)
-    if last < now - timedelta(hours=24) or last in post['imprecise']:
-        return None
-    times = [last]
-    for t in sorted(samples, reverse=True):
-        if t in post['imprecise'] or samples[t][1] != samples[last][1] or t < start:
-            continue
-        if times[-1]-t >= timedelta(hours=1):
-            times.append(t)
-            if len(times) == 3:
-                break
-    if len(times) < 3:
-        return None
-    times.reverse()
-    rates = []
-    for a,b in zip(times,times[1:]):
-        hours = (b-a).total_seconds()/3600
-        delta = samples[b][0]-samples[a][0]
-        if hours > 24 or delta < 0:
-            return None
-        rates.append(delta/hours)
-    # Do not call a restart from zero an infinite increase.
-    ratio = rates[1]/rates[0] if rates[0] else None
-    return dict(times=[t.isoformat() for t in times], counts=[samples[t][0] for t in times],
-                provider=samples[last][1], before=rates[0], after=rates[1], ratio=ratio,
-                accelerating=bool(ratio and ratio >= 1.5 and delta >= 5))
+from .alerts import growth
 
 
 def mechanism(hook):
@@ -80,9 +45,12 @@ def structural(hook):
 
 def analyze(folder, channel, now, library=None, *, include_creatives=False):
     posts,stats = collect(folder,library,now)
-    raw = {(p['platform'],p['id']):p for p in posts}
     rows = rank(posts)
-    indexed = build(folder,rows)
+    return project(posts, stats, rows, build(folder,rows), channel, now, include_creatives)
+
+
+def project(posts, stats, rows, indexed, channel, now, include_creatives=False):
+    raw = {(p['platform'],p['id']):p for p in posts}
     by_id = {r['id']:r for r in rows if r['platform']==channel}
     groups = defaultdict(list)
     queue = []

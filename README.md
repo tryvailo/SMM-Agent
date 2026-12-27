@@ -1,5 +1,7 @@
 # SMM Agent
 
+[Analyze a local clip](production/MEDIA.md) · [Review growth](trends/README.md) · [Draft from a selected opening](trends/CONTENT.md)
+
 **Plan a campaign, choose an idea and make a short video for review.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
 [Methodology 1.0](METHODOLOGY.md) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)

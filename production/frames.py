@@ -13,15 +13,16 @@ from io import BytesIO
 FPS, W, H = 4, 270, 480
 
 
-def sample(file,fps=FPS):
+def sample(file,fps=FPS,*,local_video=False):
+    demux = ['-f','mov'] if local_video else []
     probe = subprocess.check_output(['ffprobe', '-v', 'error','-protocol_whitelist','file,pipe', '-show_entries',
-        'format=duration', '-of', 'json', str(file)])
+        'format=duration', '-of', 'json', *demux, str(file)], timeout=15, stderr=subprocess.DEVNULL)
     duration = float(json.loads(probe)['format']['duration'])
     if not 0.25 <= duration <= 120:
         raise ValueError('Use clips from 0.25 to 120 seconds')
     vf = f'fps={fps},scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2'
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-nostdin', '-threads', '2',
-        '-protocol_whitelist','file,pipe','-i', str(file), '-t', '120', '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+        '-protocol_whitelist','file,pipe',*demux,'-i', str(file), '-t', '120', '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], timeout=90, stderr=subprocess.DEVNULL)
     return duration, np.frombuffer(raw, dtype=np.uint8).reshape(-1, H, W, 3)
 
 
@@ -51,19 +52,33 @@ def brand_hits(text,names):
                    re.search(r'(?<!\w)'+re.escape(n.casefold())+r'(?!\w)',text)})
 
 
-def ocr(frame,names=(),language='eng'):
+def ocr(frame,names=(),language='eng',*,include_text=False):
     buf=BytesIO()
     Image.fromarray(frame).resize((540,960)).save(buf,format='PNG')
     text=subprocess.run(['tesseract','stdin','stdout','-l',language,'--psm','11','tsv'],
         input=buf.getvalue(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=20)
     tokens=[]
+    lines={}
     for line in text.stdout.decode().splitlines()[1:]:
         row=line.split('\t')
-        if len(row)==12 and float(row[10])>=65 and any(c.isalpha() for c in row[11]):
+        if len(row)!=12 or not float(row[10])>=65:
+            continue
+        if include_text and row[11].strip():
+            lines.setdefault(tuple(row[1:5]),[]).append(row)
+        if any(c.isalpha() for c in row[11]):
             tokens.append((int(row[7])/960,row[11]))
-    return {'words':len(tokens),'zones':[sum(a<=y<b for y,_ in tokens)
+    result={'words':len(tokens),'zones':[sum(a<=y<b for y,_ in tokens)
             for a,b in [(0,1/3),(1/3,2/3),(2/3,1)]],
             'brand_hits':brand_hits(' '.join(t for _,t in tokens),names)}
+
+    if include_text:
+        result['lines']=[]
+        for words in lines.values():
+            y=sum(int(w[7])+int(w[9])/2 for w in words)/len(words)/960
+            result['lines'].append(dict(text=' '.join(w[11] for w in words),
+                zone=('top','middle','bottom')[max(0,min(2,int(3*y)))],
+                confidence=round(min(float(w[10]) for w in words)/100,3)))
+    return result
 
 
 def contact(frames,indices,path,fps=FPS):

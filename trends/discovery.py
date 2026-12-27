@@ -1,5 +1,6 @@
 """One-off keyword discovery. Keep search leads separate from verified competitors."""
 import argparse
+from collections import Counter
 import json
 import os
 import sys
@@ -208,9 +209,9 @@ def classify(text,terms,related):
     return ('adjacent',hits+close) if hits or close else ('unmatched',[])
 
 
-def summarize(folder,rows,terms,related,nets,now):
+def summarize(folder,rows,terms,related,nets,now,library=None):
     texts={}
-    original,_=collect(folder,None,now,text_index=texts)
+    original,_=collect(folder,library,now,text_index=texts)
     known={(p['platform'],p['id']) for p in original}
     accounts={(p['platform'],p['creator']) for p in original}
     scoped=[r for r in rows if r['platform'] in nets]
@@ -218,18 +219,19 @@ def summarize(folder,rows,terms,related,nets,now):
     # or already scoped local history may supply the denominator.
     full=[r for r in scoped if r['provider']=='public profile']
     paid_ids={(r['platform'],r['id']) for r in scoped if r['placement']=='paid'}
-    baseline,_=collect(folder,None,now,full)
+    baseline,_=collect(folder,library,now,full)
     for post in baseline:
         key=post['platform'],post['id']
         if key in paid_ids or sponsored(texts.get(key,('',''))[1]):
             post['placement']='paid'
     ranked={(r['platform'],r['id']):r for r in rank(baseline)}
     index={}
+    counts=Counter(code for _,code in ranked)
     audits=read(folder/'hook-audit.json',{}).get('records',{})
     for r in ranked.values():
         if r['platform'] not in nets or r['type']!='video':
             continue
-        a=audits.get(r['id'])
+        a=audits.get(r['platform']+':'+r['id'], audits.get(r['id']) if counts[r['id']]==1 else None)
         key=r['platform'],r['id']
         if key not in known:
             continue
@@ -285,7 +287,7 @@ def summarize(folder,rows,terms,related,nets,now):
     return hits,len(index)
 
 
-def run(folder,queries=(),channel=None,public=False,limit=8):
+def run(folder,queries=(),channel=None,public=False,limit=8,library=None):
     from .discovery_page import render
     profile=read(folder/'product.json')
     if not profile.get('name') or profile.get('demo'):
@@ -308,7 +310,7 @@ def run(folder,queries=(),channel=None,public=False,limit=8):
     now=datetime.now(timezone.utc)
     inputs=local_rows(folder,now)
     previous=[validate(row,now) for row in cache['rows']]
-    base,_=collect(folder,None,now)
+    base,_=collect(folder,library,now)
     known={(r['platform'],r['creator']) for r in base}
     if public:
         paused={k:v for k,v in cache['paused'].items() if bounds(v)[0]>now}
@@ -337,7 +339,7 @@ def run(folder,queries=(),channel=None,public=False,limit=8):
                 r for r in checks if r['platform'] in attempted]
             cache=dict(profile=identity,rows=previous,checks=checks,paused=paused,at=now.isoformat())
         save(root/'snapshot.json',cache)
-    hits,n=summarize(folder,previous+inputs,terms,related,nets,now)
+    hits,n=summarize(folder,previous+inputs,terms,related,nets,now,library)
     summary=dict(searchable=n,matches=len(hits),additional=sum(r['new'] for r in hits),
                  additional_authors=len({(r['platform'],r['creator']) for r in hits if r['new_author']}),
                  week=sum(r['period']=='7d' for r in hits),month=sum(r['period'] in ('7d','30d') for r in hits),
@@ -365,10 +367,11 @@ if __name__=='__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument('--query',action='append',default=[])
     parser.add_argument('--channel',choices=PLATFORMS)
+    parser.add_argument('--library',type=Path)
     parser.add_argument('--public',action='store_true')
     parser.add_argument('--limit',type=int,choices=range(1,17),default=8)
     args=parser.parse_args()
     if not args.public:
         sys.addaudithook(offline)
     os.umask(0o077)
-    print(json.dumps(run(args.folder.resolve(),args.query,args.channel,args.public,args.limit),indent=2))
+    print(json.dumps(run(args.folder.resolve(),args.query,args.channel,args.public,args.limit,args.library),indent=2))

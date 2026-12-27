@@ -57,8 +57,8 @@ def settings(product):
     return dict(product=profile['name'],market=profile.get('market',''),targets=targets,known=known)
 
 
-def sync(product,root):
-    config=settings(product)
+def sync(product,root,notify=False):
+    config=dict(settings(product),notify=notify)
     if root.resolve()!=root:
         raise ValueError('Unexpected runtime link')
     previous=read(root/'config.json',{})
@@ -69,6 +69,7 @@ def sync(product,root):
         raise ValueError('Install yt-dlp locally to watch TikTok')
     code=Path(__file__).resolve().parents[1]
     for pkg,names in [('ci',['__init__','watch','collect']),
+                      ('trends',['__init__','alerts']),
                       ('ops',['__init__','watch_worker','watch_page','watch_feed'])]:
         (root/pkg).mkdir(exist_ok=True,mode=0o700)
         for name in names:
@@ -125,7 +126,10 @@ def main():
     parser.add_argument('product',type=Path)
     parser.add_argument('action',choices=['run','schedule','status','stop'])
     parser.add_argument('--public',action='store_true')
+    parser.add_argument('--notify',action='store_true')
     args=parser.parse_args()
+    if args.notify and not args.public:
+        parser.error('Only public watcher runs can request notifications')
     if args.public != (args.action in ('run','schedule')):
         parser.error('Only run and schedule require --public')
     product=args.product.resolve()
@@ -133,7 +137,7 @@ def main():
     if root.resolve()!=root:
         raise ValueError('Unexpected runtime link')
     if args.public:
-        sync(product,root)
+        sync(product,root,args.notify)
     if args.action=='run':
         tick(root)
     result=timer(root,args.action)

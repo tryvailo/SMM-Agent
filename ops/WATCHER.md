@@ -59,3 +59,12 @@ The status command prints the live report path and the most recent heartbeat. An
 The private directory under `~/Library/Application Support/SMM-Agent/watch-<path-hash>/` contains the worker, minimal config, `watch.sqlite`, `watch.json`, `heartbeat.json` and `index.html`. Include the database in backups. No product assets, sales records, recordings or secrets are copied. A different product path creates a separate history.
 
 The seven-day table uses precise publication times. First seen posts can be older than seven days. The growth column compares two measurements at least one hour apart, including compatible pre-existing local readings. Decreasing counters show a signed change with no inferred velocity. The [offline trends report](../trends/README.md) incorporates this database the next time you run `trends`. It does not trigger content creation, reprioritize sales, or publish anything on its own.
+
+
+## Live growth radar
+
+The new worker evaluates the [same growth rule](../trends/README.md#growth-radar) after each normal tick. It reads only the watcher's own counters. It does not open the product's OpenOutlier library, read scripts or change the collection schedule. The local dashboard shows the three observations, interval speeds and acceleration. The heartbeat includes `new_alerts`, `accelerating` and `notification`.
+
+Notifications default to off. If you want count-only macOS alerts with a separately authorized public run, use `node "$agent" watcher run --public --notify`. For the recurring worker use `node "$agent" watcher schedule --public --notify`. Both commands sync the worker and its notification preference. To update an existing scheduled worker without notifications, repeat the schedule command without `--notify`. No additional timer is installed.
+
+The worker asks Notification Center once per tick with new crossings. Only the number of signals is sent locally. A failed request leaves the dashboard available. A request does not guarantee the OS displayed a notification. The worker persists crossings in `watch.sqlite`. Local decisions in the separate offline report do not suppress these notifications.

@@ -133,3 +133,19 @@ class ContentEngine(unittest.TestCase):
             self.assertIn('send this draft',story['hooks'][0])
             self.assertEqual([s[-1] for s in story['scenes']].count('NAT'),1)
             self.assertNotIn('Listen to',kit.read('concept-1-A.txt').decode())
+
+    def test_clip_import_only_transfers_the_device(self):
+        from campaign.scripts import fingerprint
+        item=dict(product='Desk',market='GB',post='tiktok:1234567891234',partial=False,
+                  device='list',ai=dict(findings=[dict(text='Competitor offer')]))
+        key=fingerprint(item)
+        folder=self.p/'trends'/'analysis'/key
+        folder.mkdir(parents=True)
+        (folder/'analysis.json').write_text(json.dumps(item))
+        out=run(self.p,from_analysis=key)
+        stories=json.loads(Path(out['report']).with_name('direction.json').read_text())
+        self.assertEqual(stories[0]['device'],'list')
+        self.assertEqual(len(set(s['device'] for s in stories)),3)
+        self.assertTrue(all(len(s['hooks'])==2 and s['refs']==[] for s in stories))
+        self.assertNotIn('Competitor offer',str(stories))
+        self.assertFalse((self.p/'direction.json').exists())

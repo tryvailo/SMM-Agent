@@ -1,5 +1,7 @@
 # Trend Intelligence
 
+Open a saved post in the [local clip workflow](../production/MEDIA.md) to review the opening, transcript, screen text and comparison video.
+
 Find posts that outperform a creator's usual reach and inspect the opening before choosing a reference. The `trends` command works offline with Node and Python 3.9+ (standard library). It requires no API account, browser, extension, running MCP server, model or paid service. It never refreshes a profile over the network.
 
 ```mermaid
@@ -30,12 +32,41 @@ Open the printed **trends/index.html** path. The file embeds its styles and make
 
 For automatic local updates, use the optional [Continuous Trend Watcher](../ops/WATCHER.md). A later offline run reads its scoped SQLite snapshots alongside the original sources. The watcher has its own live dashboard.
 
+## Growth radar
+
+Open **Growth radar** at the top of the offline trends report. It shows brand-linked TikTok and Reels videos from the past seven days with a precise publication time. Advertised videos are excluded. Unknown promotion stays separate from confirmed organic posts.
+
+A card requires three precise readings from the same source. Each interval is 1–24 hours and the latest reading must be at most 24 hours old. Speed must increase by at least 1.5× from a positive rate with at least five more views. A rollback or conflicting reading breaks the comparison. The card shows all three times (UTC), both rates, absolute gain and any available benchmark. Speed and lift over the creator's median answer different questions.
+
+Each author gets one vote per platform, format, placement and evidence class. A majority of that author's measurable examples must accelerate. One supporting creator is a lead. Two or more give a rising format. Structural signals still need visual review. A video can appear before anyone reviews its opening.
+
+Use the exact platform and ID from the card. Keep the same product and library arguments for review.
+
+```sh
+node "$agent" trends --library /path/to/openoutlier.db --review tiktok:123456789123456 --decision save
+```
+
+- `save` keeps the source in the analysis list even when its growth slows. `snooze` defers it for 24 hours. `hide` moves it out of the queue. `reset` clears the decision. These choices change only the local report. No script, post or campaign is created.
+- `new_alerts` counts new threshold crossings. Subsequent runs do not repeat a crossing. Another requires a measured slowdown followed by renewed acceleration at least 24 hours after the previous alert. Missing readings cannot rearm it. The latest 100 crossings and current decisions live in private `trends/radar-*.json` files. Only sources in the current scope are retained.
+- The live watcher has a separate, direct-read radar and [optional count-only macOS notifications](../ops/WATCHER.md). Offline review decisions do not control the public watcher.
+
+## OpenOutlier observation history
+
+Use `trends --library` after each refresh of your local library. A run captures the current `posts.data.seenAt` for each validated post in scope. Repeat after at least an hour for a separate measurement. The source must have a new observation time. Three runs against an unchanged database still give one observation. The agent never fills missing times with import time.
+
+OpenOutlier can timestamp changed `snapshots` at delivery. These legacy rows are counted as unverified and never treated as extra observations. Historical times that were never saved cannot be recovered. Repeated counts at distinct observed times are valid. The new private `trends/observations-*.json` keeps counters and promotion flags scoped to product, market, library path and library sync ID when present. Only the latest in-scope posts are retained on each capture. The files contain no caption text. An explicit different library starts a separate series. Without `--library` these files are ignored.
+
+A live database is read through a read-only transaction. If SQLite cannot open a closed WAL file in read-only mode, the reader checks for absent sidecars and stable file identity, verifies a private temporary copy and removes it after use. If the source changes during copying, retry after sync or use a consistent SQLite backup.
+
+`discover --library` searches captions from allowed accounts. `content --library` reads the same observed counters. These two commands do not extend the history. Promotion flags exclude a post from organic comparisons. A caption match alone cannot verify a scene. For a shared post ID across platforms use `platform:id` keys in hook-audit records and `production/signals/platform-id.json` for the corresponding scan. The trends reader ignores ambiguous unqualified evidence.
+
 ## Discover videos by keyword
 
 Run once from the product directory. Use `node smm.mjs discover --studio <slug>` inside the agent checkout.
 
 ```sh
 node "$agent" discover
+node "$agent" discover --library /absolute/path/to/openoutlier.db --query "version history"
 node "$agent" discover --query "version history" --query "restore a file" --channel reels
 node "$agent" discover --public --query "version history" --limit 6
 ```

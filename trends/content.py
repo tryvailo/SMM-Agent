@@ -68,7 +68,7 @@ def compile_drafts(dest,profile,plans,stories):
         return compile_kit(dest)
 
 
-def run(folder,channel='tiktok',keyword=None,model=False,library=None):
+def run(folder,channel='tiktok',keyword=None,model=False,library=None,from_analysis=None):
     from .content_page import page
     if channel not in ('tiktok','reels'):
         raise ValueError('Unknown channel')
@@ -76,7 +76,18 @@ def run(folder,channel='tiktok',keyword=None,model=False,library=None):
     if not profile or profile.get('demo') or profile.get('editorialOnly'):
         raise ValueError('Choose a real sales profile. Use the archive workflow for editorial.')
     analysis=analyze(folder,channel,datetime.now(timezone.utc),library)
-    plans=choose(profile,analysis,keyword)
+    if from_analysis is not None:
+        from .breakdown import selected
+        from .scripts import DEVICES
+        device=selected(folder,from_analysis,channel,profile)
+        analysis['from_analysis']=from_analysis
+        plans=choose(profile,dict(formats=[]),keyword)
+        choices=list(dict.fromkeys([device,'contrast','demo','question',*DEVICES]))
+        for plan,choice in zip(plans,choices):
+            plan.update(device=choice)
+        plans[0]['status']='experiment'
+    else:
+        plans=choose(profile,analysis,keyword)
     notes=read(folder/'content-cues.json',{})
     for plan in plans:
         cues=notes.get(plan['topic']['keyword'],{})
@@ -119,10 +130,11 @@ if __name__=='__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument('--channel',choices=['tiktok','reels'],default='tiktok')
     parser.add_argument('--topic')
+    parser.add_argument('--from-analysis')
     parser.add_argument('--library',type=Path)
     parser.add_argument('--local-model',action='store_true')
     args=parser.parse_args()
     sys.addaudithook(local_only if args.local_model else offline)
     os.umask(0o077)
-    print(json.dumps(run(args.folder.resolve(),args.channel,args.topic,args.local_model,args.library),
+    print(json.dumps(run(args.folder.resolve(),args.channel,args.topic,args.local_model,args.library,args.from_analysis),
                      ensure_ascii=False,indent=2))

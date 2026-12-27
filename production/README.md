@@ -1,5 +1,7 @@
 # Video research and shooting briefs
 
+Use [analyze-media](MEDIA.md) for local subtitles, speech recognition, screen text, timed evidence and optional on-device model review. [compare-media](MEDIA.md#compare-similar-stories) pairs local reports by the order of visual motifs.
+
 From your product folder, run `node ../SMM-Agent/smm.mjs research` to rank local snapshots by views. Add `--media /path/to/clips` to analyze footage you have permission to use. For direct commands below, start in the agent checkout and set `PRODUCT` to the `directory` shown by `status`.
 
 ```sh

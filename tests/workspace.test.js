@@ -180,3 +180,62 @@ test('renderer approval starts empty and needs a reviewed digest',t=>{
   fails('renderer','status','--source','..');
   assert.equal(JSON.parse(run('renderer','status')).state,'not_installed');
 });
+
+test('OpenOutlier observations survive delayed sync, repeat runs and review from the CLI',t=>{
+  const {cwd,run}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Fixture')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  const code='123456789123456';
+  fs.writeFileSync(join(directory,'trend-sources.json'),JSON.stringify({
+    accounts:[{platform:'tiktok',creator:'alpha',brand:'Demo',official:true}]
+  }));
+  const file=join(cwd,'fixture.db');
+  const {DatabaseSync}=require('node:sqlite');
+  const hour=3600000, start=Date.now()-8*hour;
+  const db=new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode=WAL; CREATE TABLE posts(account_id,code,data,taken_at); CREATE TABLE snapshots(account_id,code,seen_at,views,comments)');
+  const cmd=['trends','--library',file];
+  try{
+    for (const [i,views] of [[1,10],[3,30],[5,90]]){
+      const seenAt=start+i*hour;
+      const data={code,seenAt,views,owner:'tt/alpha',type:'video',caption:'Version history',
+        url:'https://www.tiktok.com/@alpha/video/'+code};
+      db.exec('DELETE FROM posts');
+      db.prepare('INSERT INTO posts VALUES(?,?,?,?)').run('tt/alpha',code,JSON.stringify(data),start);
+      db.prepare('INSERT INTO snapshots VALUES(?,?,?,?,?)').run('tt/alpha',code,seenAt+hour,views,0);
+      assert.equal(JSON.parse(run(...cmd)).new_alerts,i===5?1:0);
+    }
+  }finally{ db.close(); }
+  const before=fs.readFileSync(file);
+  const replay=JSON.parse(run(...cmd,'--review','tiktok:'+code,'--decision','save'));
+  assert.equal(replay.new_alerts,0);
+  assert.equal(replay.stats.samples,3);
+  const {radar}=read(join(directory,'trends/report.json'));
+  assert.equal(radar.cards[0].decision,'save');
+  assert.equal(radar.cards[0].growth.ratio,3);
+  assert.equal(JSON.parse(run('discover','--query','version history','--library',file)).matches,1);
+  assert.deepEqual(fs.readFileSync(file),before);
+});
+
+test('analyze-media rejects URLs, outside files, symlinks and mismatched post IDs before processing',t=>{
+  const {run,fails,cwd}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Media')));
+  const {directory}=JSON.parse(run('init','media','input.json'));
+  const dir=join(directory,'media');
+  fs.mkdirSync(dir,{recursive:true});
+  fs.writeFileSync(join(dir,'one.mp4'),'fixture');
+  fs.symlinkSync(join(dir,'one.mp4'),join(dir,'link.mp4'));
+  function rejectsInput(pattern,...args){
+    const result=spawnSync(process.execPath,[agent,'analyze-media',...args],{cwd,encoding:'utf8'});
+    assert.equal(result.status,2);
+    assert.match(result.stderr,pattern);
+  }
+  for(const file of ['https://example.invalid/file.mp4','../product.json',join(dir,'one.mp4'),'link.mp4']){
+    rejectsInput(/under the product media directory/,'--file',file);
+  }
+  rejectsInput(/linked media/,'--file','one.mp4','--post','tiktok:123456789123');
+  rejectsInput(/invalid choice/,'--file','one.mp4','--ai','cloud');
+  fails('analyze-media','--file','one.mp4','--public');
+  fails('content','--from-analysis','../reports');
+  assert.ok(!fs.existsSync(join(directory,'trends','analysis')));
+});

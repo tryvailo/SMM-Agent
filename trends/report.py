@@ -21,6 +21,7 @@ header{background:#103e32;padding:28px 32px;color:white;border-radius:20px}h1{fo
 header small{color:#bfe8cd;letter-spacing:.12em}h2{margin:36px 0 12px;letter-spacing:-.025em}h3{margin:10px 0 0}
 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px}
 article,details{background:white;border:1px solid #dae5db;padding:18px;border-radius:16px;overflow-wrap:anywhere}
+.signal{border-top:4px solid #218264;font-variant-numeric:tabular-nums}.signal ol{padding-left:1.35em;line-height:1.85}
 article strong{font-size:30px;display:block;color:#00674c;letter-spacing:-.025em}
 small,td small{color:#4f685e}summary{cursor:pointer;font-weight:650}details{margin-top:10px}a{color:#006047;text-underline-offset:3px}
 table{width:100%;text-align:left;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -58,6 +59,77 @@ def decision(report,index,hooks):
     return ''.join(out)
 
 
+def clip_link(row):
+    key = row.get('analysis')
+    return f' · <a href="analysis/{e(key)}/index.html">Clip analysis</a>' if key else ''
+
+
+def growth_radar(data):
+    cards = data['cards']
+    muted = [c for c in cards if c['decision'] in ('hide','snooze')]
+    out = [f"""<h2 id="radar">Growth radar · {len(cards)-len(muted)} to review</h2>
+        <p><b>{data['new']} new</b> · {data['checked']} comparable videos · {data['insufficient']} lacking reliable readings
+        · {e(data['as_of'][:16].replace('T',' '))} UTC</p>
+        <p>Last 7 days · three precise readings from one source · intervals of 1–24 hours.
+        The latest speed must be at least 1.5× the previous positive speed with 5+ new views.
+        Promotion marked unknown remains separate from organic.</p>"""]
+    if not cards:
+        out.append('<article>No videos meet the acceleration rule yet. Check the evidence log for missing data.</article>')
+    for hidden in (False,True):
+        if hidden:
+            if not muted:
+                continue
+            out.append(f'<details><summary>Hidden or deferred · {len(muted)}</summary>')
+        out.append('<section>')
+        for c in cards:
+            if (c['decision'] in ('hide','snooze')) != hidden:
+                continue
+            g = c['growth']
+            gain = g['counts'][-1]-g['counts'][-2]
+            label = {'save':'Saved for analysis','hide':'Hidden','snooze':'Deferred'}.get(c['decision'],'')
+            if c['until']:
+                label += ' until '+c['until'][:16].replace('T',' ')+' UTC'
+            out.append(f"""<article class="signal"><small>{'NEW · ' if c['new'] else ''}{e(c['platform'])} ·
+                {c['age_hours']:,} h at last reading · {e(c['placement'])}</small>
+                <h3><a href="{e(c['url'])}" rel="noreferrer">@{e(c['creator'])}</a></h3>
+                <strong>{g['ratio']:.2f}× faster</strong>
+                {g['before']:,.1f} → {g['after']:,.1f} views/h · +{gain:,} views<br>
+                <small>{e(g['provider'])} · {e(c['key'])}</small>""")
+            if c['score']:
+                out.append(f"<p>Creator median {number(c['score']['median'])} · {ratio(c['score'])} lift · {e(c['confidence'])}</p>")
+            out.append('<ol>')
+            for t,n in zip(g['times'],g['counts']):
+                out.append(f"<li>{e(t[5:16].replace('T',' '))} UTC · <b>{n:,}</b></li>")
+            out.append(f"</ol><b>{e(label)}</b>{clip_link(c)}</article>")
+        out.append('</section>')
+        if hidden:
+            out.append('</details>')
+    if data['formats']:
+        out.append('<h3>Formats to check</h3><p>Lead means one supporting creator. Rising requires at least two. Structural matches still need visual review.</p>')
+        for group in data['formats']:
+            out.append(f"""<p><b>{e(group['status'].title())} · {e(group['format'])}</b> · {e(group['platform'])}
+                · {e(group['placement'])} · {e(group['evidence'])} · {len(group['supporters'])}/{group['measurable_authors']}
+                creators · {e(', '.join(group['supporters']))}</p>""")
+    if data['saved']:
+        out.append('<details><summary>Saved for analysis · '+str(len(data['saved']))+'</summary><ul>')
+        for video in data['saved']:
+            out.append(f'''<li><a rel="noreferrer" href="{e(video['url'])}">@{e(video['creator'])}</a>
+                       · {e(video['key'])}{clip_link(video)}</li>''')
+        out.append('</ul></details>')
+    if cards or data['saved']:
+        example = (cards or data['saved'])[0]['key']
+        out.append(f"""<details><summary>Review a video locally</summary>
+            <p>Append <code>--review {e(example)} --decision save</code> to your original trends command.
+            Use the ID on the card. Choose save for analysis, snooze for 24 hours, hide or reset.
+            No post is published.</p></details>""")
+    if data['history']:
+        out.append('<details><summary>Recent threshold crossings · UTC</summary><ol>')
+        for event in data['history']:
+            out.append(f"<li>{e(event['at'][:16].replace('T',' '))} · {e(event['key'])} · {event['ratio']:.2f}×</li>")
+        out.append('</ol></details>')
+    return ''.join(out)
+
+
 def render(report, index):
     s = report['stats']
     links = [r for r in report['rows'] if r['brand']]
@@ -68,6 +140,7 @@ def render(report, index):
 <title>Trend Intelligence</title><style>''' + STYLE + '</style><body>',
            '<header><small>SMM AGENT &nbsp; / &nbsp; OFFLINE RESEARCH &nbsp; / &nbsp; ' + e(report['as_of']) + '</small><h1>' + e(report['product']) +
            ' · Trend Intelligence</h1>Which openings beat the creator’s usual performance?</header>',
+           growth_radar(report['radar']),
            decision(report,index,hooks),
            '<h2>01 &nbsp; Local collection</h2><section>']
     for count, label in [(s['linked'], 'Competitor posts'), (s['context'], 'Other posts for comparison'),
@@ -76,6 +149,9 @@ def render(report, index):
     out.append(f"""</section><p>{s['recent']} competitor posts from the last seven days · {s['accounts']} accounts in scope · {s['library_new_posts']} new posts from the local library ·
                {s.get('duplicate_samples',0)} repeated measurements removed · {s.get('invalid',0)} invalid rows ·
                {s.get('conflicts',0)} conflicts. Source links open external sites only on click.</p>
+               <p>{e(s.get('library_scope','No OpenOutlier library selected'))} ·
+               {s.get('library_unverified',0)} legacy snapshot rows excluded from measurement history.
+               Only captured observation times count.</p>
                <h2>02 &nbsp; Creator benchmarks</h2><section>
                <article><strong>{s['matched']}</strong>Matched at 72 hours · organic</article>
                <article><strong>{s['screened']}</strong>Preliminary · cumulative totals</article>

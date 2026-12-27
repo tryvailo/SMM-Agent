@@ -1,30 +1,14 @@
 """Normalize local observations. Only the product can authorize a creator or a brand link."""
 import json
 import re
-import sqlite3
 from collections import Counter
-from contextlib import closing
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 
 from ci.collect import post_url
 from ops.schedule import runtime, watch_home
 
-UTC = timezone.utc
-
-
-def read(path, default=None):
-    if path.is_symlink():
-        raise ValueError('Unexpected link: ' + path.name)
-    return json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else default
-
-
-def instant(value):
-    if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(value / 1000, UTC)
-    dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-    if not dt.tzinfo:
-        raise ValueError('Measurement timestamps must include timezone')
-    return dt.astimezone(UTC)
+from .openoutlier import import_library
+from .storage import UTC, database, instant, read
 
 
 def bounds(value):
@@ -47,40 +31,7 @@ def account(row):
     return net, handle
 
 
-def database(path):
-    if not path.is_file() or path.is_symlink():
-        raise ValueError('Expected a local SQLite file')
-    db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
-    db.execute('PRAGMA query_only=ON')
-    db.execute('PRAGMA trusted_schema=OFF')
-    db.execute('BEGIN')
-    return closing(db)
-
-
-def library_rows(path, allowed):
-    with database(path) as db:
-        for net, handle in sorted(allowed):
-            owner = ('tt/' if net == 'tiktok' else '') + handle
-            for code, data, taken in db.execute(
-                    'SELECT code,data,taken_at FROM posts WHERE account_id=? ORDER BY code', (owner,)):
-                raw = json.loads(data)
-                if raw.get('owner', owner) != owner or raw.get('type') not in ('video', 'reel', 'carousel', 'sidecar'):
-                    continue
-                published = taken or raw.get('takenAt')
-                if published and instant(published).time() == datetime.min.time():
-                    # Older imports encode date-only publication as midnight.
-                    published = instant(published).date().isoformat()
-                row = dict(id=str(code), platform=net, creator=handle, url=raw.get('url'),
-                           published=published, type=raw['type'], provider='OpenOutlier')
-                if raw.get('seenAt'):
-                    yield dict(row, measured=raw['seenAt'], views=raw.get('views'), comments=raw.get('comments'))
-                for seen, views, comments in db.execute(
-                        'SELECT seen_at,views,comments FROM snapshots WHERE account_id=? AND code=? ORDER BY seen_at',
-                        (owner, code)):
-                    yield dict(row, measured=seen, views=views, comments=comments)
-
-
-def collect(folder, library, now, discovery=(), text_index=None):
+def collect(folder, library, now, discovery=(), text_index=None, *, remember=False):
     profile = read(folder/'product.json')
     intel = read(folder/'intel.json', {})
     if intel and any(intel.get(k) != profile[k] for k in ('name', 'market')):
@@ -94,6 +45,7 @@ def collect(folder, library, now, discovery=(), text_index=None):
     stats = Counter()
 
     def add(row, source, primary=False):
+        # Return None for a rejected row, () for metadata only, or a dated counter.
         stats[source + '_rows'] += 1
         try:
             net, handle = account(row)
@@ -136,27 +88,33 @@ def collect(folder, library, now, discovery=(), text_index=None):
             p['brand'] = row['brand']
         elif not p['brand'] and source == 'library':
             p['brand'] = official.get((net, handle))
+        if source == 'library':
+            p['promotion_flags'] = row['promotion_flags']
         if text_index is not None:
             text = row.get('caption') or row.get('cue')
             if isinstance(text, str) and text.strip():
-                text_index[key] = (source, text[:1800])
+                if source != 'library' or key not in text_index:
+                    text_index[key] = (source, text[:1800])
         placement = row.get('placement')
         if placement == 'paid' or (primary and placement == 'organic' and p['placement'] != 'paid'):
             p['placement'] = placement
         metric = 'comments' if p['type'] == 'carousel' else 'views'
         value = row.get(metric)
         if when is None or type(value) is not int or value < 0:
-            return
+            return ()
         provider = str(row.get('provider') or source)
         if when in p['samples']:
             stats['duplicate_samples'] += 1
             if p['samples'][when][0] != value:
                 stats['conflicts'] += 1
-            return
+                p.setdefault('disputed', set()).add(when)
+            return ()
         p['samples'][when] = (value, provider)
         p['providers'].add(provider)
         if when != last:
             p['imprecise'].add(when)
+            return ()
+        return when, value
 
     for row in intel.get('videos', []):
         add(row, 'intel', True)
@@ -206,8 +164,7 @@ def collect(folder, library, now, discovery=(), text_index=None):
                     add(row, 'watcher', True)
     before = len(posts)
     if library:
-        for row in library_rows(library, allowed):
-            add(row, 'library')
+        import_library(folder, library, profile, allowed, stats, add, remember)
     # Discovery is a separate read-only projection. A new handle cannot assign a brand.
     for row in discovery:
         add(dict(row,brand=None,placement='paid' if row.get('placement')=='paid' else 'unknown'),

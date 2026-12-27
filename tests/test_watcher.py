@@ -49,6 +49,35 @@ class WatchTests(unittest.TestCase):
         self.assertNotIn('BRAND demo',json.dumps(data))
         self.assertEqual(self.db.execute('SELECT count(*) FROM samples').fetchone()[0],4)
 
+    def test_local_radar_replay_and_notification_opt_in(self):
+        for i,views in enumerate((10,20,50)):
+            status=self.scan(T+i*3*H,lambda *_:[item(views=views)])
+        with patch.object(subprocess,'run') as notify:
+            watch_page.publish(self.folder,self.db,self.cfg,status,w.latest(self.db),w.checkpoint)
+            self.assertEqual(status['new_alerts'],1)
+            self.assertEqual(status['accelerating'],1)
+            notify.assert_not_called()
+            self.cfg['notify']=True
+            watch_page.publish(self.folder,self.db,self.cfg,status,w.latest(self.db),w.checkpoint)
+            self.assertEqual(status['new_alerts'],0)
+            notify.assert_not_called()
+        self.assertIn('3.00×',(self.folder/'index.html').read_text())
+
+    def test_notification_only_sends_a_count_and_failure_is_nonblocking(self):
+        self.cfg['notify']=True
+        for i,views in enumerate((10,20,50)):
+            status=self.scan(T+i*3*H,lambda *_:[item(views=views)])
+        with patch.object(watch_page.sys,'platform','darwin'), patch.object(
+                subprocess,'run',side_effect=OSError('notification unavailable')) as request:
+            watch_page.publish(self.folder,self.db,self.cfg,status,w.latest(self.db),w.checkpoint)
+            self.assertEqual(status['notification'],'failed')
+            self.assertTrue((self.folder/'index.html').exists())
+            request.assert_called_once()
+            payload=request.call_args.args[0][-1]
+            self.assertIn('1 new growth',payload)
+            self.assertNotIn('creator',payload)
+            self.assertNotIn('Brand',payload)
+
     def test_checkpoint_priority_fallback_and_missed_window(self):
         self.scan(T+5*H,lambda *_:[item()])
         result=self.scan(T+6*H+1,lambda net,handle,link=None:[item(views=125)] if link else [item(1)])

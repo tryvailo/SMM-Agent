@@ -57,3 +57,13 @@ Store `content-cues.json` beside `product.json`. Each key is a profile keyword. 
 ## Output
 
 The CLI prints the paths to an HTML review and a ZIP. The private `trends/content/<id>/` directory contains the analysis, sources, timings, shot directions, six voiceover texts and six draft SRT files. The two variants of each story differ only at the opening. The subtitles use estimated durations. Check them against recorded audio later. The latest path is saved in `trends/content/<channel>.json`. The original direction file, calendar, production jobs, sales observations and approvals stay unchanged.
+
+## Draft from a reviewed clip
+
+Use the `analysis` ID from [analyze-media](../production/MEDIA.md) after checking the opening. Run this from the agent checkout with your own ID.
+
+```sh
+node smm.mjs content --studio demo-product --channel tiktok --from-analysis 0123456789abcdef0123
+```
+
+The first draft uses the selected opening device. Two other concepts use distinct devices. All three get two openings and a shared continuation per concept. The generator takes only the device name from the clip. Copy, proof, CTA and optional cues come from the product. The review links back to the source analysis. A changed report, a mismatched product or platform, a partial clip or an unclassified opening cannot be imported. No campaign files are replaced.

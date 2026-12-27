@@ -16,18 +16,20 @@ def checkpoints(p):
     if p['start'] and p['start'] == p['end'] and p['placement'] == 'organic':
         for t in sorted(p['samples']):
             h = int(age(p, t))
-            if t not in p['imprecise'] and h in HOURS:
+            if t not in p['imprecise'] and t not in p.get('disputed', ()) and h in HOURS:
                 result.setdefault(h, p['samples'][t][0])
     return result
 
 
 def velocity(p):
     times = sorted(p['samples'])
-    if not times or times[-1] in p['imprecise']:
+    if not times or times[-1] in p['imprecise'] or times[-1] in p.get('disputed', ()):
         return None
     end = times[-1]
     value, provider = p['samples'][end]
     for t in reversed(times[:-1]):
+        if t in p.get('disputed', ()):
+            return None
         previous, source = p['samples'][t]
         hours = (end - t).total_seconds()/3600
         if source == provider and hours >= 1 and t not in p['imprecise']:
@@ -64,6 +66,8 @@ def evaluate(p, history):
                latest=p['samples'][time][0] if time else None, providers=sorted(p['providers']),
                velocity=velocity(p), baseline_ids=[r['id'] for r in prior],
                baseline_n=len(prior), checkpoints={}, confidence='none', score=None)
+    if p.get('promotion_flags'):
+        row['promotion_flags'] = p['promotion_flags']
     if p['placement']=='paid':
         return dict(row, reason='paid')
     if not p['start'] or not time:
