@@ -1,6 +1,6 @@
 # SMM Agent
 
-[Write X and LinkedIn posts](POSTS.md) · [Analyze a local clip](production/MEDIA.md) · [Review growth](trends/README.md) · [Draft from a selected opening](trends/CONTENT.md)
+[Search X and LinkedIn in a browser](#search-x-and-linkedin-in-a-browser) · [Write image posts](POSTS.md) · [Analyze a local clip](production/MEDIA.md) · [Review growth](trends/README.md)
 
 **Create short videos or write X and LinkedIn posts with images.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
@@ -11,6 +11,9 @@ flowchart TD
     A["Product context + owner brief"] --> B["Audience · goal · format · KPI"]
     B -->|Text and image| V["X or LinkedIn · select an author for each post"]
     V --> K{"Required keyword and trend search per post"}
+    V -.->|On request| BR["Search native Latest results in Chrome"]
+    BR --> VR["Screen dated links · verify original and market"]
+    VR --> K
     K -->|Insufficient sources| J["Hold · collect dated native posts"]
     J -.-> K
     K -->|Repeated phrase| G["Check product proof and image rights"]
@@ -39,7 +42,7 @@ flowchart TD
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
     classDef neutral fill:#f6f9f6,stroke:#779987,color:#24473c
-    class A,B,C,E,F,I,Q,T,P,S,V,K,G green
+    class A,B,C,E,F,I,Q,T,P,S,V,K,G,BR,VR green
     class D,O,Z dark
     class R,H,M,X,L,U,W,N,J neutral
 ```
@@ -48,6 +51,7 @@ flowchart TD
 
 | What you want | Start here | Where it stops |
 | --- | --- | --- |
+| Fresh posts and repeated phrases | [Native Chrome search](#search-x-and-linkedin-in-a-browser) | Dated candidates, original links, comparison windows and coverage gaps |
 | A text post with an image on X or LinkedIn | [Choose the author and research each post](#write-posts-for-x-and-linkedin) | Private HTML, original copy, platform-sized PNG, alt text and source links |
 | An idea from user complaints | [Reported problem and comparison checks](ADVERTISING.md#from-a-complaint-to-a-demonstration) | A scoped problem, proof shot and an explicit hold for unsupported comparisons |
 | A defensible content plan | [Campaign brief](CAMPAIGNS.md) and [idea assessment](ADVERTISING.md) | Local HTML with requirements, evidence gaps and channel decisions |
@@ -98,9 +102,26 @@ node "$agent" posts research launch
 node "$agent" posts build launch
 ```
 
-**Every draft needs a fresh keyword and trend check.** The CLI searches a private sample of dated posts, compares two seven-day windows and ranks phrases separately for each topic and channel. A missing sample returns `needs_research` with native search links. The [Codex workflow](POSTS.md#use-codex) can collect public evidence on request. The CLI itself stays offline. A repeated phrase is a lead, with no promise of traffic or sales.
+**Every draft needs a fresh keyword and trend check.** The offline research step searches a private sample of dated posts, compares two seven-day windows and ranks phrases separately for each topic and channel. A missing sample returns `needs_research`. Browser search can find candidates before drafting. A repeated phrase is a lead, with no promise of traffic or sales.
 
 Review the text, image, alt text, product evidence and source links together in the returned HTML. X exports at 1600 × 900, LinkedIn at 1200 × 1500. The route stops before calendar entry or publication.
+
+## Search X and LinkedIn in a browser
+
+Start with a connected product and the post brief above. Review its keywords first. The agent groups phrases by platform, opens **Latest** results, checks dates and native links, removes duplicates and ranks repeated phrases per post. No search provider, paid API, data broker or browser extension specific to this project is required.
+
+**In Codex**, use the [connected browser workflow](BROWSER.md#in-codex). For example, ask Codex to “Search X and LinkedIn in my connected Chrome session for the public keywords in the launch batch. Use Copy link to post if needed. Show fresh sources and compare the two weeks. Stop at the private report.”
+
+**From a terminal**, use installed Chrome and the local Python Playwright library. This opens a temporary window. Sign in yourself if prompted. The optional `--copy-links` action can replace the system clipboard with a LinkedIn share link.
+
+```sh
+node "$agent" posts browser launch --plan
+node "$agent" posts browser launch --public --login --copy-links
+# After verifying individual sources in the returned review file
+node "$agent" posts browser launch --review
+```
+
+Open the returned browser preview to inspect unverified leads. Only explicitly verified sources enter the writing workflow. An empty previous week means growth is unknown. Login walls, rate limits and unreadable cards are reported separately. [Commands, privacy, evidence and limitations](BROWSER.md)
 
 ## Start with the campaign brief
 

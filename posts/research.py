@@ -35,7 +35,26 @@ def identity(row):
         match = re.fullmatch(r'/(?:feed/update/urn:li:activity:|posts/[\w%.-]+[-_]activity-)(\d{1,22})(?:-[\w-]+)?/?', link.path)
         if match:
             return author, 'https://www.linkedin.com/feed/update/urn:li:activity:' + match[1] + '/', match[1]
+        # A share/UGC permalink can have a different ID from its feed activity.
+        match = re.fullmatch(r'/posts/[\w%.-]+[-_](share|ugcPost)-(\d{1,22})(?:-[\w-]+)?/?', link.path)
+        if match:
+            return author, 'https://www.linkedin.com' + link.path.rstrip('/') + '/', match[1]+':'+match[2]
     raise ValueError('Check channel, author and native post permalink')
+
+
+def add_post(pool, seen, texts, row, age):
+    author, url, code = identity(row)
+    channel = row['channel']
+    text = field(row['excerpt'], 'excerpt', 500)
+    # Collapse syndicated copies, ignoring trailing links and punctuation.
+    signature = normalize(re.sub(r'https?://\S+', '', text))
+    if not signature or (channel, code) in seen or (channel, signature) in texts:
+        return False
+    seen.add((channel, code))
+    texts.add((channel, signature))
+    pool[channel].append(dict(author=author, url=url, excerpt=text, published=row['published'],
+                              window='recent' if age < 7 else 'previous'))
+    return True
 
 
 def collect(rows, product, today):
@@ -55,18 +74,8 @@ def collect(rows, product, today):
             if not 0 <= age < 14:
                 skipped['future_or_old'] += 1
                 continue
-            author, url, code = identity(row)
-            channel = row['channel']
-            text = field(row['excerpt'], 'excerpt', 500)
-            # Collapse syndicated copies, ignoring trailing links and punctuation.
-            signature = normalize(re.sub(r'https?://\S+', '', text))
-            if not signature or (channel, code) in seen or (channel, signature) in texts:
+            if not add_post(pool, seen, texts, row, age):
                 skipped['duplicate_or_empty'] += 1
-                continue
-            seen.add((channel, code))
-            texts.add((channel, signature))
-            pool[channel].append(dict(author=author, url=url, excerpt=text, published=row['published'],
-                                      window='recent' if age < 7 else 'previous'))
         except (KeyError, ValueError, TypeError, AttributeError) as exc:
             raise ValueError(f'Invalid observations.json row {n}: {exc}') from exc
     return pool, dict(skipped)

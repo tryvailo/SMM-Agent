@@ -2,7 +2,7 @@
 from html import escape as e
 
 
-def page(product, report, drafts=None):
+def page(product, report, drafts=None, browser=False):
     sections = []
     for item in report['posts']:
         key = item['id']
@@ -14,7 +14,8 @@ def page(product, report, drafts=None):
             f'<li>{s["published"]} · <a rel="noreferrer" href="{e(s["url"])}">{e(s["author"])}</a>'
             f' · {e(", ".join(s["terms"]))}<br>{e(s["excerpt"])}</li>' for s in item['sources'])
         leads = ', '.join(f'{e(k["phrase"])} ({k["authors"]})' for k in item['suggestions'])
-        choice = 'Selected phrase · ' + e(item['keyword']) if item['keyword'] else 'More research needed'
+        label = 'Candidate phrase' if browser else 'Selected phrase'
+        choice = label + ' · ' + e(item['keyword']) if item['keyword'] else 'More research needed'
         summary = f'''<div class="note"><strong>{choice}</strong><br>{e(item["reason"])}<br>
         Recent {item["recent_from"]} – {item["through"]} · Prior week starts {item["previous_from"]} UTC</div>
         <div class="scroll"><table><thead><tr><th>Phrase</th><th>Recent</th><th>Prior</th><th>Signal</th><th>Native search</th></tr></thead>
@@ -33,6 +34,17 @@ def page(product, report, drafts=None):
         sections.append(f'''<article><strong>{channel} · {e(item["author"])} · {e(key)}</strong>
         <h2>{e(item["topic"])}</h2>{content}{summary}</article>''')
     title = 'Private drafts' if drafts else 'Keyword research'
+    overview = ''
+    if browser:
+        title = 'Browser search'
+        checks = ''.join(f'<li>{e(q["id"])} · {e(q["status"])} · {q["matched"]} matching cards</li>'
+                         for q in report['searches'])
+        overview = f'''<article><strong>{report["hits"]} unique matches this run · {e(report["status"])}</strong>
+        <ul>{checks}</ul>
+        <p>Unverified leads only. Check each original, market, language and organic placement.
+        Rankings include earlier finds within 14 days. Latest results can undersample the prior week.
+        A missing baseline cannot demonstrate growth. Access failures leave coverage incomplete.</p>
+        <a href="latest.json">Inspect dates, capture times and exclusions</a></article>'''
     limits = product.get('restrictions')
     restrictions = f'<p>Review instructions · {e(str(limits))}</p>' if limits else ''
     return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,8 +61,8 @@ def page(product, report, drafts=None):
     td,th{{padding:10px 6px;border-bottom:1px solid #dfebe3}}p,.note{{font-size:14px;color:#466358}}
     .note{{border-left:4px solid #94cc69;padding-left:16px;margin-top:28px}}
     @media(max-width:700px){{.grid{{grid-template-columns:1fr}}}}
-    </style><main><strong>{e(product["name"])} · {e(product["market"])} · {report["date"]} UTC</strong>
+    </style><main><strong>{e(product["name"])} · Target {e(product["market"])} · {report["date"]} UTC</strong>
     <h1>{title}</h1><p>For {e(product["audience"])} · {e(product["goal"])}</p>{restrictions}
     <p>Counts show distinct authors in the saved sample. Today is partial. Search volume, reach and conversions are unknown.
     Verify claims, rights, wording and links before use. Nothing has been published.</p>
-    {''.join(sections)}</main></html>'''
+    {overview}{''.join(sections)}</main></html>'''

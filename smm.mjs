@@ -11,7 +11,7 @@ const agent=dirname(fileURLToPath(import.meta.url));
 const project=realpathSync(process.cwd());
 const home=join(project,'.smm-agent');
 const marker=join(home,'workspace.json');
-const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | posts {init|research|build} <batch> [--author x=cofounder --author linkedin=co-builder] [--studio id] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | renderer {status [--source directory]|install --source directory --digest sha256|remove} | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--notify] [--studio id] | compare-media [--studio id] [--post platform:id ...] | analyze-media --file clip.mp4 [--studio id] [--post platform:id] [--language en] [--library local.db] [--partial] [--refresh] [--asr auto|parakeet|whisper|apple|off] [--ocr auto|tesseract|apple|off] [--vlm auto|litert|off] [--ai auto|llama|apple|off] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--from-analysis id] [--local-model] [--library local.db] | discover [--studio id] [--library local.db] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] [--review platform:id --decision save|hide|snooze|reset] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
+const usage='smm.mjs run [--mode sales|editorial] [--topic "topic or archive ID"] [--slug id --brief description.md] [--studio id] [--plan-only] [--max-attempts 1..5] [--from-job id] [--channel tiktok|reels] [--take A|B] [--voice-provider local|openai] [--voice name] | init <slug> [product.json] | status | visual-patterns [--studio id] [--media directory [--fps 4|8] [--faces]] | posts browser <batch> {--plan|--capture|--review|--public [--login] [--copy-links]} [--studio id] | posts {init|research|build} <batch> [--author x=cofounder --author linkedin=co-builder] [--studio id] | campaign {init|plan|handoff|scripts|storyboard|concepts|experiment|render|review} <id> [--input request.json] [--studio id] [--slot n ...] [--channel tiktok|reels] [--package id --take A|B --voice-provider local] [--visual-engine remotion] [--source cut-directory-name] [--improve-cta [--max-attempts 1..3]] | voice-status | renderer {status [--source directory]|install --source directory --digest sha256|remove} | plan [tiktok|reels] [screen|avatar] | ci | watcher {run|schedule|status|stop} [--public] [--notify] [--studio id] | compare-media [--studio id] [--post platform:id ...] | analyze-media --file clip.mp4 [--studio id] [--post platform:id] [--language en] [--library local.db] [--partial] [--refresh] [--asr auto|parakeet|whisper|apple|off] [--ocr auto|tesseract|apple|off] [--vlm auto|litert|off] [--ai auto|llama|apple|off] | content [--studio id] [--channel tiktok|reels] [--topic keyword] [--from-analysis id] [--local-model] [--library local.db] | discover [--studio id] [--library local.db] [--query phrase] [--channel tiktok|reels] [--public] [--limit 1..16] | trends [--studio id] [--library local.db] [--review platform:id --decision save|hide|snooze|reset] | research [--media directory] | render <variant> [--week YYYY-MM-DD] [--voice-provider local|openai] [--voice name] | calendar | revisions | metrics {run|produce|status|schedule|stop|post|repeat}';
 const read=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 function create(file,value){
   writeFileSync(file,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
@@ -113,14 +113,20 @@ function patterns(args,workspace){
 }
 
 function posts(args,workspace){
+  const flag={type:'boolean'};
   const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{
-    studio:{type:'string'},author:{type:'string',multiple:true}}});
+    studio:{type:'string'},author:{type:'string',multiple:true},
+    plan:flag,public:flag,login:flag,'copy-links':flag,capture:flag,review:flag}});
   const [action,id]=positionals;
-  if(positionals.length!==2||!['init','research','build'].includes(action)||
+  const flags=['plan','public','capture','review'].filter(k=>v[k]);
+  if(positionals.length!==2||!['init','research','build','browser'].includes(action)||
+     flags.length!==(action==='browser'?1:0)||((v.login||v['copy-links'])&&!v.public)||
      (workspace&&v.studio!==undefined)||((action==='init')!==Boolean(v.author)))throw Error(usage);
   const dir=workspace||plain(join(plain(join(agent,'products')),slug(v.studio)));
   const profile=validateProfile(read(plain(join(dir,'product.json'))));
   if(profile.demo)throw Error('Use a real product profile.');
+  if(action==='browser')return execute('python3',['-B','-E','-m','posts.browser',dir,slug(id),'--'+flags[0],
+    ...(v.login?['--login']:[]),...(v['copy-links']?['--copy-links']:[])]);
   return execute('python3',['-B','-E','-m','posts',dir,action,slug(id),...(v.author??[]).map(x=>'--author='+x)]);
 }
 

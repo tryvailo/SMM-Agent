@@ -1,6 +1,6 @@
 # Trend Intelligence
 
-For **X and LinkedIn text with an image**, use [per-post keyword and trend research](../POSTS.md). That route counts distinct authors in a dated sample. The video baselines below apply to clips only.
+For **X and LinkedIn text with an image**, use [per-post keyword and trend research](../POSTS.md). [Native browser search](../BROWSER.md) can gather fresh posts on request. That route counts distinct authors in a dated sample. The video baselines below apply to clips only.
 
 Open a saved post in the [local clip workflow](../production/MEDIA.md) to review the opening, transcript, screen text and comparison video.
 

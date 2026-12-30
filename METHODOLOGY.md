@@ -23,7 +23,7 @@ For video, use the [campaign fields](templates/campaign.json) for the brief. Wri
 For [text and image posts](POSTS.md), use the shorter route below. It replaces the video script and production checks. The keyword and trend search is **required for each post**. No video score establishes readiness for a written post.
 
 1. Set the audience, goal, topic, channel and author role. Pick the role for each channel independently.
-2. Search that channel's dated observations for the topic. Compare distinct authors using each phrase in two consecutive seven-day windows. Record links, terms, uncertainty and the reason for the choice. Hold the batch if a post lacks two recent authors for one phrase.
+2. Search that channel's dated observations for the topic. When the owner requests a fresh search, [collect visible browser results](BROWSER.md) before drafting. Compare distinct authors using each phrase in two consecutive seven-day windows. Record links, terms, uncertainty and the reason for the choice. Keep provisional browser counts separate from reviewed evidence. Hold the batch if a post lacks two verified recent authors for one phrase.
 3. Verify the product example, restrictions, asset rights and credits separately. Use the selected phrase to write original copy from the chosen perspective. Check readability, image and alt text together.
 4. Return a dated private preview with sources for owner review. Refresh the search after an input change or UTC day rollover. Nothing is sent to a platform.
 

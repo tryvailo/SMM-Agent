@@ -31,6 +31,19 @@ test('posts tie every private review to a current platform search and explicit r
   fails('posts','init','batch','--author','x=team','--studio','other');
   const {request,observations}=JSON.parse(run('posts','init','batch','--author','x=team'));
   assert.equal(request,join(directory,'posts','batch','request.json'));
+  fails('posts','browser','batch');
+  fails('posts','browser','batch','--plan','--public');
+  fails('posts','browser','batch','--plan','--login');
+  fails('posts','research','batch','--public');
+  const search=JSON.parse(run('posts','browser','batch','--plan'));
+  assert.equal(search.queries.length,1);
+  assert.equal(search.capture,join(directory,'posts','batch','browser','capture.json'));
+  fs.writeFileSync(search.capture,JSON.stringify({plan_id:search.plan_id,results:[
+    {id:search.queries[0].id,status:'login_required',cards:[],observed_at:new Date().toISOString()}]}));
+  const blocked=JSON.parse(run('posts','browser','batch','--capture'));
+  assert.equal(blocked.status,'access_or_layout_issue');
+  assert.equal(blocked.research.status,'needs_research');
+  assert.deepEqual(read(observations),[]);
   fails('posts','build','batch');
   assert.equal(JSON.parse(run('posts','research','batch')).status,'needs_research');
   const brief=read(request);
