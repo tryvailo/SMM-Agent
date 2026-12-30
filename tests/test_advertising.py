@@ -136,7 +136,8 @@ class Advertising(unittest.TestCase):
         save(home/'ad-review.json',review)
         with self.assertRaisesRegex(ValueError,'future'):
             run(self.folder,'plan','test')
-        pair['date']='2025-01-01'
+        pair.update(date='2025-01-01', checked_on='2025-01-01', official_source='Manual §2',
+                    tradeoff='The other editor supports shared drafts.')
         save(home/'ad-review.json',review)
         rows[0]['angle']='Different angle'
         save(home/'request.json',config)

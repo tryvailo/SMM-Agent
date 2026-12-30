@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from trends.momentum import analyze
 from .brief import PROMOTIONAL
 
-METHOD_VERSION = '1.0'
+METHOD_VERSION = '1.1'
 
 MEASUREMENT = {
     'product_sales': 'Carry a placement code through checkout. Match confirmed payments and refunds.',
@@ -15,7 +15,7 @@ MEASUREMENT = {
     'activation': 'Measure the requested product action after the video.',
 }
 
-COMPARISON_CHECK = 'Obtain dated evidence for both products before making a comparison.'
+COMPARISON_CHECK = 'Check dated official guidance and the trade-off. Test both products on the same task and keep separate evidence.'
 METHODS = {
     'problem_solution': 'Show the mistake, one action and the corrected outcome.',
     'product_demo': 'Record one real task and its visible result.',
@@ -138,6 +138,8 @@ def route(folder, profile, brief, now=None):
         fmt, topic = row['format'], row['topic']
         requirements = []
         steps = []
+        if 'complaint' in row:
+            steps.append('complaint_review')
         if 'competitor' in row:
             steps.append('comparison_evidence')
             requirements.append(COMPARISON_CHECK)

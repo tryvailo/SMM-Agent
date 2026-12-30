@@ -4,13 +4,16 @@
 
 **Plan a campaign, choose an idea and make a short video for review.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
-[Methodology 1.0](METHODOLOGY.md) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
+[Methodology 1.1](METHODOLOGY.md) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
 
 ```mermaid
 flowchart TD
     A["Product context + owner brief"] --> B["Audience · goal · format · KPI"]
     B --> C["Check the idea, proof and rights"]
     R["Optional local research"] -.-> C
+    U["Reported problem · source and limits"] -.-> W["Consequence and visible product action"]
+    W -.-> C
+    N["Named comparison · guidance, trade-off and paired test"] -.-> C
     C -->|Evidence missing| H["Hold or narrow the claim"]
     C -->|Supported| D{"Owner selects an idea"}
     D --> E["Ads · selected script and local cut"]
@@ -32,13 +35,14 @@ flowchart TD
     classDef neutral fill:#f6f9f6,stroke:#779987,color:#24473c
     class A,B,C,E,F,I,Q,T,P,S green
     class D,O dark
-    class R,H,M,X,L neutral
+    class R,H,M,X,L,U,W,N neutral
 ```
 
 ## Choose your goal
 
 | What you want | Start here | Where it stops |
 | --- | --- | --- |
+| An idea from user complaints | [Reported problem and comparison checks](ADVERTISING.md#from-a-complaint-to-a-demonstration) | A scoped problem, proof shot and an explicit hold for unsupported comparisons |
 | A defensible content plan | [Campaign brief](CAMPAIGNS.md) and [idea assessment](ADVERTISING.md) | Local HTML with requirements, evidence gaps and channel decisions |
 | An ad, comparison, trend adaptation or launch | [Campaign scripts and production](AD_SCRIPTS.md) | Paired openings, a private cut and optional [calendar review with attribution](AD_SCRIPTS.md#send-one-cut-to-calendar-review) |
 | A sourced archive story | [Editorial guide](EDITORIAL.md) | Local topic preview and, on request, an audited cut |
@@ -61,7 +65,7 @@ agent=../SMM-Agent/smm.mjs
 Open the **product folder** in Codex. Use this example assignment and replace the decisions with your own.
 
 ```text
-Read ../SMM-Agent/AGENTS.md and follow methodology 1.0.
+Read ../SMM-Agent/AGENTS.md and follow methodology 1.1.
 Use the current README and approved local media. Check workspace status
 and initialize my-product only if needed. Keep all inputs private.
 
@@ -140,7 +144,7 @@ npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node "$agent" calendar
 ```
 
-The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.0.
+The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.1.
 
 After a confirmed publication, [local metrics](ops/README.md#attribute-sales) can match eligible placement codes to first-party payments and refunds. A creator's view count and the local quality score cannot establish sales. See the [outcome rules](METHODOLOGY.md#5-interpret-quality-and-outcomes).
 

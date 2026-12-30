@@ -146,6 +146,7 @@ def story(folder, brief, slot, review, card):
                 hooks=opening['hooks'], scenes=scenes, refs=[], why=clean(opening['rationale'],'rationale'),
                 props=slot['proof'], method=slot['method'], support=review['support'],
                 comparison=review['comparison'], improvement=review['improvement'],
+                **({'complaint': slot['complaint']} if 'complaint' in slot else {}),
                 score=review['score'], evidence=review['evidence'], clip=clip,
                 assets={name:checksum(media(folder,name)) for name in dict.fromkeys(assets)})
 
@@ -200,7 +201,7 @@ def package(dest, brief, stories, plan):
 def profile_copy(profile, brief, plan, template):
     """Reuse approved language only where a single product situation maps to one idea."""
     slot = plan['slots'][template['slot']-1]
-    if (slot['format'] not in ('product_demo','problem_solution','before_after','feature_demo')
+    if ('complaint' in slot or slot['format'] not in ('product_demo','problem_solution','before_after','feature_demo')
             or brief['language']!=profile['language'] or brief['market']!=profile['market']
             or sum(s['topic']==slot['topic'] for s in plan['slots'])!=1):
         return None

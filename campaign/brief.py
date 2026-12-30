@@ -1,4 +1,5 @@
 """Normalize explicit campaign decisions separately from the reusable product profile."""
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from trends.collect import read
@@ -110,6 +111,17 @@ def normalize(profile, request):
     return data, {}
 
 
+def complaint(value):
+    fields = ('source', 'date', 'problem', 'consequence', 'scope')
+    if not isinstance(value, dict) or set(value) != set(fields):
+        raise ValueError('Supply the complaint source, date, problem, consequence and scope')
+    record = {key: clean(value[key], key) for key in fields}
+    reported = date.fromisoformat(record['date'])
+    if reported.isoformat() != record['date'] or reported > datetime.now(timezone.utc).date():
+        raise ValueError('Use an existing complaint date in YYYY-MM-DD')
+    return record
+
+
 def assignments(data):
     """A slot is a production request, never an approved script or calendar entry."""
     slots = data.get('assignments')
@@ -121,12 +133,21 @@ def assignments(data):
         raise ValueError('Provide one assignment per video')
     result = []
     comparison_index = 0
+    allowed = {'topic', 'format', 'competitor', 'angle', 'proof', 'comparison_max_age_days'}
+    if data['content_type'] in PROMOTIONAL:
+        allowed.add('complaint')
     for row in slots:
-        if not isinstance(row, dict) or row.keys() - {'topic', 'format', 'competitor', 'angle', 'proof'}:
+        if not isinstance(row, dict) or row.keys() - allowed:
             raise ValueError('Invalid assignment fields')
         if row.get('format') not in data['formats'] or row.get('topic') not in data['topics']:
             raise ValueError('Assignment is outside the allowed formats or topics')
         slot = dict(row)
+        if 'complaint' in row:
+            slot['complaint'] = complaint(row['complaint'])
+        if 'comparison_max_age_days' in row:
+            days = row['comparison_max_age_days']
+            if row['format'] not in ('comparison','alternative') or type(days) is not int or days <= 0:
+                raise ValueError('Specify a positive age in days for named comparisons only')
         for field in ('angle', 'proof'):
             if field in row:
                 slot[field] = clean(row[field], field)

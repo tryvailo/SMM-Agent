@@ -1,4 +1,4 @@
-# SMM Agent methodology 1.0
+# SMM Agent methodology 1.1
 
 **One brief, one decision at a time.** Each assignment starts with a viewer, a question or problem, an observable outcome and a way to judge it. Finish at the owner's requested milestone. A request for research ends with evidence and a recommendation. A request for a plan ends with a plan.
 
@@ -44,6 +44,15 @@ For a campaign, `campaign plan` produces the route. `campaign handoff` reads one
 For editorial stories and interactive rounds, run the [Cold Viewer Test](EDITORIAL.md#cold-viewer-test) before narration and on the exact export. Resolve any missing causal link before recommending the cut for approval. Record self-review and independent feedback separately.
 
 For a series, [compare the exact cuts together](REELS.md#review-a-series-as-a-set). Check that the opening question is answered by the evidence, listen without the picture and run the [interactive task test](INTERACTIVE.md#test-the-task-before-setting-the-timer) where applicable. Include the version and observed coverage with every recommendation.
+
+### Complaint and comparison evidence
+
+Use this branch for promotional work grounded in user feedback. Leave it out of unrelated campaigns.
+
+1. Start with an approved local report. Group similar problems by task, remove duplicate accounts of the same incident, and check examples that contradict the proposed angle. Record the sample limits. A missing feature request may describe an old version, setting or plan.
+2. Separate the observed problem from the possible cost to the viewer. Write one question, the action a viewer can repeat and the resulting decision. Preserve a [dated, anonymized source](ADVERTISING.md#from-a-complaint-to-a-demonstration) in the assignment. Keep the viewer's story distinct from the reviewer's experience.
+3. For a product demonstration, show the action in the current product. For a named comparison, verify official documentation and perform one matched task in each product. Document when each option fits. Missing support keeps the comparison on hold. A separately commissioned private concept can illustrate the planned edit with clearly attributed documentation. It cannot advance the campaign or enter calendar review.
+4. Test a search question and a consequence-led opening when either could change a decision. Keep the task, ending, channel and observation window fixed. Direct the viewer to a relevant demonstration. Track comparable, attributed outcomes. A review, a search query and a high-view post answer different questions.
 
 **Format-specific checks.** A named comparison or alternative needs separate dated evidence for each product under the same conditions. A before/after shot needs the same input and framing. A trend adaptation needs rising visual evidence for the same topic, channel, placement and format from at least two independent creators. A staged demonstration must be identified. Check release dates, versions and availability for updates. Never substitute a different format when evidence is missing.
 
@@ -95,4 +104,4 @@ Use [local attribution](ops/README.md#attribute-sales) for confirmed payments an
 
 ## Operating boundary
 
-Version 1.0 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.
+Version 1.1 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.

@@ -14,17 +14,24 @@ ACTIONS = dict(unassessed='complete_assessment', verify='verify_sources',
                rework='revise_idea', shortlist='request_owner_selection')
 
 
+PAIR_FIELDS = ('date', 'conditions', 'product_source', 'competitor_source',
+               'official_source', 'checked_on', 'tradeoff')
+
+
 def review_template(brief, plan):
     shared = {k:v for k,v in brief.items() if k != 'assignments'}
     cards = []
     for s in plan['slots']:
         fields = {k:s.get(k) for k in ('slot','topic','angle','competitor','proof','format')}
+        for key in ('complaint', 'comparison_max_age_days'):
+            if key in s:
+                fields[key] = s[key]
         raw = json.dumps([shared, fields], sort_keys=True).encode()
         cards.append(dict(slot=s['slot'], key=sha256(raw).hexdigest()[:20], angle=s.get('angle'),
                           support='', verified=False, improvement='',
                           ratings={k:[None,''] for k in WEIGHTS if k != 'research'}))
         if s.get('competitor'):
-            cards[-1]['comparison'] = dict(date='', conditions='', product_source='', competitor_source='')
+            cards[-1]['comparison'] = dict.fromkeys(PAIR_FIELDS, '')
     return dict(product=brief['product'], market=brief['market'], cards=cards)
 
 
@@ -45,17 +52,45 @@ def assessment(card, as_of):
     if not isinstance(comparison, dict):
         raise ValueError('Expected comparison evidence fields')
     pair = None
+    if comparison.keys() - set(PAIR_FIELDS):
+        raise ValueError('Unknown comparison evidence field')
     if any(comparison.values()):
-        pair = {k:clean(comparison.get(k),k) for k in ('date','conditions','product_source','competitor_source')}
-        if date.fromisoformat(pair['date']) > date.fromisoformat(as_of):
-            raise ValueError('Comparison evidence cannot be dated in the future')
-        if pair['product_source'] == pair['competitor_source']:
-            raise ValueError('Identify separate evidence for each side')
+        # Keep partial research visible. Only complete independent tests can clear the hold.
+        pair = {key: clean(comparison[key], key) if comparison.get(key, '') != '' else ''
+                for key in PAIR_FIELDS}
+        for key in ('date', 'checked_on'):
+            if pair[key]:
+                day = date.fromisoformat(pair[key])
+                if day.isoformat() != pair[key] or day > date.fromisoformat(as_of):
+                    raise ValueError('Use YYYY-MM-DD. Comparison evidence cannot be dated in the future')
     return dict(comparison=pair, ratings=result, support=clean(card['support'],'support'), verified=card['verified'],
                 improvement=clean(card['improvement'],'improvement'))
 
 
-def evaluate(slot, target, evidence, review):
+def comparison_gaps(slot, pair, as_of):
+    if not pair:
+        return [COMPARISON_CHECK]
+    gaps = []
+    missing = [key for key in PAIR_FIELDS if not pair.get(key)]
+    if missing:
+        gaps.append('Complete the comparison evidence for ' + ', '.join(missing) + '.')
+    sources = [pair.get(key) for key in ('product_source', 'competitor_source', 'official_source')]
+    if 'complaint' in slot:
+        sources.append(slot['complaint']['source'])
+    locators = [value.casefold() for value in sources if value]
+    if len(locators) != len(set(locators)):
+        gaps.append('Keep the complaint, official guidance and each test in distinct sources.')
+    days = slot.get('comparison_max_age_days')
+    if days and not as_of:
+        gaps.append('Set the assessment date before checking evidence freshness.')
+    elif days:
+        for key in ('date', 'checked_on'):
+            if pair.get(key) and (date.fromisoformat(as_of) - date.fromisoformat(pair[key])).days > days:
+                gaps.append(f'Refresh {key} within the {days}-day comparison window.')
+    return gaps
+
+
+def evaluate(slot, target, evidence, review, as_of=None):
     blockers = list(target['missing'])
     if not slot.get('angle'):
         blockers.append('Write a specific angle before scoring.')
@@ -65,8 +100,12 @@ def evaluate(slot, target, evidence, review):
         return dict(decision='unassessed', score=None, blockers=blockers, ratings={})
     ratings = dict(review['ratings'], research={k:evidence[k] for k in ('points','reason')})
     score = sum(ratings[k]['points'] * weight for k,weight in WEIGHTS.items()) / 100
-    if review['verified'] and review.get('comparison') and COMPARISON_CHECK in blockers:
-        blockers.remove(COMPARISON_CHECK)
+    if slot.get('competitor') or COMPARISON_CHECK in blockers:
+        if COMPARISON_CHECK in blockers:
+            blockers.remove(COMPARISON_CHECK)
+        blockers.extend(comparison_gaps(slot, review.get('comparison'), as_of))
+    if 'complaint' in slot and review['support'].casefold() == slot['complaint']['source'].casefold():
+        blockers.append('Show separate product evidence for the reported problem.')
     if not review['verified']:
         blockers.append('Verify the central claim and the supporting material.')
     decision = 'verify' if blockers else 'shortlist' if score >= THRESHOLD else 'rework'
@@ -98,7 +137,7 @@ def score(home, brief, plan, ads):
         n = item['slot']
         slot = plan['slots'][n-1]
         target = next(t for t in slot['targets'] if t['channel']==item['channel'])
-        item.update(evaluate(slot,target,item['evidence'],reviews.get(n)))
+        item.update(evaluate(slot,target,item['evidence'],reviews.get(n),plan['as_of']))
         item['next_action'] = ACTIONS[item['decision']]
         if item['decision'] != 'unassessed':
             target.update(missing=item['blockers'], state='needs_evidence' if item['blockers'] else item['decision'])

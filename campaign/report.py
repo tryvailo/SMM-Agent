@@ -17,6 +17,17 @@ def label(s):
     return e(s.replace('_', ' ').capitalize())
 
 
+def complaint_html(item):
+    record = item.get('complaint')
+    if not record:
+        return ''
+    return (f"<p><b>Reported problem</b> · {e(record['problem'])}</p>"
+            f"<p>Source · {e(record['source'])} · {e(record['date'])}</p>"
+            f"<p>Scope · {e(record['scope'])}</p>"
+            f"<p>Possible consequence · {e(record['consequence'])}</p>"
+            "<small>Illustrates a need. Verify current behavior separately.</small>")
+
+
 def render(b, route, ads=None):
     pending = sum(any(t['missing'] for t in s['targets']) for s in route['slots'])
     platforms = ' + '.join(CHANNEL[x] for x in b['platforms'])
@@ -95,6 +106,9 @@ Review destination · {label(route['review_scope'])}</header>
 <h3>{e(s.get('angle',s['topic']))}</h3>
 <p>{e(s['topic'])} {(' · '+e(s['competitor'])) if 'competitor' in s else ''}</p>
 <p>{e(s['method'])}</p>""")
+        out.append(complaint_html(s))
+        if 'comparison_max_age_days' in s:
+            out.append(f"<p>Maximum age of test and official check · {s['comparison_max_age_days']} days</p>")
         if s['stages']:
             out.append('<p><b>Required for this format</b> · '+' · '.join(label(x) for x in s['stages'])+'</p>')
         if 'proof' in s:

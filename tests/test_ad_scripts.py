@@ -63,6 +63,21 @@ class Scripts(unittest.TestCase):
         self.assertEqual(first['scenes'][2][-1],'NAT')
         self.assertFalse(result['production_allowed'])
 
+    def test_complaint_needs_specific_copy_and_stays_out_of_voice(self):
+        issue = dict(source='feedback #15', date='2025-05-01', problem='Missing <revision>',
+                     scope='One historical report', consequence='Redo client work')
+        self.rows[0]['complaint'] = issue
+        self.plan(1)
+        self.assertEqual(self.draft([1], 'instagram')['status'], 'needs_copy')
+        save(self.path, self.copy)
+        result = self.draft([1], 'instagram')
+        self.assertIn('Missing &lt;revision&gt;', Path(result['report']).read_text())
+        with ZipFile(result['kit']) as kit:
+            item, = json.loads(kit.read('briefs.json'))['items']
+            self.assertEqual(item['complaint'], issue)
+            for cut in item['variants']:
+                self.assertNotIn(b'feedback #15', kit.read(cut['id'] + '.txt'))
+
     def test_batch_is_scoped_and_reproducible(self):
         self.plan()
         self.assertEqual(self.draft([2,1])['status'],'needs_copy')

@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from trends.report import STYLE, e, number, ratio
-from .report import CHANNEL, label
+from .report import CHANNEL, complaint_html, label
 
 
 def reference(ref, title):
@@ -121,6 +121,7 @@ View comparisons use the same creator’s prior 12 posts. Only matched_72h compa
         n = slot['slot']
         out.append(f"""<article id="idea-{n}"><b>{n:02} / {label(slot['format'])}</b>
         <h3>{e(slot.get('angle',slot['topic']))}</h3><p>{e(slot['method'])}</p>""")
+        out.append(complaint_html(slot))
         first = by_slot[n][0]
         if first['ratings']:
             out.append('<p><b>Product evidence</b> · '+e(first['support'])+'</p><p><b>Next edit</b> · '+

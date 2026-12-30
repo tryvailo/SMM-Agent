@@ -1,6 +1,6 @@
 """Local preview of a campaign's paired advertising scripts."""
 from trends.report import STYLE, e
-from .report import label
+from .report import complaint_html, label
 
 
 def render(model):
@@ -49,6 +49,7 @@ Timings are estimates. No production or publication approval.</p><nav>''']
         parts.append('<details><summary>Evidence and checks before filming</summary>')
         for title,key in [('Method','method'),('Proof','support'),('Edit','improvement')]:
             parts.append(f"<p><b>{title}</b> · {e(item[key])}</p>")
+        parts.append(complaint_html(item))
         if item['comparison']:
             for key,value in item['comparison'].items():
                 parts.append(f'<p>{label(key)} · {e(value)}</p>')

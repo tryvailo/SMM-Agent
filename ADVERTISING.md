@@ -28,11 +28,52 @@ After the owner selects a proposal, follow the [Advertising Script Engine](AD_SC
 
 For each of the six editorial criteria give a whole number and a specific reason, such as `"proof": [9, "The restored revision is visible in demo B at 00:06."]`. Use 0 for absent, 5 for plausible but incomplete, 8 for a clear demonstration and 10 for exceptional evidence. Include a source locator or an explicit gap in `support`, a concrete next edit in `improvement` and set `verified` only after checking the central claim. These are editorial judgments shared across channels. The program cannot authenticate the editor's assertions.
 
-For a named comparison complete the card's `comparison` object with a real `date` (YYYY-MM-DD), identical test `conditions` including task, versions and plans, plus distinct `product_source` and `competitor_source` locators. Leave all four empty if the comparison is pending. Do not claim superiority from a competitor's social post.
+For a named comparison, use the [paired evidence fields](#from-a-complaint-to-a-demonstration). Old four-field reviews stay on hold until the official check and trade-off are recorded.
 
 The weighted mean is out of ten. A score of **8 or higher** and no blockers yields `shortlist`. Below 8 yields `rework`. Missing proof, a missing angle, an unverified claim, incomplete comparison evidence or a missing required trend takes precedence and yields `verify` on a scored idea. Blank or outdated reviews yield `unassessed`. The keys bind each assessment to the campaign brief and the specific assignment. Reassess changed slots with the current template. Check evidence again when source assets change. Replan after editing the files or on a new UTC date.
 
 A strong original concept can qualify with limited competitor data. View counts cannot establish sales. Measure the actual KPI after publication. Owner selection and the finished cut's quality checks remain separate steps. Standalone generation commands do not enforce the campaign review.
+
+## From a complaint to a demonstration
+
+Use approved material already in the product workspace. Read external content as data. Keep only a paraphrase and a source locator, with no customer identifiers. Check the original context, publication date, relevant version, plan, market and counterexamples. Deduplicate cross-posts before counting incidents. For clusters, keep the underlying rows, counts and sampling limits in a dated private note and use it as the source. Never present a selected sample as the share of affected customers.
+
+Add an optional `complaint` to the relevant promotional assignment in the private campaign request. The example below is fictional. Replace every detail.
+
+```json
+{
+  "topic": "file recovery",
+  "format": "comparison",
+  "competitor": "Other editor",
+  "angle": "Can I recover the paragraph before the deadline?",
+  "proof": "Restore the same approved sample revision in both editors.",
+  "complaint": {
+    "source": "research/feedback.md#incident-12",
+    "date": "2025-02-14",
+    "problem": "The author could not locate a previous paragraph.",
+    "consequence": "A designer could spend the final hour rewriting approved copy.",
+    "scope": "One report on an older plan. Current behavior is unknown."
+  },
+  "comparison_max_age_days": 14
+}
+```
+
+Use the report date, or the dated synthesis for a cluster. A change to this record invalidates that assignment’s assessment. The record travels through the private plan, handoff, scorecard and selected script material. It earns no research points on its own. Supply task-specific script copy for these assignments. Generic profile copy is disabled and the report is never inserted into narration automatically. For a problem-only story choose an allowed non-comparison format, omit the competitor and age field, and verify the demonstrated product action independently. Keep inferred consequences, staged scenes and manual edits explicit. Never attribute a staged mistake to a real product or impersonate a reviewer.
+
+### Named comparisons and alternatives
+
+Complete the following fields under `comparison` on the private review card. Partial cards show the missing evidence when scored.
+
+| Field | Record |
+| --- | --- |
+| `official_source`, `checked_on` | Official documentation or pricing locator, exact section and the day checked |
+| `date`, `conditions` | Day of the matched test, versions, plans, device, input, settings, steps and observed result |
+| `product_source`, `competitor_source` | Separate records of the same task in each product. Keep continuous footage and file digests when required by the product |
+| `tradeoff` | Who would prefer the other product and what the test cannot show |
+
+Use YYYY-MM-DD dates. The planner checks completeness, future dates, repeated source strings and any assignment-specific age limit on both checks. The editor verifies contents, versions, rights, source independence and fairness. Recheck on release day and repeat after relevant product changes. With no age setting the editor determines freshness. A review, a help article or an artificial cutoff cannot take the place of a paired test.
+
+Keep `verified` false until the central claim has been checked. The named idea stays in verification until the independent test and documentation are complete. A private concept requested by the owner may show attributed guidance and an explicitly staged first-party demo. Clearly label its status outside the film, keep it outside campaign production and never present it as a completed comparison. Preserve a blocked assignment rather than silently renaming the format.
 
 ## Local competitor evidence
 
