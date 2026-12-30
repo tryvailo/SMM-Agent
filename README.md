@@ -1,16 +1,22 @@
 # SMM Agent
 
-[Analyze a local clip](production/MEDIA.md) · [Review growth](trends/README.md) · [Draft from a selected opening](trends/CONTENT.md)
+[Write X and LinkedIn posts](POSTS.md) · [Analyze a local clip](production/MEDIA.md) · [Review growth](trends/README.md) · [Draft from a selected opening](trends/CONTENT.md)
 
-**Plan a campaign, choose an idea and make a short video for review.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
+**Create short videos or write X and LinkedIn posts with images.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
 [Methodology 1.1](METHODOLOGY.md) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
 
 ```mermaid
 flowchart TD
     A["Product context + owner brief"] --> B["Audience · goal · format · KPI"]
-    B --> C["Check the idea, proof and rights"]
-    R["Optional local research"] -.-> C
+    B -->|Text and image| V["X or LinkedIn · select an author for each post"]
+    V --> K{"Required keyword and trend search per post"}
+    K -->|Insufficient sources| J["Hold · collect dated native posts"]
+    J -.-> K
+    K -->|Repeated phrase| G["Check product proof and image rights"]
+    G --> Z["Original copy + PNG + alt text · private review"]
+    B -->|Video| C["Check the idea, proof and rights"]
+    R["Optional video research"] -.-> C
     U["Reported problem · source and limits"] -.-> W["Consequence and visible product action"]
     W -.-> C
     N["Named comparison · guidance, trade-off and paired test"] -.-> C
@@ -33,15 +39,16 @@ flowchart TD
     classDef green fill:#e5f4e6,stroke:#13654c,color:#143b31
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
     classDef neutral fill:#f6f9f6,stroke:#779987,color:#24473c
-    class A,B,C,E,F,I,Q,T,P,S green
-    class D,O dark
-    class R,H,M,X,L,U,W,N neutral
+    class A,B,C,E,F,I,Q,T,P,S,V,K,G green
+    class D,O,Z dark
+    class R,H,M,X,L,U,W,N,J neutral
 ```
 
 ## Choose your goal
 
 | What you want | Start here | Where it stops |
 | --- | --- | --- |
+| A text post with an image on X or LinkedIn | [Choose the author and research each post](#write-posts-for-x-and-linkedin) | Private HTML, original copy, platform-sized PNG, alt text and source links |
 | An idea from user complaints | [Reported problem and comparison checks](ADVERTISING.md#from-a-complaint-to-a-demonstration) | A scoped problem, proof shot and an explicit hold for unsupported comparisons |
 | A defensible content plan | [Campaign brief](CAMPAIGNS.md) and [idea assessment](ADVERTISING.md) | Local HTML with requirements, evidence gaps and channel decisions |
 | An ad, comparison, trend adaptation or launch | [Campaign scripts and production](AD_SCRIPTS.md) | Paired openings, a private cut and optional [calendar review with attribution](AD_SCRIPTS.md#send-one-cut-to-calendar-review) |
@@ -77,6 +84,23 @@ reason to select or hold it. Use local files only. Stop at the plan.
 ```
 
 For manual setup, use `node "$agent" status` first. For a new workspace, run `node "$agent" init my-product` and fill the returned [product profile](templates/product.json), or supply a complete file with `node "$agent" init my-product ./profile.json`. Record claims and limits in `sources.md`. [Archive-only workspaces](EDITORIAL.md) can use a smaller profile. A ready profile still needs a media and dependency check.
+
+## Write posts for X and LinkedIn
+
+Choose `founder`, `cofounder`, `co-builder`, `team` or `expert` separately for each post. The example uses two different perspectives. Both are editable in the private brief. Use one flag for a single platform. English and Russian drafts are supported. PNG rendering needs Pillow 10+ and Arial or DejaVu Sans.
+
+```sh
+node "$agent" posts init launch --author x=cofounder --author linkedin=co-builder
+# Complete the returned request.json and verify the product example.
+node "$agent" posts research launch
+# Follow the returned search plan for missing sources, then repeat research.
+# Once researched, optionally refine the copy in the returned copy_edits file.
+node "$agent" posts build launch
+```
+
+**Every draft needs a fresh keyword and trend check.** The CLI searches a private sample of dated posts, compares two seven-day windows and ranks phrases separately for each topic and channel. A missing sample returns `needs_research` with native search links. The [Codex workflow](POSTS.md#use-codex) can collect public evidence on request. The CLI itself stays offline. A repeated phrase is a lead, with no promise of traffic or sales.
+
+Review the text, image, alt text, product evidence and source links together in the returned HTML. X exports at 1600 × 900, LinkedIn at 1200 × 1500. The route stops before calendar entry or publication.
 
 ## Start with the campaign brief
 

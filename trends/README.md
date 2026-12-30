@@ -1,5 +1,7 @@
 # Trend Intelligence
 
+For **X and LinkedIn text with an image**, use [per-post keyword and trend research](../POSTS.md). That route counts distinct authors in a dated sample. The video baselines below apply to clips only.
+
 Open a saved post in the [local clip workflow](../production/MEDIA.md) to review the opening, transcript, screen text and comparison video.
 
 Find posts that outperform a creator's usual reach and inspect the opening before choosing a reference. The `trends` command works offline with Node and Python 3.9+ (standard library). It requires no API account, browser, extension, running MCP server, model or paid service. It never refreshes a profile over the network.

@@ -23,6 +23,34 @@ function profile(name){
   return {name,description:'Service',audience:'Owners',market:'GB',language:'en',competitors:[],
     goal:'Visit '+name,cta:'Try '+name,topics:[{keyword:'test',pain:'Why wait?',action:'Open '+name,result:'Done today',proof:'Live demo'}]};
 }
+test('posts tie every private review to a current platform search and explicit role',t=>{
+  const {run,fails,cwd}=workspace(t);
+  fs.writeFileSync(join(cwd,'profile.json'),JSON.stringify(profile('Widget')));
+  const {directory}=JSON.parse(run('init','widget','profile.json'));
+  fails('posts','init','batch');
+  fails('posts','init','batch','--author','x=team','--studio','other');
+  const {request,observations}=JSON.parse(run('posts','init','batch','--author','x=team'));
+  assert.equal(request,join(directory,'posts','batch','request.json'));
+  fails('posts','build','batch');
+  assert.equal(JSON.parse(run('posts','research','batch')).status,'needs_research');
+  const brief=read(request);
+  Object.assign(brief.posts[0],{verified:true,proof:'Synthetic example'});
+  fs.writeFileSync(request,JSON.stringify(brief));
+  const published=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  fs.writeFileSync(observations,JSON.stringify([1,2].map(n=>({
+    author:'sample'+n,url:'https://x.com/sample'+n+'/status/'+n,
+    market:'GB',language:'en',placement:'organic',channel:'x',published,excerpt:'test '+n
+  }))));
+  fails('posts','build','batch');
+  const result=JSON.parse(run('posts','research','batch'));
+  assert.equal(result.status,'researched');
+  const {posts,preview}=JSON.parse(run('posts','build','batch'));
+  assert.equal(read(posts).drafts['x-1'].author,'team');
+  assert.ok(fs.existsSync(preview));
+  assert.ok(fs.existsSync(join(preview,'..','x-1.png')));
+  fails('posts','build','batch','--author','x=founder');
+  assert.equal(fs.existsSync(join(directory,'calendar')),false);
+});
 test('blank workspace never inherits a demo or overwrites an existing profile',t=>{
   const {run,fails,cwd}=workspace(t);
   fails('status');

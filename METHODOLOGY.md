@@ -6,7 +6,7 @@
 
 ## 1. Set the scope
 
-Work from the current product directory. Read the approved material, run `node "$agent" status` and use the returned private directory. Initialize it only once. Keep stable context in `product.json`, citations and uncertainties in `sources.md` and the assignment in `campaigns/<id>/request.json`. A new goal can use the same product with a new campaign. Never share product URLs, customer data, claims, accounts or results across workspaces.
+Work from the current product directory. Read the approved material, run `node "$agent" status` and use the returned private directory. Initialize it only once. Keep stable context in `product.json`, citations and uncertainties in `sources.md` and the assignment in `campaigns/<id>/request.json` for video or `posts/<id>/request.json` for written posts. A new goal can use the same product with a new campaign. Never share product URLs, customer data, claims, accounts or results across workspaces.
 
 | Decision | What to record before selecting an idea |
 | --- | --- |
@@ -16,9 +16,18 @@ Work from the current product directory. Read the approved material, run `node "
 | How to judge | One primary KPI, the comparison baseline, denominator where relevant, observation window and a decision rule |
 | Where to stop | Evidence, plan, scripts, private render or review. Keep publication separate |
 
-Use the [existing fields](templates/campaign.json) for the brief. Write the angle and proof in `assignments` when known. Use `constraints` or the private source notes for the measurement rule. The software validates the brief structure. The editor checks whether the proposed test can answer the question.
+For video, use the [campaign fields](templates/campaign.json) for the brief. Write the angle and proof in `assignments` when known. Use `constraints` or the private source notes for the measurement rule. The software validates the brief structure. The editor checks whether the proposed test can answer the question.
 
 ## 2. Follow the shortest valid route
+
+For [text and image posts](POSTS.md), use the shorter route below. It replaces the video script and production checks. The keyword and trend search is **required for each post**. No video score establishes readiness for a written post.
+
+1. Set the audience, goal, topic, channel and author role. Pick the role for each channel independently.
+2. Search that channel's dated observations for the topic. Compare distinct authors using each phrase in two consecutive seven-day windows. Record links, terms, uncertainty and the reason for the choice. Hold the batch if a post lacks two recent authors for one phrase.
+3. Verify the product example, restrictions, asset rights and credits separately. Use the selected phrase to write original copy from the chosen perspective. Check readability, image and alt text together.
+4. Return a dated private preview with sources for owner review. Refresh the search after an input change or UTC day rollover. Nothing is sent to a platform.
+
+For video, use these stages.
 
 | Required decision | Work and output | Stop condition |
 | --- | --- | --- |
@@ -36,6 +45,7 @@ For a campaign, `campaign plan` produces the route. `campaign handoff` reads one
 
 | Direction | Required evidence and review | Supported output |
 | --- | --- | --- |
+| Text and image for X or LinkedIn | Per-post search, verified example, selected voice and cleared artwork | [Private posts, PNGs, alt text and evidence](POSTS.md) |
 | Advertising, comparison, trend adaptation, product updates | Product action and visible result, credible next step, [ad idea review](ADVERTISING.md). A verified idea needs a score ≥ 8/10 and no blockers per channel. | [Selected ad scripts and local cuts](AD_SCRIPTS.md). Review privately or [send one selected cut to the calendar](AD_SCRIPTS.md#send-one-cut-to-calendar-review) |
 | Editorial | One approved local archive index, excerpts, cleared media and credits. [Score the question and supported answer](EDITORIAL.md#evaluate-ideas-before-drafting) before drafting. | [Archive runner](EDITORIAL.md#select-a-topic-and-preview) using a separately selected topic. Eligible cuts enter local calendar review |
 | Interactive | Verified answers, three fair rounds, reveal timing, readable clues and rights. Apply the editorial idea check and [round rules](INTERACTIVE.md). | [Companion](REELS.md) with phone proof and manual review. Private bundle |
@@ -59,6 +69,8 @@ Use this branch for promotional work grounded in user feedback. Leave it out of 
 **Production boundaries.** Built-in narration currently requires English. The campaign router ends other languages at planning. `run`, weekly rendering and the companion have their own inputs. They do not import selected campaign scripts. For a one-off assignment with an already approved brief, reuse that brief directly and apply the same editorial checks once.
 
 ## 4. Spend extra effort only when it changes a decision
+
+The optional keyword and trend steps below apply to video. The written post route always requires its own channel-specific research.
 
 | Optional work | Use it when | Skip it when |
 | --- | --- | --- |
