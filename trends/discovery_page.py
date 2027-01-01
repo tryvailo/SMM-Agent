@@ -12,7 +12,7 @@ def render(report):
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
     <meta name="referrer" content="no-referrer"><title>Keyword discovery</title>''',
-         '<style>'+STYLE+'td.copy{white-space:normal;min-width:230px;overflow-wrap:anywhere}</style>',
+         '<style>'+STYLE+'.review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:14px;max-height:65vh;overflow:auto}.review article{display:flex;flex-direction:column}.review details{margin-top:auto;padding:10px}.review code{font-size:13px}td.copy{white-space:normal;min-width:230px;overflow-wrap:anywhere}</style>',
          f"""<header><small>SMM AGENT · {e(report['as_of'])} UTC · {e(report['profile']['market'])}</small>
          <h1>{e(report['profile']['name'])} · Keyword discovery</h1>
          {s['matches']} matches across {s['searchable']} indexed videos.
@@ -25,6 +25,7 @@ def render(report):
     videos by the same account. A screen compares totals observed at different ages.
     Only matched_72h compares the same age. A single account cannot establish a trend.
     Captions and local notes suggest topics. Check the footage and sponsorship before adopting a hook.</p>""")
+    out.append(selection_panel(report))
     for key,label in [('topic','Direct topics'),('adjacent','Adjacent ideas')]:
         group=[r for r in report['hits'] if r['period'] in ('7d','30d') and r['category']==key]
         out.append(f'<h2>{label} · 30 days</h2>')
@@ -77,4 +78,60 @@ def table(rows):
             <td>{number(score['value'] if score else r['views'])} / {number(score['median'] if score else None)}
             <br><small>Seen {e((r['measured'] or '—')[:10])}</small></td><td><b>{ratio(score)}</b></td>
             <td>{e(r['confidence'] or r['reason'])}<br><small>{len(r['baseline_ids'])} prior videos</small></td></tr>""")
+    return ''.join(out)+'</tbody></table></div>'
+
+
+def selection_panel(report):
+    from .selection import key
+    data=report['selection']
+    votes=data['decisions']
+    entries={key(row):row for row in report['hits']}
+    labels={'similar_yes':'Similar to a yes','similar_no':'Similar to a no',
+            'mixed':'Conflicting cues','unseen':'No matching cue'}
+    out=[f"""<h2>Editorial review · {e(data['scope'])}</h2>
+    <p>{len(data['queue'])} pending in this search · {len(votes)} active answers in this scope.
+    Excerpts are leads. Check the source before deciding. The order uses wording from earlier answers on
+    the same channel. Views, keyword yield and the original search order are withheld.
+    A yes saves an idea for consideration only.</p>"""]
+    if data['scope'].startswith('pilot-'):
+        out.append('<p><b>Pilot workspace · isolated from default decisions.</b></p>')
+    out.append('<div class="review">')
+    for item in data['queue']:
+        uid=item['key']
+        row=entries[uid]
+        out.append(f"""<article><small>{NAMES[row['platform']]} · {e(row['period'])}
+            {' · Paid' if row['reason']=='paid' else ''}</small>
+            <p>{e(row['excerpt'])}</p><a href="{e(row['url'])}">Check original ↗</a>
+            <p><code>{e(uid)}</code></p>
+            <details><summary>Why here?</summary><b>{labels[item['fit']]}</b>""")
+        for match in item['evidence']:
+            vote=votes[match['source']]
+            out.append(f"<p>{e(match['decision'])} · {e(', '.join(match['cues']))}<br>"
+                       f"{e(vote['reason'])}<br><small>{e(match['source'])}</small></p>")
+        out.append('</details></article>')
+    out.append('</div><p>Reply to your agent with the ID, yes or no, and a reason. '
+               'Optionally name a phrase from the excerpt to look for next time.</p>')
+    if votes:
+        out.append('<details><summary>Active answers across searches</summary>')
+        for uid,v in votes.items():
+            out.append(f"<p><b>{e(v['decision'])} · {e(uid)}</b><br>{e(v['excerpt'])}<br>"
+                       f"{e(v['reason'])} · Cue: {e(v['cue'] or 'shared wording only')}</p>")
+        out.append('</details>')
+    out.append("""<h2>Which searches found useful references?</h2>
+    <p>Distinct matches across searches in this scope. Each phrase has its own denominator.
+    Yes rate uses answered examples only. Priority changes only with three or more answers across at least two creators.
+    These are editorial choices, not conversions.</p>""")
+    for net,terms in data['next_queries'].items():
+        out.append(f"<p><b>{NAMES[net]} · suggested order</b> {e(' → '.join(terms[:3]))}</p>")
+    out.append("""<div><table><thead><tr><th>Channel</th><th>Phrase</th><th>Matched</th>
+        <th>Yes</th><th>No</th><th>Pending</th><th>Creators reviewed</th><th>Yes rate</th><th>Priority</th></tr></thead><tbody>""")
+    for row in data['queries']:
+        if row['platform'] not in report['channels']:
+            continue
+        rate='—' if row['rate'] is None else f"{row['rate']:.0%}"
+        status=('Collect more' if row['yes']+row['no']<3 or row['reviewed_creators']<2 else 'Higher' if row['priority']>0.5
+                else 'Lower' if row['priority']<0.5 else 'Neutral')
+        out.append(f"<tr><td>{NAMES[row['platform']]}</td><td>{e(row['term'])}</td>"
+                   f"<td>{row['matched']}</td><td>{row['yes']}</td><td>{row['no']}</td>"
+                   f"<td>{row['pending']}</td><td>{row['reviewed_creators']}</td><td>{rate}</td><td>{status}</td></tr>")
     return ''.join(out)+'</tbody></table></div>'

@@ -1,4 +1,4 @@
-# SMM Agent methodology 1.2
+# SMM Agent methodology 1.3
 
 **One brief, one decision at a time.** Each assignment starts with a viewer, a question or problem, an observable outcome and a way to judge it. Finish at the owner's requested milestone. A request for research ends with evidence and a recommendation. A request for a plan ends with a plan.
 
@@ -76,6 +76,10 @@ Use this branch for promotional work grounded in user feedback. Leave it out of 
 
 ## 4. Spend extra effort only when it changes a decision
 
+### Learn from reference decisions
+
+Version 1.3 adds an optional [discovery loop](trends/README.md#review-references-and-improve-the-next-search) before video idea selection. Group feedback by product, market and purpose. Collect the owner's reason with each explicit yes or no. Compare pending examples against positive and negative cues independently of the finder's metrics. Evaluate keyword usefulness on distinct reviewed matches per platform. Keep unknowns visible and try the strongest phrases first on the next search. This affects research only. A preferred reference does not override the brief, evidence, eligibility, rights or publication decisions. Sales feedback remains a separate signal.
+
 The optional keyword and trend steps below apply to video. The written post route always requires its own channel-specific research.
 
 | Optional work | Use it when | Skip it when |
@@ -122,4 +126,4 @@ Use [local attribution](ops/README.md#attribute-sales) for confirmed payments an
 
 ## Operating boundary
 
-Version 1.2 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.
+Version 1.3 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.

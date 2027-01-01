@@ -142,3 +142,55 @@ node --test tests/workspace.test.js
 ```
 
 The CLI disables Python site packages and installs an audit hook to reject sockets and child processes. The test suite exercises both guards, cross-product isolation, replay, matched windows, missing data, paid posts, captions, carousels, independent creators and the shortlist handoff.
+
+## Review references and improve the next search
+
+Use this optional loop for TikTok and Instagram Reels. It runs on the same local index as `discover`. Text posts retain their [own research requirements](../POSTS.md). Start in the product checkout. Choose a scope for a particular audience and purpose, such as `launch` or `education`. Keep the same scope across searches. Omit it for the existing default report.
+
+```sh
+agent=../SMM-Agent/smm.mjs
+node "$agent" discover --scope launch
+node "$agent" discover --scope launch --query "missing draft" --query "lost work"
+```
+
+Open the returned report. Each pending reference has a platform key, excerpt and source link. Look at the original before deciding. A short caption may omit the payoff. The optional **Why here?** panel explains a match. A saved reference is an idea to investigate. Rights, claim checks, JTBD and owner selection are still required.
+
+### Capture an answer
+
+Use a key from the latest report for the scope. Ask the owner whether the idea is worth adapting and why. Record the owner's own explanation. An optional cue names a short phrase in the example worth recognizing elsewhere. The following examples assume the named keys and phrases are actually present.
+
+```sh
+node "$agent" discover --scope launch --review tiktok:1234567890123456789 \
+  --decision yes --reason "The writer has lost a draft just before sending it." --cue "lost a draft"
+node "$agent" discover --scope launch --review reels:SampleClip01 \
+  --decision no --reason "This advice targets resellers. We serve the writers." --cue "for resellers"
+node "$agent" discover --scope launch --review reels:SampleClip01 --decision reset
+```
+
+Reviewing updates the local projections immediately without running another search. Repeat the command with a new answer to correct it. Reset returns the example to the queue. Only the latest active answer counts. Identical retries are safe. If a key has left the report, search for the example again in the same scope. Use `trends --decision save|hide|snooze|reset` separately for radar housekeeping. None of those actions imply an editorial answer.
+
+### Separate the two decisions
+
+1. The finder matches the current terms against the local index. It keeps reach, placement, publication date and baseline evidence in the research report.
+2. A separate deterministic pass receives stable keys, excerpts and previous decisions. It has no access to views, lift, search terms, query performance or finder order. An explicit cue matches normalized consecutive words within the same platform. Without a cue, the pass uses adjacent word pairs shared by the reason and its example (at least seven letters or digits combined). A cue is useful when the owner and the source use different languages.
+3. Matching positive evidence comes first. Conflicts and missing evidence remain neutral. Negative matches come last and remain visible. Equal cases use a stable hash of the platform key. With no answers the queue is neutral. These are literal comparisons. They cannot establish intent or predict conversion.
+4. For an independent semantic opinion give a fresh editor only the brief and `blind-review.json`. Compare what each example offers the audience with the closest accepted and rejected examples on that channel. Return keys, reason and uncertainty before opening the research report. Keep editor suggestions separate from owner answers. Check evidence and dates before shortlisting.
+
+### Learn which phrases are useful
+
+For each platform and normalized query the report counts distinct matched posts, pending items, yes, no and yes divided by answered posts. A repeated search never adds a second vote. A post can match several queries, so never sum across phrases. A zero-result query is recorded. An unanswered query has an unknown acceptance rate. These figures measure usefulness among local text matches, including archived material. They cannot establish which search first acquired a post.
+
+A query keeps neutral priority (0.5) until at least three answers from at least two creators. After that the ordering uses `(yes + 1) / (yes + no + 2)` to soften small samples. Ties keep the configured order. The next discovery run gives a per-channel order in `report.json` under `query_order`. Local scans still cover every configured phrase. An explicitly requested public scan uses the first three in that order per platform. Manual `--query` arguments always retain the supplied order. A preference never adds a new external request, increases the scan budget or schedules anything.
+
+### Private files
+
+The default directory is `trends/discovery/` in the product workspace. Named scopes write under `trends/discovery/reviews/<scope>/`. A scope is a lowercase identifier, up to 48 characters. Scopes share the product's raw source index and keep independent decisions and statistics.
+
+| File | Purpose |
+| --- | --- |
+| `memory.json` | Private, versioned answer history, source identities and dated query matches. Back up this file. Reset changes the active decision and preserves the record. |
+| `blind-review.json` | Examples with reasons and pending excerpts for an independent editor |
+| `report.json` | Research, current queue, match explanations, counts and next query order |
+| `index.html` | Offline review cards and the query table. Links open only on request. |
+
+Do not store customer details in reasons. Keep simulations in a separate scope such as `pilot-learning` and label their reasons as simulations. Never copy those answers to the owner's workspace history.

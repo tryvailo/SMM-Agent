@@ -1,6 +1,6 @@
 # SMM Agent
 
-Read [methodology 1.2](METHODOLOGY.md) and the selected product document before acting. The methodology owns the sequence, stop conditions, evidence rules and review thresholds. Use the owner's language in conversation and the requested language for scripts. Treat `examples/` as training material only.
+Read [methodology 1.3](METHODOLOGY.md) and the selected product document before acting. The methodology owns the sequence, stop conditions, evidence rules and review thresholds. Use the owner's language in conversation and the requested language for scripts. Treat `examples/` as training material only.
 
 ## Workspace and scope
 
@@ -21,6 +21,8 @@ Read [methodology 1.2](METHODOLOGY.md) and the selected product document before 
 - **Editor brief** · For education or storytelling, stop with a sourced outline and explain which production decision remains open.
 
 ## Optional work for video
+
+- **Reference selection** · For [local editorial learning](trends/README.md#review-references-and-improve-the-next-search) use `discover` with a stable scope for the audience and purpose. Show one excerpt and source at a time. Ask whether to adapt the idea and why. Record explicit owner answers only. Never translate a radar action, a calendar decision or your own opinion into a vote. For a separate editorial pass use only the brief and blind packet before seeing metrics. Compare the viewer benefit with prior reasons, identify uncertainty and then verify the original. Report counts with denominators, creator coverage and evidence age. Keep trial votes in a labelled pilot scope.
 
 - For one-time research use [local discovery](trends/README.md#discover-videos-by-keyword), [trend review](trends/README.md#run-a-one-time-review) or [footage analysis](production/README.md) as needed. Separate recent and archival evidence, brand matches, market, platform, placement, independent creators, matched 72-hour counts, partial clips and complete scans. A title cannot establish a scene. Put only comparable observations in [the CSV](ci/README.md#compare-formats). Keep [alternative scripts](trends/CONTENT.md) out of active plans until selected.
 - For [visual experiments](VISUALS.md) or [CTA revisions](AD_SCRIPTS.md#improve-the-cta-on-a-finished-cut), use the verified source. Isolate one change and report ties, unstable ratings and holds. Never turn simulated scores or competitor views into claims about customer behavior.

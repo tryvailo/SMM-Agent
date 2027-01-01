@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 import subprocess
 import time
-import unicodedata
+import fcntl
+from . import selection
+from .selection import normalize
 from datetime import datetime, timezone, timedelta
 from .keyword_pages import search, Results
 from .__main__ import save, offline
@@ -20,10 +22,6 @@ from .hooks import query_terms
 from .score import rank
 
 PLATFORMS=('tiktok','reels')
-
-
-def normalize(text):
-    return ' '.join(re.findall(r'[^\W_]+',unicodedata.normalize('NFKC',text).casefold()))
 
 
 def matches(text, terms):
@@ -116,7 +114,7 @@ def check_profiles(net,handles,limit,request=fetch,pause=time.sleep):
     return rows,checks
 
 
-def public_scan(folder,nets,terms,known,limit,blocked,find=search,request=fetch,pause=time.sleep,saved=()):
+def public_scan(folder,nets,terms,known,limit,blocked,find=search,request=fetch,pause=time.sleep,saved=(),ordered=None):
     rows,checks=[],[]
     for net in nets:
         if net in blocked:
@@ -124,7 +122,7 @@ def public_scan(folder,nets,terms,known,limit,blocked,find=search,request=fetch,
             continue
         handles={}
         restricted=False
-        for query in terms[:3]:
+        for query in (ordered[net] if ordered else terms)[:3]:
             try:
                 cards=find(net,query)
                 state='ok' if cards else 'no_public_cards'
@@ -287,23 +285,52 @@ def summarize(folder,rows,terms,related,nets,now,library=None):
     return hits,len(index)
 
 
-def run(folder,queries=(),channel=None,public=False,limit=8,library=None):
-    from .discovery_page import render
+def run(folder,queries=(),channel=None,public=False,limit=8,library=None,*,scope='default',
+        review=None,decision=None,reason=None,cue=None):
+    if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,47}',scope):
+        raise ValueError('Use a short lowercase discovery scope')
+    editing=any(v is not None for v in (review,decision,reason,cue))
+    if editing and (not review or not decision or queries or channel or public or library or limit!=8):
+        raise ValueError('Review the last search separately with --review and --decision')
+    if (folder/'product.json').is_symlink():
+        raise ValueError('Unexpected product link')
+    with (folder/'product.json').open('rb') as handle:
+        fcntl.flock(handle,fcntl.LOCK_EX)
+        return generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue)
+
+
+def generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue):
     profile=read(folder/'product.json')
     if not profile.get('name') or profile.get('demo'):
         raise ValueError('Choose a real product workspace')
     identity={k:profile[k] for k in ('name','market')}
     nets=[channel] if channel else list(PLATFORMS)
+    root=folder/'trends'/'discovery'
+    if root.resolve()!=root:
+        raise ValueError('Unexpected discovery link')
+    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    output=root if scope=='default' else root/'reviews'/scope
+    if output.resolve()!=output:
+        raise ValueError('Unexpected review link')
+    output.mkdir(parents=True,exist_ok=True,mode=0o700)
+    memory=selection.load(output/'memory.json',identity,scope)
+    if review:
+        report=read(output/'report.json',{})
+        if report.get('profile')!=identity or report.get('selection',{}).get('scope')!=scope:
+            raise ValueError('Run discovery for this product and scope before reviewing')
+        for row in report['hits']:
+            if tuple(post_url(row['url']))!=(row['platform'],row['id'],row['url']):
+                raise ValueError('Invalid discovery link')
+        selection.decide(memory,report,review,decision,reason,cue,datetime.now(timezone.utc))
+        return write_report(output,memory,report)
     terms=phrases(folder,queries)
     if not terms:
         raise ValueError('Supply a keyword or product topics')
     related=[] if queries else read(folder/'trend-sources.json',{}).get('relatedTerms',[])
     if not isinstance(related,list) or not all(isinstance(t,str) for t in related):
         raise ValueError('relatedTerms must be a list of phrases')
-    root=folder/'trends'/'discovery'
-    if root.resolve()!=root:
-        raise ValueError('Unexpected discovery link')
-    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    history=selection.yield_by_term(memory)
+    ordered=selection.order_queries(terms,nets,[] if queries else history)
     cache=read(root/'snapshot.json',dict(profile=identity,rows=[],checks=[],paused={}))
     if cache['profile']!=identity:
         raise ValueError('Product changed. Use a separate workspace')
@@ -314,7 +341,7 @@ def run(folder,queries=(),channel=None,public=False,limit=8,library=None):
     known={(r['platform'],r['creator']) for r in base}
     if public:
         paused={k:v for k,v in cache['paused'].items() if bounds(v)[0]>now}
-        fetched,checks=public_scan(folder,nets,terms,known,limit,paused,saved=inputs)
+        fetched,checks=public_scan(folder,nets,terms,known,limit,paused,saved=inputs,ordered=ordered)
         now=datetime.now(timezone.utc)
         for check in checks:
             if check['state']=='restricted':
@@ -357,9 +384,23 @@ def run(folder,queries=(),channel=None,public=False,limit=8,library=None):
                            month=sum(r['period'] in ('7d','30d') for r in selected))
     report=dict(profile=identity,coverage=coverage,paused=cache['paused'],as_of=now.date().isoformat(),last_public=cache.get('at'),
                 terms=terms,related=related,channels=nets,checks=cache['checks'],summary=summary,hits=hits)
-    save(root/'report.json',report)
-    save(root/'index.html',render(report))
-    return dict(report=str(root/'index.html'),**summary)
+    report['query_order']=ordered
+    selection.remember(memory,report)
+    return write_report(output,memory,report)
+
+
+def write_report(output,memory,report):
+    from .discovery_page import render
+    result=selection.project(memory,report)
+    report['selection']=result
+    html=render(report)
+    save(output/'memory.json',memory)
+    save(output/'blind-review.json',selection.blind_packet(report))
+    save(output/'report.json',report)
+    save(output/'index.html',html)
+    return dict(report=str(output/'index.html'),blind_review=str(output/'blind-review.json'),
+                memory=str(output/'memory.json'),scope=memory['scope'],decisions=len(result['decisions']),
+                pending=len(result['queue']),**report['summary'])
 
 
 if __name__=='__main__':
@@ -370,8 +411,14 @@ if __name__=='__main__':
     parser.add_argument('--library',type=Path)
     parser.add_argument('--public',action='store_true')
     parser.add_argument('--limit',type=int,choices=range(1,17),default=8)
+    parser.add_argument('--scope',default='default')
+    parser.add_argument('--review')
+    parser.add_argument('--decision',choices=('yes','no','reset'))
+    parser.add_argument('--reason')
+    parser.add_argument('--cue')
     args=parser.parse_args()
     if not args.public:
         sys.addaudithook(offline)
     os.umask(0o077)
-    print(json.dumps(run(args.folder.resolve(),args.query,args.channel,args.public,args.limit,args.library),indent=2))
+    print(json.dumps(run(args.folder.resolve(),args.query,args.channel,args.public,args.limit,args.library,
+                         scope=args.scope,review=args.review,decision=args.decision,reason=args.reason,cue=args.cue),indent=2))

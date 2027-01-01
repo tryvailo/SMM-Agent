@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from trends.momentum import analyze
 from .brief import PROMOTIONAL
 
-METHOD_VERSION = '1.2'
+METHOD_VERSION = '1.3'
 
 MEASUREMENT = {
     'product_sales': 'Carry a placement code through checkout. Match confirmed payments and refunds.',

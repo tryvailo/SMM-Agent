@@ -175,7 +175,7 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   fs.writeFileSync(init.request,JSON.stringify(config));
   const output=JSON.parse(run('campaign','plan','promo'));
   assert.equal(output.engine,'sales');
-  assert.equal(output.methodology_version,'1.2');
+  assert.equal(output.methodology_version,'1.3');
   assert.equal(output.review_scope,'private_campaign');
   assert.equal(read(output.route).offline,true);
   const handoff=JSON.parse(run('campaign','handoff','promo','--slot','1','--channel','reels'));
@@ -279,4 +279,22 @@ test('analyze-media rejects URLs, outside files, symlinks and mismatched post ID
   fails('analyze-media','--file','one.mp4','--public');
   fails('content','--from-analysis','../reports');
   assert.ok(!fs.existsSync(join(directory,'trends','analysis')));
+});
+
+test('offline discovery records a scoped owner answer without performing another search',t=>{
+  const {cwd,run,fails}=workspace(t);
+  fs.writeFileSync(join(cwd,'input.json'),JSON.stringify(profile('Notes')));
+  const {directory}=JSON.parse(run('init','project','input.json'));
+  fs.writeFileSync(join(directory,'search-results.json'),JSON.stringify([
+    {platform:'reels',creator:'case',url:'https://www.instagram.com/reel/Case123/',caption:'Recover a draft'}
+  ]));
+  const args=['discover','--scope','launch'];
+  assert.equal(JSON.parse(run(...args,'--query','recover')).pending,1);
+  const answer=[...args,'--review','reels:Case123','--decision','yes'];
+  fails(...answer);
+  fails(...answer,'--reason','specific loss','--public');
+  const result=JSON.parse(run(...answer,'--reason','specific loss','--cue','a draft'));
+  assert.equal(result.pending,0);
+  assert.equal(result.decisions,1);
+  assert.equal(JSON.parse(run('discover','--query','recover')).decisions,0);
 });

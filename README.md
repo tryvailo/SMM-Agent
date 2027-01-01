@@ -4,7 +4,7 @@
 
 **Create short videos or write X and LinkedIn posts with images.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
-[Methodology 1.2](METHODOLOGY.md) · [Jobs to Be Done](#jobs-to-be-done-for-promotional-video) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
+[Methodology 1.3](METHODOLOGY.md) · [Learn from idea reviews](#learn-from-idea-reviews) · [Jobs to Be Done](#jobs-to-be-done-for-promotional-video) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
 
 ```mermaid
 flowchart TD
@@ -19,7 +19,10 @@ flowchart TD
     K -->|Repeated phrase| G["Check product proof and image rights"]
     G --> Z["Original copy + PNG + alt text · private review"]
     B -->|Video| C["Check the idea, proof and rights"]
-    R["Optional video research"] -.-> C
+    R["Optional video research"] -.-> IQ["Review references without reach metrics"]
+    IQ --> C
+    IQ -.-> IM["Owner answers and reasons"]
+    IM -.-> R
     U["Reported problem · source and limits"] -.-> W["Consequence and visible product action"]
     W -.-> C
     N["Named comparison · guidance, trade-off and paired test"] -.-> C
@@ -80,7 +83,7 @@ agent=../SMM-Agent/smm.mjs
 Open the **product folder** in Codex. Use this example assignment and replace the decisions with your own.
 
 ```text
-Read ../SMM-Agent/AGENTS.md and follow methodology 1.2.
+Read ../SMM-Agent/AGENTS.md and follow methodology 1.3.
 Use the current README and approved local media. Check workspace status
 and initialize my-product only if needed. Keep all inputs private.
 
@@ -92,6 +95,40 @@ reason to select or hold it. Use local files only. Stop at the plan.
 ```
 
 For manual setup, use `node "$agent" status` first. For a new workspace, run `node "$agent" init my-product` and fill the returned [product profile](templates/product.json), or supply a complete file with `node "$agent" init my-product ./profile.json`. Record claims and limits in `sources.md`. [Archive-only workspaces](EDITORIAL.md) can use a smaller profile. A ready profile still needs a media and dependency check.
+
+## Learn from idea reviews
+
+**New in 1.3** · Teach the next TikTok or Reels search which examples fit your audience. Everything stays in the product folder. No API key, external service or background job is needed.
+
+```mermaid
+flowchart LR
+    A[Local keyword search] --> B[Review excerpts without view counts]
+    B --> C{Worth adapting?}
+    C -->|Yes or no| D[Save the owner's reason]
+    D --> E[Compare new examples with past choices]
+    E --> B
+    D --> F[Count useful matches by query and channel]
+    F --> A
+```
+
+In Codex, try this request from your product folder.
+
+> Run local discovery for the launch audience. Give me one reference at a time. Ask whether I would adapt it and why. Remember only my explicit answers. Show which queries earned useful examples and where evidence is still thin. Stop before scripting.
+
+Or run the following commands. Replace the sample key with one from the report.
+
+```sh
+node "$agent" discover --scope launch
+node "$agent" discover --scope launch --review tiktok:1234567890123456789 \
+  --decision yes --reason "A missed deadline puts the viewer's own work at risk."
+node "$agent" discover --scope launch
+```
+
+- **Editorial memory** keeps reasons and corrections by product and scope. Give an optional `--cue` from the excerpt to recognize specific wording across languages.
+- **Independent selection** compares wording without popularity signals. For a separate editorial opinion, share the brief and local `blind-review.json` with a fresh reviewer. Check the original before acting.
+- **Query history** shows the share of reviewed examples worth adapting. A priority change requires at least three answers across two creators. Views and commercial results remain separate.
+
+[See examples, reset an answer and inspect the ranking rules](trends/README.md#review-references-and-improve-the-next-search). When upgrading an existing campaign, [replan before handoff](CAMPAIGNS.md) so its revision matches methodology 1.3.
 
 ## Write posts for X and LinkedIn
 
@@ -207,7 +244,7 @@ npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node "$agent" calendar
 ```
 
-The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.2.
+The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.3.
 
 After a confirmed publication, [local metrics](ops/README.md#attribute-sales) can match eligible placement codes to first-party payments and refunds. A creator's view count and the local quality score cannot establish sales. See the [outcome rules](METHODOLOGY.md#5-interpret-quality-and-outcomes).
 
