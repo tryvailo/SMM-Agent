@@ -6,6 +6,7 @@ import json
 
 from trends.collect import read
 from .brief import clean
+from . import jtbd
 from .router import COMPARISON_CHECK
 
 WEIGHTS = dict(problem=20, hook=20, value=15, proof=15, motivation=15, research=10, feasibility=5)
@@ -28,14 +29,15 @@ def review_template(brief, plan):
                 fields[key] = s[key]
         raw = json.dumps([shared, fields], sort_keys=True).encode()
         cards.append(dict(slot=s['slot'], key=sha256(raw).hexdigest()[:20], angle=s.get('angle'),
-                          support='', verified=False, improvement='',
+                          support='', verified=False, improvement='', jtbd=jtbd.template(),
                           ratings={k:[None,''] for k in WEIGHTS if k != 'research'}))
         if s.get('competitor'):
             cards[-1]['comparison'] = dict.fromkeys(PAIR_FIELDS, '')
+            cards[-1]['jtbd']['alternative'] = s['competitor']
     return dict(product=brief['product'], market=brief['market'], cards=cards)
 
 
-def assessment(card, as_of):
+def assessment(card, as_of, competitor=None):
     expected = set(WEIGHTS) - {'research'}
     ratings = card['ratings']
     if not isinstance(ratings,dict) or set(ratings) != expected or type(card['verified']) != bool:
@@ -63,7 +65,8 @@ def assessment(card, as_of):
                 day = date.fromisoformat(pair[key])
                 if day.isoformat() != pair[key] or day > date.fromisoformat(as_of):
                     raise ValueError('Use YYYY-MM-DD. Comparison evidence cannot be dated in the future')
-    return dict(comparison=pair, ratings=result, support=clean(card['support'],'support'), verified=card['verified'],
+    return dict(comparison=pair, jtbd=jtbd.check(card.get('jtbd'), card['support'], card['verified'], as_of, competitor),
+                ratings=result, support=clean(card['support'],'support'), verified=card['verified'],
                 improvement=clean(card['improvement'],'improvement'))
 
 
@@ -108,7 +111,11 @@ def evaluate(slot, target, evidence, review, as_of=None):
         blockers.append('Show separate product evidence for the reported problem.')
     if not review['verified']:
         blockers.append('Verify the central claim and the supporting material.')
+    gate = review['jtbd']
+    blockers.extend(gate['blockers'])
     decision = 'verify' if blockers else 'shortlist' if score >= THRESHOLD else 'rework'
+    if gate['status'] == 'rework':
+        decision = 'rework'
     return dict(review, ratings=ratings, score=score, decision=decision, blockers=blockers)
 
 
@@ -131,7 +138,7 @@ def score(home, brief, plan, ads):
             continue
         if card.get('angle') != template['cards'][n-1]['angle']:
             raise ValueError('Change the angle in the campaign request and reassess')
-        reviews[n] = assessment(card, plan['as_of'])
+        reviews[n] = assessment(card, plan['as_of'], plan['slots'][n-1].get('competitor'))
 
     for item in ads['ideas']:
         n = item['slot']
@@ -140,7 +147,7 @@ def score(home, brief, plan, ads):
         item.update(evaluate(slot,target,item['evidence'],reviews.get(n),plan['as_of']))
         item['next_action'] = ACTIONS[item['decision']]
         if item['decision'] != 'unassessed':
-            target.update(missing=item['blockers'], state='needs_evidence' if item['blockers'] else item['decision'])
+            target.update(missing=item['blockers'], state='needs_evidence' if item['decision']=='verify' else item['decision'])
     ranked = sorted((i for i in ads['ideas'] if i['decision']=='shortlist'),
                     key=lambda i:(-i['score'],i['slot'],i['channel']))
     ads.update(weights=WEIGHTS, threshold=THRESHOLD, stale_slots=stale,

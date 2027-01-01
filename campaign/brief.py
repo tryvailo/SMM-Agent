@@ -2,8 +2,6 @@
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from trends.collect import read
-
 # Each direction exposes only explicitly supported treatments. No implicit fallback.
 ADS = ('problem_solution', 'product_demo', 'before_after', 'ugc', 'workplace_story',
        'comparison', 'alternative', 'trend_adaptation', 'feature_demo')
@@ -34,6 +32,7 @@ QUESTIONS = {
 
 
 def template(profile):
+    from trends.collect import read
     data = read(Path(__file__).resolve().parents[1]/'templates'/'campaign.json')
     data.update(product=profile['name'], audience=profile['audience'],
                 language=profile['language'], market=profile['market'])

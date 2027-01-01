@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from trends.momentum import analyze
 from .brief import PROMOTIONAL
 
-METHOD_VERSION = '1.1'
+METHOD_VERSION = '1.2'
 
 MEASUREMENT = {
     'product_sales': 'Carry a placement code through checkout. Match confirmed payments and refunds.',
@@ -80,7 +80,7 @@ def route(folder, profile, brief, now=None):
     optional = []
     if promotional:
         engine = 'sales'
-        stages = ['product_proof', 'sources_and_rights', 'hook_review', 'advertising_idea_review']
+        stages = ['product_proof', 'sources_and_rights', 'hook_review', 'jobs_to_be_done', 'advertising_idea_review']
         optional = ['competitor_discovery', 'keyword_research', 'trend_review', 'visual_patterns']
         checks = ['Check the opening, visible benefit, product claims and reason to act.']
         if brief['market'] != profile['market']:

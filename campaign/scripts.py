@@ -144,7 +144,7 @@ def story(folder, brief, slot, review, card):
     return dict(slug=f"ad-{slot['slot']:02}-{channel}", name=slot['angle'], slot=slot['slot'],
                 keyword=slot['topic'], channel=CHANNEL[channel], format=slot['format'],
                 hooks=opening['hooks'], scenes=scenes, refs=[], why=clean(opening['rationale'],'rationale'),
-                props=slot['proof'], method=slot['method'], support=review['support'],
+                props=slot['proof'], method=slot['method'], support=review['support'], jtbd=review['jtbd']['answers'],
                 comparison=review['comparison'], improvement=review['improvement'],
                 **({'complaint': slot['complaint']} if 'complaint' in slot else {}),
                 score=review['score'], evidence=review['evidence'], clip=clip,

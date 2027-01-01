@@ -4,7 +4,7 @@
 
 **Create short videos or write X and LinkedIn posts with images.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
-[Methodology 1.1](METHODOLOGY.md) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
+[Methodology 1.2](METHODOLOGY.md) · [Jobs to Be Done](#jobs-to-be-done-for-promotional-video) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,11 @@ flowchart TD
     W -.-> C
     N["Named comparison · guidance, trade-off and paired test"] -.-> C
     C -->|Evidence missing| H["Hold or narrow the claim"]
-    C -->|Supported| D{"Owner selects an idea"}
+    C -->|Promotional video| JT{"Job, alternative and verified advantage?"}
+    JT -->|Missing proof| H
+    JT -->|Same promise after a product swap| RW["Rework the idea"]
+    JT -->|Distinct and supported| D{"Owner selects an idea"}
+    C -->|Supported editorial brief| D
     D --> E["Ads · selected script and local cut"]
     D --> F["Archive · story and local cut"]
     D --> I["Interactive · private companion"]
@@ -43,8 +47,8 @@ flowchart TD
     classDef dark fill:#103e32,stroke:#103e32,color:#dafa81
     classDef neutral fill:#f6f9f6,stroke:#779987,color:#24473c
     class A,B,C,E,F,I,Q,T,P,S,V,K,G,BR,VR green
-    class D,O,Z dark
-    class R,H,M,X,L,U,W,N,J neutral
+    class D,O,Z,JT dark
+    class R,H,M,X,L,U,W,N,J,RW neutral
 ```
 
 ## Choose your goal
@@ -76,7 +80,7 @@ agent=../SMM-Agent/smm.mjs
 Open the **product folder** in Codex. Use this example assignment and replace the decisions with your own.
 
 ```text
-Read ../SMM-Agent/AGENTS.md and follow methodology 1.1.
+Read ../SMM-Agent/AGENTS.md and follow methodology 1.2.
 Use the current README and approved local media. Check workspace status
 and initialize my-product only if needed. Keep all inputs private.
 
@@ -123,6 +127,18 @@ node "$agent" posts browser launch --review
 
 Open the returned browser preview to inspect unverified leads. Only explicitly verified sources enter the writing workflow. An empty previous week means growth is unknown. Login walls, rate limits and unreadable cards are reported separately. [Commands, privacy, evidence and limitations](BROWSER.md)
 
+## Jobs to Be Done for promotional video
+
+**Why would this viewer switch today?** Before spending time on narration or rendering, describe the task, the available alternative, its limitation, the visible advantage and the decision the viewer can make. Then replace the product with the alternative in the story. Would the promise still hold?
+
+| Example from a design tool | Decision |
+| --- | --- |
+| “Finish your proposal faster.” Any editor could make this promise. | **Rework** the angle, even with a perfect idea score |
+| “Recover a paragraph without losing today’s prices.” Only the product demo is available. | **Verify** how the current workflow handles that task |
+| The old file was overwritten. The demo restores one paragraph from history and keeps the new prices. Both observations have separate sources. | **Pass JTBD** and continue to the remaining checks |
+
+The alternative can be a manual process. No competitor account or online lookup is required. Codex or an editor reviews the evidence and records the swap decision. The agent validates the [review fields](ADVERTISING.md#jobs-to-be-done), blocks incomplete or interchangeable ideas and checks the review again when rebuilding a campaign package. A pass alone gives no permission to render or publish.
+
 ## Start with the campaign brief
 
 ```sh
@@ -132,7 +148,7 @@ node "$agent" campaign plan launch
 node "$agent" campaign handoff launch --slot 1 --channel instagram
 ```
 
-Read the returned `index.html`. The same [versioned route](METHODOLOGY.md#2-follow-the-shortest-valid-route) drives the CLI, JSON and HTML. The handoff describes one channel and slot. For ads, review `advertising.html`, complete the [private evidence and rating cards](ADVERTISING.md) and replan. Only offer shortlisted ideas to the owner for scripting.
+Read the returned `index.html`. The same [versioned route](METHODOLOGY.md#2-follow-the-shortest-valid-route) drives the CLI, JSON and HTML. The handoff describes one channel and slot. For ads, review `advertising.html`, complete the [private JTBD and rating cards](ADVERTISING.md#jobs-to-be-done) in `ad-review.json` and replan. Older cards need the new `jtbd` answers. Only offer shortlisted ideas to the owner for scripting.
 
 For an owner-selected ad, run `node "$agent" campaign scripts launch --slot 1 --channel instagram`. Review the two openings and shared proof before [rendering the chosen take](AD_SCRIPTS.md#render-a-selected-script-locally). Campaign cuts stay in `campaigns/<id>/cuts/`. They need both overall quality and click motivation ≥ 8/10 with zero blockers. Rendering stops there.
 
@@ -170,6 +186,8 @@ node "$agent" run --mode editorial --topic "harbour clock" --channel reels --pla
 
 Include the name, audience, market, goal, action, outcome, CTA and restrictions in a 10–5,000 character [description](templates/product.md). Prose extraction needs the [local model](production/engine/README.md#check-the-finished-cut). A complete JSON profile skips extraction. Inspect `evidence.json` and `production/briefs.json` in the printed job. An editorial run needs a [prepared archive](EDITORIAL.md#select-a-topic-and-preview).
 
+For sales, open `jtbd_review.path` from the preview. Fill in the [same evidence and swap check](ADVERTISING.md#jobs-to-be-done). Preview again to see the blockers. Direct and weekly sales renders also require a current local review. Editorial stories, quizzes and text posts keep their own checks.
+
 ### Choose narration
 
 After the owner requests production, repeat the preview command without `--plan-only`. Use `--voice-provider local` for local speech. A configured key never selects paid speech. See [voice installation](production/engine/README.md#optional-voice-and-portrait-models) and [optional approved media](production/README.md#automatic-video-inputs).
@@ -189,7 +207,7 @@ npm ci --prefix ../SMM-Agent/calendar --ignore-scripts --no-audit --no-fund
 node "$agent" calendar
 ```
 
-The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.1.
+The [calendar](calendar/README.md) supports standalone cuts, weekly cuts and explicitly selected campaign ads. Check the exact version on a phone, approve it or request changes. Run `node "$agent" revisions` to read comments. Approval and local scheduling are separate from delivery. External publishing is outside methodology 1.2.
 
 After a confirmed publication, [local metrics](ops/README.md#attribute-sales) can match eligible placement codes to first-party payments and refunds. A creator's view count and the local quality score cannot establish sales. See the [outcome rules](METHODOLOGY.md#5-interpret-quality-and-outcomes).
 

@@ -80,7 +80,8 @@ def sync_studio(code,product,root):
         to.parent.mkdir(parents=True,exist_ok=True)
         if not to.is_file() or to.read_bytes()!=src.read_bytes():save_file(to,src.read_bytes())
     # Only engine code and machine-owned extensions, never executable files from a product.
-    for path in ['production/audience.py','production/engine/speak.mjs']:
+    for path in ['production/audience.py','production/engine/speak.mjs',
+                 'campaign/__init__.py','campaign/brief.py','campaign/jtbd.py']:
         copy(code,root,path)
     for file in (code/'production/engine').glob('*.py'):copy(code,root,file.relative_to(code))
     # A checkout using the same slug must not inherit a studio extension.

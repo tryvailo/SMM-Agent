@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from tests.jtbd_fixture import complete
 from unittest.mock import patch
 
 from production import pipeline as flow
@@ -54,7 +55,26 @@ class Pipeline(unittest.TestCase):
 
     def execute(self):
         with patch.object(flow,'build',self.render),patch.object(flow,'narrate'),patch.object(flow,'evaluate',self.evaluate):
+            if not self.args.plan_only:
+                with patch.object(self.args, 'plan_only', True):
+                    preview = flow.run(self.product, self.args)
+                complete(preview['jtbd_review']['path'])
             return flow.run(self.product,self.args)
+
+    def test_sales_requires_current_job_review_before_any_voice_or_render(self):
+        with patch.object(flow, 'narrate') as voice, patch.object(flow, 'build') as build:
+            self.args.plan_only = True
+            preview = flow.run(self.product, self.args)['jtbd_review']
+            self.assertEqual(preview['status'], 'verify')
+            self.args.plan_only = False
+            with self.assertRaisesRegex(ValueError, 'JTBD'):
+                flow.run(self.product, self.args)
+            complete(preview['path'])
+            self.args.channel = 'reels'
+            with self.assertRaisesRegex(ValueError, 'JTBD'):
+                flow.run(self.product, self.args)
+            voice.assert_not_called()
+            build.assert_not_called()
 
     def test_resume_and_no_duplicate_review(self):
         self.args.plan_only=True

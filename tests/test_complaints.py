@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import unittest
+from tests.jtbd_fixture import reviewed
 
 from campaign.__main__ import run
 from campaign.brief import normalize
@@ -34,7 +35,7 @@ class ComplaintEvidence(unittest.TestCase):
         p = run(self.root, 'plan', 'trial', self.request)
         self.sheet = read(Path(p['review_template']))
         self.card = self.sheet['cards'][0]
-        self.card.update(verified=True, improvement='Zoom', support='Our own test at 00:04')
+        self.card.update(jtbd=dict(reviewed(), alternative='Other'), verified=True, improvement='Zoom', support='Our own test at 00:04')
         for k in self.card['ratings']:
             self.card['ratings'][k] = [10, 'Verified demonstration']
         return p

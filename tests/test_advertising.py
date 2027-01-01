@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 import unittest
+from tests.jtbd_fixture import reviewed
 
 from campaign.__main__ import run
 from campaign.advertising import analyze_ads, assess_evidence, observations, patterns
@@ -23,7 +24,7 @@ def post(code, creator, lift, **kwargs):
 
 
 def rate(card, value):
-    card.update(support='Demo, frame 23', improvement='Show the result sooner', verified=True,
+    card.update(jtbd=reviewed(), support='Demo, frame 23', improvement='Show the result sooner', verified=True,
                 ratings={k:[value,'Evidence for '+k] for k in WEIGHTS if k!='research'})
     return card
 
@@ -86,6 +87,26 @@ class Advertising(unittest.TestCase):
             with self.assertRaises(ValueError):
                 observations(self.folder,self.brief,{('reels','1'):self.a})
 
+    def test_jtbd_overrides_perfect_scores_and_holds_legacy_cards(self):
+        card = rate({}, 10)
+        def verdict(fields):
+            evaluation = assessment(dict(card, jtbd=fields), '2026-08-20')
+            return evaluate(SLOT, TARGET, dict(points=10,reason='Replicated'), evaluation)
+        for key in reviewed():
+            partial = reviewed()
+            del partial[key]
+            self.assertEqual(verdict(partial)['decision'], 'verify', key)
+        for fields in [None, dict(reviewed(), alternative_source=card['support'])]:
+            self.assertEqual(verdict(fields)['decision'], 'verify')
+        for fields in [dict(reviewed(), interchangeable='false'), dict(reviewed(), checked_on='2999-01-01'),
+                       dict(reviewed(), approved=True), []]:
+            with self.assertRaises(ValueError):
+                verdict(fields)
+        result = verdict(dict(reviewed(), interchangeable=True))
+        self.assertEqual((result['decision'], result['score']), ('rework', 10))
+        self.assertTrue(result['blockers'])
+        self.assertEqual(verdict(reviewed())['decision'], 'shortlist')
+
     def test_threshold_and_blockers_override_total(self):
         card = rate({},8)
         review = assessment(card, '2026-08-20')
@@ -138,6 +159,10 @@ class Advertising(unittest.TestCase):
             run(self.folder,'plan','test')
         pair.update(date='2025-01-01', checked_on='2025-01-01', official_source='Manual §2',
                     tradeoff='The other editor supports shared drafts.')
+        save(home/'ad-review.json',review)
+        run(self.folder,'plan','test')
+        self.assertIn('same alternative', ' '.join(select(2)['idea_review']['blockers']))
+        review['cards'][1]['jtbd']['alternative']='Editor'
         save(home/'ad-review.json',review)
         rows[0]['angle']='Different angle'
         save(home/'request.json',config)

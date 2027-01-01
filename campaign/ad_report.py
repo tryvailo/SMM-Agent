@@ -124,6 +124,12 @@ View comparisons use the same creator’s prior 12 posts. Only matched_72h compa
         out.append(complaint_html(slot))
         first = by_slot[n][0]
         if first['ratings']:
+            gate = first['jtbd']
+            out.append(f"<h4>Jobs to Be Done · {e(gate['status'])}</h4>")
+            for key, value in gate['answers'].items():
+                if key == 'interchangeable':
+                    value = {True:'Yes', False:'No', None:'Undecided'}[value]
+                out.append(f'<p><b>{label(key)}</b> · {e(value or "Missing")}</p>')
             out.append('<p><b>Product evidence</b> · '+e(first['support'])+'</p><p><b>Next edit</b> · '+
                        e(first['improvement'])+'</p><div><table><tr><th>Criterion</th><th>Weight</th><th>Rating</th><th>Basis</th></tr>')
             for key, weight in ads['weights'].items():

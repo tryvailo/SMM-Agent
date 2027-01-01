@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from tests.jtbd_fixture import complete
 from unittest.mock import patch
 
 from ops import feedback,schedule,studio
@@ -130,6 +131,10 @@ class Studio(unittest.TestCase):
         self.assertFalse((root/'products/test/media/private.wav').exists())
         self.assertTrue((root/'products/test/recipes/clip0.json').is_file())
         self.assertFalse((root/'products/test/metrics').exists())
+        import subprocess, sys
+        subprocess.run([sys.executable, '-I', '-B', '-c',
+                        "import sys; sys.path.insert(0, '.'); from campaign.jtbd import production_review"],
+                       cwd=root, check=True)
         store(self.rules,dict(enabled=True,stories=[],assets=['media/../product.json']))
         with self.assertRaises(ValueError):schedule.sync_studio(code,self.p,root)
         self.assertFalse(read(root/'input/autoproduction.json')['enabled'])
@@ -206,6 +211,14 @@ class Studio(unittest.TestCase):
                 patch('production.engine.__main__.encode',side_effect=encode), \
                 patch('production.engine.__main__.verify',return_value={}), \
                 patch('production.audience.evaluate',return_value=dict(score=8,passed=True)):
+            with self.assertRaisesRegex(ValueError, 'JTBD'):
+                build(args,job)
+            path = next((self.p/'jtbd').glob('*.json'))
+            complete(path)
+            store(cfg, dict(read(cfg), jtbd_reviews={path.stem:read(path)}))
+            path.unlink()
+            job = self.job()
+            original = self.job()
             build(args,job)
         self.assertEqual(job,original)
         self.assertTrue(list((self.f/'produced').glob('*/audience.json')))

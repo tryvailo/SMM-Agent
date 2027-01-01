@@ -32,7 +32,10 @@ Timings are estimates. No production or publication approval.</p><nav>''']
         blocks = item['variants'][0]['blocks']
         parts.append(f'''<article id="{item['slug']}"><small>{item['slot']:02} / {e(item['channel'])}
         · {label(item['format'])} · {blocks[-1]['end']:g} s · Idea score {item['score']:.2f}/10</small>
-        <h2>{e(item['name'])}</h2><section>''')
+        <h2>{e(item['name'])}</h2>
+        <p><b>Viewer job</b> · {e(item['jtbd']['job'])}</p>
+        <p><b>Reason to switch</b> · {e(item['jtbd']['advantage'])}</p>
+        <p><b>Outcome</b> · {e(item['jtbd']['outcome'])}</p><section>''')
         for take in item['variants']:
             slug = take['id']
             parts.append(f'''<div><b>Opening {slug[-1]}</b><p>{e(take['blocks'][0]['spoken'])}</p>

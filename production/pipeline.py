@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+from campaign.jtbd import production_review
 from ci.report import build as collect
 from . import editorial, revise
 from .engine import narration
@@ -409,8 +410,13 @@ def attempt(product,args,key,files,identity):
         target=renders/(variant+'-'+key[12:])
         if target.is_symlink() or (job/'encoded').is_symlink():
             raise ValueError('Invalid output folder')
+        review = {}
+        if identity.get('mode') != 'editorial':
+            scope = dict(product=read(job/'product.json')['name'], story=read(job/'recipe.json')['keyword'],
+                         root=identity.get('root', key))
+            review['jtbd_review'] = production_review(product, scope, preview=args.plan_only)
         if args.plan_only:
-            return dict(stage='planned',job=str(job),variant=variant)
+            return dict(stage='planned',job=str(job),variant=variant,**review)
         folder=target if target.exists() else job/'encoded'
         if not folder.exists():
             if not state.get('voiced'):

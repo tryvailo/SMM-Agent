@@ -61,7 +61,7 @@ class Campaign(unittest.TestCase):
         route = read(Path(plan['route']))
         handoff = run(self.folder,'handoff','one',slot=2,channel='tiktok')
         for result in (plan,route,handoff):
-            self.assertEqual(result['methodology_version'],'1.1')
+            self.assertEqual(result['methodology_version'],'1.2')
             self.assertEqual(result['review_scope'],'private_campaign')
             self.assertEqual(result['stages'],route['stages'])
             self.assertIn('keyword_research',result['optional_stages'])
@@ -73,7 +73,7 @@ class Campaign(unittest.TestCase):
         self.assertEqual(handoff['assignment']['stages'],[])
         html = Path(plan['report']).read_text()
         self.assertEqual(html.count('class="hold">Needs evidence</strong>'), 2)
-        for title in ('METHOD 1.1','Required for every assignment','Required for this format',
+        for title in ('METHOD 1.2','Required for every assignment','Required for this format',
                       'Optional tools','Only after a confirmed publication'):
             self.assertIn(title,html)
 
@@ -85,6 +85,7 @@ class Campaign(unittest.TestCase):
                 brief,_ = normalize(self.product,raw)
                 plan = route(self.folder,self.product,brief)
                 self.assertIn('owner_plan_review',plan['stages'])
+                self.assertEqual('jobs_to_be_done' in plan['stages'], plan['engine']=='sales')
                 self.assertEqual(plan['after_publication'][0],'audience_metrics')
                 self.assertEqual(len(set(plan['stages'])),len(plan['stages']))
                 self.assertEqual('local_production' in plan['stages'],plan['engine']!='editor_brief')

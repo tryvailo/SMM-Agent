@@ -14,6 +14,42 @@ Use the [campaign planner](CAMPAIGNS.md) to decide which concepts deserve a scri
 
 After the owner selects a proposal, follow the [Advertising Script Engine](AD_SCRIPTS.md) to prepare paired scripts and estimated subtitles.
 
+## Jobs to Be Done
+
+For each promotional idea, test **one** reason to change how a task gets done. Use the actual alternative available to this audience, including a manual workflow when relevant. Start with an authorized observation. Check whether the same promise still works when you substitute that alternative. Show the step that makes the difference and its consequence for the viewer.
+
+Complete the following fields inside each `jtbd` object. Keep the product demonstration locator in the existing sibling `support` field. Set the sibling `verified` flag to true only after reviewing both sources. This fictional example illustrates an editor's decision.
+
+```json
+{
+  "support": "Revision demo, 00:06–00:12, saved paragraph and current prices",
+  "verified": true,
+  "jtbd": {
+    "situation": "A proposal is due today and a paragraph was overwritten.",
+    "job": "Restore the terms without undoing the updated prices.",
+    "alternative": "Keep one file and overwrite it on save",
+    "limitation": "The previous paragraph is unavailable after saving.",
+    "alternative_source": "Single-file exercise, step 3, reopen after saving",
+    "advantage": "Select one paragraph from a previous version and restore it.",
+    "outcome": "The old terms and the new prices appear together.",
+    "why_now": "The client needs the corrected proposal today.",
+    "interchangeable": false,
+    "swap_reason": "The overwritten copy has no history to recover the terms from.",
+    "checked_on": "2025-06-12"
+  }
+}
+```
+
+- **True** means the alternative delivers the same promise. The decision is `rework` regardless of points. Keep other blockers visible. An educational idea requires a separate brief.
+- **Null**, missing evidence or an unverified demonstration keeps the idea on hold. Use a real UTC check date. Leave incomplete fields blank. Malformed dates and string booleans are rejected.
+- **False** requires an explanation and separate source locators. The JTBD check can pass while a named comparison, trend check, idea score or rights check still blocks the ad. For a named comparison keep the exact assigned name in `alternative` and supply the full paired test below. An internal reference never authorizes a public claim.
+
+Reviewers judge factual accuracy, relevance, differences in terms or versions and whether the script actually shows the advantage. The software validates the record locally. It cannot authenticate a claim or measure conversion. Recheck evidence when circumstances change. Existing reviewed campaigns need the new fields. Copy them from the current template, keep existing valid ratings and replan. A changed review invalidates the old script selection.
+
+### Other sales routes
+
+`run --mode sales --plan-only` returns a private `jtbd_review.path` with the fields above. Edit that file, keeping its key, product and story intact. The same root job rechecks it before each attempt. A new input selection needs a new review. For a direct or weekly sales render, the first blocked run creates the blank file under the product’s `jtbd/` directory and reports its path. Check the selected script and recipe before retrying. Direct reviews are scoped to the product profile, variant, week, blocks and layout. Use the campaign route for named comparisons.
+
 ## How to evaluate a concept
 
 | Criterion | Weight | What earns a strong rating |
@@ -30,9 +66,9 @@ For each of the six editorial criteria give a whole number and a specific reason
 
 For a named comparison, use the [paired evidence fields](#from-a-complaint-to-a-demonstration). Old four-field reviews stay on hold until the official check and trade-off are recorded.
 
-The weighted mean is out of ten. A score of **8 or higher** and no blockers yields `shortlist`. Below 8 yields `rework`. Missing proof, a missing angle, an unverified claim, incomplete comparison evidence or a missing required trend takes precedence and yields `verify` on a scored idea. Blank or outdated reviews yield `unassessed`. The keys bind each assessment to the campaign brief and the specific assignment. Reassess changed slots with the current template. Check evidence again when source assets change. Replan after editing the files or on a new UTC date.
+The weighted mean is out of ten. A score of **8 or higher** and no blockers yields `shortlist`. Below 8 yields `rework`. For ideas that have not failed the swap test, missing proof, a missing angle, an unverified claim, incomplete comparison evidence or a missing required trend takes precedence and yields `verify` on a scored idea. Blank or outdated reviews yield `unassessed`. The keys bind each assessment to the campaign brief and the specific assignment. Reassess changed slots with the current template. Check evidence again when source assets change. Replan after editing the files or on a new UTC date.
 
-A strong original concept can qualify with limited competitor data. View counts cannot establish sales. Measure the actual KPI after publication. Owner selection and the finished cut's quality checks remain separate steps. Standalone generation commands do not enforce the campaign review.
+A strong original concept can qualify with limited competitor data. View counts cannot establish sales. Measure the actual KPI after publication. Owner selection and the finished cut's quality checks remain separate steps. Standalone sales jobs share the JTBD requirement and use their own production checks.
 
 ## From a complaint to a demonstration
 

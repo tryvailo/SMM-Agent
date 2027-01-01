@@ -214,7 +214,8 @@ class BackgroundCopy(Workspaces):
     def worker(self, product):
         (product/'product.json').write_text('{}')
         (product/'autoproduction.json').write_text(json.dumps(dict(enabled=True, stories=[], assets=[])))
-        for name in ('production/audience.py', 'production/engine/speak.mjs'):
+        for name in ('production/audience.py', 'production/engine/speak.mjs',
+                     'campaign/__init__.py', 'campaign/brief.py', 'campaign/jtbd.py'):
             path = self.agent/name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('')

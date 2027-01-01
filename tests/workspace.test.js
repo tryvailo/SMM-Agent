@@ -175,7 +175,7 @@ test('campaigns ask for a direction, keep revisions private and scope the handof
   fs.writeFileSync(init.request,JSON.stringify(config));
   const output=JSON.parse(run('campaign','plan','promo'));
   assert.equal(output.engine,'sales');
-  assert.equal(output.methodology_version,'1.1');
+  assert.equal(output.methodology_version,'1.2');
   assert.equal(output.review_scope,'private_campaign');
   assert.equal(read(output.route).offline,true);
   const handoff=JSON.parse(run('campaign','handoff','promo','--slot','1','--channel','reels'));

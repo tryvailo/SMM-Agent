@@ -1,4 +1,4 @@
-# SMM Agent methodology 1.1
+# SMM Agent methodology 1.2
 
 **One brief, one decision at a time.** Each assignment starts with a viewer, a question or problem, an observable outcome and a way to judge it. Finish at the owner's requested milestone. A request for research ends with evidence and a recommendation. A request for a plan ends with a plan.
 
@@ -54,6 +54,12 @@ For a campaign, `campaign plan` produces the route. `campaign handoff` reads one
 For editorial stories and interactive rounds, run the [Cold Viewer Test](EDITORIAL.md#cold-viewer-test) before narration and on the exact export. Resolve any missing causal link before recommending the cut for approval. Record self-review and independent feedback separately.
 
 For a series, [compare the exact cuts together](REELS.md#review-a-series-as-a-set). Check that the opening question is answered by the evidence, listen without the picture and run the [interactive task test](INTERACTIVE.md#test-the-task-before-setting-the-timer) where applicable. Include the version and observed coverage with every recommendation.
+
+### Jobs to Be Done
+
+Every promotional video needs a [switching decision](ADVERTISING.md#jobs-to-be-done). Describe when the task arises, what the audience does today, where that fails, what changes on screen and why acting now matters. Document the current alternative and product result independently. If the same story works after swapping in the alternative, revise the angle or ask the owner to commission educational content separately. Never change direction automatically.
+
+Campaigns enforce this before the shortlist. Standalone sales runs check before narration and direct or weekly sales cuts before encoding. A verified difference only clears this step. The existing rights, comparison, scoring and owner decisions still apply.
 
 ### Complaint and comparison evidence
 
@@ -116,4 +122,4 @@ Use [local attribution](ops/README.md#attribute-sales) for confirmed payments an
 
 ## Operating boundary
 
-Version 1.1 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.
+Version 1.2 runs from local files after dependencies and models are installed. No hosted collection, speech, analytics or scheduling service is required. Use local voice or recordings, cached presenter assets and the local evaluator. Keep optional remote adapters, public refresh flags, model downloads, schedules, uploads and posting outside this procedure. No product-private workspace belongs in the shared Git history.

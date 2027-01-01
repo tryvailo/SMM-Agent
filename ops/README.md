@@ -75,6 +75,8 @@ Optional `feedback` fields inside `metrics.json` control the rules. Set `enabled
 
 ## Automatic production
 
+Weekly sales cuts require a [JTBD review](../ADVERTISING.md#jobs-to-be-done). Run `metrics produce` locally to see which input needs review. A missing review stops the build before narration and reports the JSON path. To use a reviewed story in the isolated scheduler, add `jtbd_reviews` to its approved recipe. Use the generated card’s `key` as the property name and the entire completed card as the value. Run `metrics status` to sync. The worker receives only authorized recipes. It never copies the product’s review directory. A change to the selected script, layout, profile or week requires a matching card.
+
 This is opt-in. Create `autoproduction.json` beside `product.json` for prepared stories only. Replace the placeholder names and assets with your own.
 
 ```json

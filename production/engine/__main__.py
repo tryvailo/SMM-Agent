@@ -6,6 +6,7 @@ import re
 import subprocess as sp
 import tempfile
 
+from campaign.jtbd import production_review
 from . import narration
 from .audio import FPS, asset, produce
 from .picture import movie, renderer, GENERIC
@@ -127,6 +128,13 @@ def build(args, job=None, *, pipeline=None):
     narration.configure(cfg,selected)
     profile=json.loads((product/'product.json').read_text())
     if profile['name']!=cfg['name']:raise ValueError('Brief belongs to another product')
+    # The resumable runner checks its root before voice work. Direct and weekly
+    # cuts have no campaign card. A recipe flag cannot make them editorial.
+    if pipeline is None:
+        reviews = cfg.pop('jtbd_reviews', None)
+        scope = dict(product=profile['name'], story=args.variant, profile=profile, blocks=blocks,
+                     recipe=cfg, week=args.week)
+        production_review(product, scope, reviews=reviews)
     cfg['_renderer']=renderer(product,cfg)
     if cfg.get('mode')!='editorial' and profile.get('site') and not cfg.get('url'):cfg['url']=profile['site']
     media=asset(product,cfg['media'])

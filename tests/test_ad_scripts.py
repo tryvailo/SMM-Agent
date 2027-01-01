@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from tests.jtbd_fixture import reviewed
 import wave
 from zipfile import ZipFile
 
@@ -37,7 +38,7 @@ class Scripts(unittest.TestCase):
             self.draft([1])
         ratings = read(Path(first['review_template']))
         for card in ratings['cards']:
-            card.update(verified=card['slot']!=3,support='Sample project',improvement='Show detail')
+            card.update(jtbd=reviewed(), verified=card['slot']!=3,support='Sample project',improvement='Show detail')
             card['ratings']={k:[10,'Visible'] for k in card['ratings']}
         save(self.home/'ad-review.json',ratings)
         self.output = run(self.folder,'plan','sale')
@@ -52,6 +53,22 @@ class Scripts(unittest.TestCase):
 
     def draft(self, slots, channel=None):
         return run(self.folder,'scripts','sale',slot=slots,channel=channel)
+
+    def test_revoked_switching_evidence_stops_an_existing_script_package(self):
+        from campaign.render import select
+        cfg = self.production()
+        args = (self.folder, 'sale', cfg['package'], [2], 'reels', 'B')
+        _, _, batch = select(*args)
+        self.assertEqual(batch[0][0]['jtbd'], reviewed())
+        path = self.home/'ad-review.json'
+        cards = read(path)
+        cards['cards'][1]['jtbd']['interchangeable'] = True
+        save(path, cards)
+        with self.assertRaisesRegex(ValueError, 'No current plan'):
+            select(*args)
+        run(self.folder, 'plan', 'sale')
+        with self.assertRaisesRegex(ValueError, 'not shortlisted'):
+            select(*args)
 
     def test_direct_profile_script_and_locked_campaign_cta(self):
         self.plan(1)
