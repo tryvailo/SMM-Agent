@@ -9,7 +9,8 @@ import re
 import subprocess
 import time
 import fcntl
-from . import selection
+from functools import partial
+from . import selection, performance
 from .selection import normalize
 from datetime import datetime, timezone, timedelta
 from .keyword_pages import search, Results
@@ -22,6 +23,8 @@ from .hooks import query_terms
 from .score import rank
 
 PLATFORMS=('tiktok','reels')
+# Missing Instagram counters must occupy a place in the creator's history.
+profile_feed=partial(fetch,include_hidden=True)
 
 
 def matches(text, terms):
@@ -56,15 +59,15 @@ def targets(folder,platform,terms,known):
     if intel and any(intel.get(k)!=profile[k] for k in ('name','market')):
         raise ValueError('Wrong product snapshot')
     seen=set()
-    def candidate(handle):
+    def candidate(handle,selected=False):
         handle=handle.lower().lstrip('@')
         if (HANDLE.fullmatch(handle) and '..' not in handle and not handle.startswith('.')
-                and handle not in seen and (platform,handle) not in known):
+                and handle not in seen and (selected or (platform,handle) not in known)):
             seen.add(handle)
             return handle
     for item in config.get('searchProfiles',[]):
         net,handle=account(item)
-        if net==platform and candidate(handle):
+        if net==platform and candidate(handle,selected=True):
             yield handle,'selected profile'
     for item in intel.get('discovered',[]):
         domain=item.get('domain','').lower()
@@ -81,19 +84,20 @@ def targets(folder,platform,terms,known):
             yield handle,'competitor name hint'
 
 
-def lookup(net,handle,request=fetch):
+def lookup(net,handle,request=profile_feed):
     rows=[]
     for raw in request(net,handle):
         platform,code,url=post_url(raw['url'])
         if platform!=net or raw.get('id')!=code or (net=='tiktok' and '/@'+handle+'/' not in url.lower()):
             continue
         rows.append(dict(platform=net,creator=handle,url=url,id=code,caption=str(raw.get('caption') or '')[:1800],
+                         likes=raw.get('likes'),comments=raw.get('comments'),shares=raw.get('shares'),
                          views=raw.get('views'),published=raw.get('published'),
                          measured=datetime.now(timezone.utc).isoformat(timespec='seconds'),provider='public profile'))
     return rows
 
 
-def check_profiles(net,handles,limit,request=fetch,pause=time.sleep):
+def check_profiles(net,handles,limit,request=profile_feed,pause=time.sleep):
     rows,checks=[],[]
     for handle,origin in handles:
         if len(checks)>=limit:
@@ -114,7 +118,7 @@ def check_profiles(net,handles,limit,request=fetch,pause=time.sleep):
     return rows,checks
 
 
-def public_scan(folder,nets,terms,known,limit,blocked,find=search,request=fetch,pause=time.sleep,saved=(),ordered=None):
+def public_scan(folder,nets,terms,known,limit,blocked,find=search,request=profile_feed,pause=time.sleep,saved=(),ordered=None):
     rows,checks=[],[]
     for net in nets:
         if net in blocked:
@@ -164,6 +168,16 @@ def validate(row,now):
             or (net=='tiktok' and '/@'+handle+'/' not in url.lower())
             or (net=='reels' and '/reel/' not in url)):
         raise ValueError('Invalid discovery post identity')
+    coauthor=row.get('coauthor')
+    if coauthor is not None and (net!='reels' or not isinstance(coauthor,str)
+                                 or not HANDLE.fullmatch(coauthor) or coauthor==handle):
+        raise ValueError('Invalid Instagram coauthor')
+    engagement={k:row.get(k) for k in ('likes','comments','shares')}
+    if any(v is not None and (type(v) is not int or v<0 or not row.get('measured')) for v in engagement.values()):
+        raise ValueError('Invalid engagement count or missing measurement date')
+    margins={k+'_margin':row.get(k+'_margin',0) for k in ('views','likes')}
+    if any(type(v) is not int or v<0 for v in margins.values()):
+        raise ValueError('Invalid counter rounding margin')
     views=row.get('views')
     measured=row.get('measured')
     for date in [measured,row.get('published')]:
@@ -177,9 +191,9 @@ def validate(row,now):
         raise ValueError('Invalid discovery timestamp')
     caption=str(row.get('caption') or '')[:1800]
     paid=row.get('placement')=='paid' or sponsored(caption)
-    return dict(platform=net,creator=handle,id=pid,url=url,views=views,measured=measured,
+    return dict(platform=net,creator=handle,id=pid,url=url,views=views,measured=measured,coauthor=coauthor,**engagement,**margins,
                 published=row.get('published'),caption=caption,
-                provider=row.get('provider','local search'),placement='paid' if paid else 'unknown')
+                provider=row.get('provider','local search'),placement='paid' if paid else ('partner' if row.get('placement')=='partner' else 'unknown'))
 
 
 def local_rows(folder,now):
@@ -207,7 +221,7 @@ def classify(text,terms,related):
     return ('adjacent',hits+close) if hits or close else ('unmatched',[])
 
 
-def summarize(folder,rows,terms,related,nets,now,library=None):
+def summarize(folder,rows,terms,related,nets,now,library=None,*,blocked=None,days=30):
     texts={}
     original,_=collect(folder,library,now,text_index=texts)
     known={(p['platform'],p['id']) for p in original}
@@ -261,15 +275,17 @@ def summarize(folder,rows,terms,related,nets,now,library=None):
         index[key]=r
     hits=[]
     for key,r in index.items():
+        matched=ranked.get(key,{})
+        paid=(r.get('placement')=='paid' or matched.get('placement')=='paid' or
+              sponsored(r['caption']) or key in paid_ids)
+        if paid and blocked is not None:
+            blocked.add(key)
         category,found=classify(r['caption'],terms,related)
         if not found:
             continue
-        matched=ranked.get(key,{})
-        paid=(r.get('placement')=='paid' or matched.get('placement')=='paid' or
-              sponsored(r['caption']))
         start,_=bounds(r.get('published'))
         age=(now-start).total_seconds()/86400 if start else None
-        period='7d' if age is not None and age<=7 else '30d' if age is not None and age<=30 else 'older' if start else 'undated'
+        period='7d' if age is not None and age<=7 else '30d' if age is not None and age<=30 else '90d' if age is not None and age<=days else 'older' if start else 'undated'
         score=matched.get('score') if not paid else None
         hits.append(dict(platform=r['platform'],creator=r['creator'],url=r['url'],id=r['id'],
                          published=r.get('published'),period=period,source=r['provider'],
@@ -280,26 +296,28 @@ def summarize(folder,rows,terms,related,nets,now,library=None):
                          reason='paid' if paid else matched.get('reason','needs profile'),
                          confidence=matched.get('confidence') if score else None,
                          outlier=bool(score and score['ratio']>=1.5)))
-    hits.sort(key=lambda h:(h['period'] in ('7d','30d'),h['outlier'],h['category']=='topic',
+    hits.sort(key=lambda h:(h['period'] in ('7d','30d','90d'),h['outlier'],h['category']=='topic',
                             (h['score'] or {}).get('ratio',0),h['published'] or ''),reverse=True)
     return hits,len(index)
 
 
 def run(folder,queries=(),channel=None,public=False,limit=8,library=None,*,scope='default',
-        review=None,decision=None,reason=None,cue=None):
+        review=None,decision=None,reason=None,cue=None,days=30):
+    if type(days) is not int or days not in (30,90):
+        raise ValueError('Choose a 30 or 90 day window')
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,47}',scope):
         raise ValueError('Use a short lowercase discovery scope')
     editing=any(v is not None for v in (review,decision,reason,cue))
-    if editing and (not review or not decision or queries or channel or public or library or limit!=8):
+    if editing and (not review or not decision or queries or channel or public or library or limit!=8 or days!=30):
         raise ValueError('Review the last search separately with --review and --decision')
     if (folder/'product.json').is_symlink():
         raise ValueError('Unexpected product link')
     with (folder/'product.json').open('rb') as handle:
         fcntl.flock(handle,fcntl.LOCK_EX)
-        return generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue)
+        return generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue,days)
 
 
-def generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue):
+def generate(folder,queries,channel,public,limit,library,scope,review,decision,reason,cue,days):
     profile=read(folder/'product.json')
     if not profile.get('name') or profile.get('demo'):
         raise ValueError('Choose a real product workspace')
@@ -321,6 +339,14 @@ def generate(folder,queries,channel,public,limit,library,scope,review,decision,r
         for row in report['hits']:
             if tuple(post_url(row['url']))!=(row['platform'],row['id'],row['url']):
                 raise ValueError('Invalid discovery link')
+        for row in report.get('performance',{}).get('shortlist',[]) + report.get('performance',{}).get('held',[]):
+            net,code,url=post_url(row['url'])
+            if row['url']!=url or row['key']!=net+':'+code:
+                raise ValueError('Invalid performance link')
+            for peer in row.get('baseline',[]):
+                network,_,canonical=post_url(peer['url'])
+                if network!=net or peer['url']!=canonical:
+                    raise ValueError('Invalid baseline link')
         selection.decide(memory,report,review,decision,reason,cue,datetime.now(timezone.utc))
         return write_report(output,memory,report)
     terms=phrases(folder,queries)
@@ -341,7 +367,8 @@ def generate(folder,queries,channel,public,limit,library,scope,review,decision,r
     known={(r['platform'],r['creator']) for r in base}
     if public:
         paused={k:v for k,v in cache['paused'].items() if bounds(v)[0]>now}
-        fetched,checks=public_scan(folder,nets,terms,known,limit,paused,saved=inputs,ordered=ordered)
+        fetched,checks=public_scan(folder,nets,terms,known,limit,paused,saved=inputs,ordered=ordered,
+                                   request=partial(profile_feed,depth=130 if days==90 else 40))
         now=datetime.now(timezone.utc)
         for check in checks:
             if check['state']=='restricted':
@@ -366,24 +393,53 @@ def generate(folder,queries,channel,public,limit,library,scope,review,decision,r
                 r for r in checks if r['platform'] in attempted]
             cache=dict(profile=identity,rows=previous,checks=checks,paused=paused,at=now.isoformat())
         save(root/'snapshot.json',cache)
-    hits,n=summarize(folder,previous+inputs,terms,related,nets,now,library)
+    # A scoped profile sample replaces cached feeds for the same accounts.
+    # Never build the reference median from hand-picked search cards.
+    sample=read(output/'profile-sample.json',dict(profile=identity,rows=[]))
+    if sample['profile']!=identity:
+        raise ValueError('Wrong product profile sample')
+    supplied=[]
+    for row in sample['rows']:
+        if row.get('type','video')!='video' or row.get('provider')!='public profile':
+            raise ValueError('Supply video profile feeds only')
+        supplied.append(validate(row,now))
+    peers={(r['platform'],r['creator']) for r in supplied}
+    feeds=supplied+[r for r in previous if (r['platform'],r['creator']) not in peers]
+    paid={(r['platform'],r['id']) for r in previous if r['placement']=='paid'}
+    # A collaboration appears in both grids. Preserve the original author
+    # in the keyword library and use grid membership only for profile medians.
+    authors={(r['platform'],r['id']):r['creator'] for r in base}
+    def indexed_author(r):
+        author=authors.get((r['platform'],r['id']))
+        return dict(r,creator=author) if author and author==r.get('coauthor') else r
+    hits,n=summarize(folder,[indexed_author(r) for r in feeds]+inputs,terms,related,nets,now,library,
+                     blocked=paid,days=days)
+    eligible={(r['platform'],r['id']) for r in hits}
+    if not queries:
+        eligible.update((r['platform'],r['id']) for r in feeds if r['provider']=='public profile')
+    verified=[dict(r,placement='paid') if (r['platform'],r['id']) in paid else r for r in feeds]
+    evidence=performance.screen(verified,now,nets,eligible,read(folder/'trend-sources.json',{}).get('performance'),days=days)
+
     summary=dict(searchable=n,matches=len(hits),additional=sum(r['new'] for r in hits),
                  additional_authors=len({(r['platform'],r['creator']) for r in hits if r['new_author']}),
                  week=sum(r['period']=='7d' for r in hits),month=sum(r['period'] in ('7d','30d') for r in hits),
-                 topic_outliers=sum(r['category']=='topic' and r['outlier'] and r['period'] in ('7d','30d') for r in hits),
-                 adjacent_outliers=sum(r['category']=='adjacent' and r['outlier'] and r['period'] in ('7d','30d') for r in hits))
+                 window_days=days,window_matches=sum(r['period'] in ('7d','30d','90d') for r in hits),
+                 topic_outliers=sum(r['category']=='topic' and r['outlier'] and r['period'] in ('7d','30d','90d') for r in hits),
+                 adjacent_outliers=sum(r['category']=='adjacent' and r['outlier'] and r['period'] in ('7d','30d','90d') for r in hits))
     existing={(b['platform'],b['id']) for b in base}
     coverage={}
     for net in nets:
         selected=[r for r in hits if r['platform']==net]
-        leads=[r for r in previous+inputs if r['platform']==net and (net,r['id']) not in existing]
+        leads=[r for r in feeds+inputs if r['platform']==net and (net,r['id']) not in existing]
         coverage[net]=dict(additional_posts=len({r['id'] for r in leads}),
                            additional_profiles=len({r['creator'] for r in leads if (net,r['creator']) not in known}),
                            matches=len(selected),additional_matches=sum(r['new'] for r in selected),
                            week=sum(r['period']=='7d' for r in selected),
+                           window_matches=sum(r['period'] in ('7d','30d','90d') for r in selected),
                            month=sum(r['period'] in ('7d','30d') for r in selected))
     report=dict(profile=identity,coverage=coverage,paused=cache['paused'],as_of=now.date().isoformat(),last_public=cache.get('at'),
                 terms=terms,related=related,channels=nets,checks=cache['checks'],summary=summary,hits=hits)
+    report['performance']=evidence
     report['query_order']=ordered
     selection.remember(memory,report)
     return write_report(output,memory,report)
@@ -396,9 +452,13 @@ def write_report(output,memory,report):
     html=render(report)
     save(output/'memory.json',memory)
     save(output/'blind-review.json',selection.blind_packet(report))
+    if 'performance' in report:
+        save(output/'shortlist.json',dict(profile=report['profile'],scope=memory['scope'],**report['performance']))
     save(output/'report.json',report)
     save(output/'index.html',html)
-    return dict(report=str(output/'index.html'),blind_review=str(output/'blind-review.json'),
+    return dict(report=str(output/'index.html'),breakouts=len(report.get('performance',{}).get('shortlist',[])),
+                shortlist=str(output/'shortlist.json') if 'performance' in report else None,
+                blind_review=str(output/'blind-review.json'),
                 memory=str(output/'memory.json'),scope=memory['scope'],decisions=len(result['decisions']),
                 pending=len(result['queue']),**report['summary'])
 
@@ -411,6 +471,7 @@ if __name__=='__main__':
     parser.add_argument('--library',type=Path)
     parser.add_argument('--public',action='store_true')
     parser.add_argument('--limit',type=int,choices=range(1,17),default=8)
+    parser.add_argument('--days',type=int,choices=(30,90),default=30)
     parser.add_argument('--scope',default='default')
     parser.add_argument('--review')
     parser.add_argument('--decision',choices=('yes','no','reset'))
@@ -421,4 +482,4 @@ if __name__=='__main__':
         sys.addaudithook(offline)
     os.umask(0o077)
     print(json.dumps(run(args.folder.resolve(),args.query,args.channel,args.public,args.limit,args.library,
-                         scope=args.scope,review=args.review,decision=args.decision,reason=args.reason,cue=args.cue),indent=2))
+                         days=args.days,scope=args.scope,review=args.review,decision=args.decision,reason=args.reason,cue=args.cue),indent=2))

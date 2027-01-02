@@ -76,9 +76,11 @@ Use this branch for promotional work grounded in user feedback. Leave it out of 
 
 ## 4. Spend extra effort only when it changes a decision
 
-### Learn from reference decisions
+### Select video references by observed performance
 
-Version 1.3 adds an optional [discovery loop](trends/README.md#review-references-and-improve-the-next-search) before video idea selection. Group feedback by product, market and purpose. Collect the owner's reason with each explicit yes or no. Compare pending examples against positive and negative cues independently of the finder's metrics. Evaluate keyword usefulness on distinct reviewed matches per platform. Keep unknowns visible and try the strongest phrases first on the next search. This affects research only. A preferred reference does not override the brief, evidence, eligibility, rights or publication decisions. Sales feedback remains a separate signal.
+When the brief asks for successful examples, run the [breakout screen](trends/README.md#screen-breakout-videos) first. Use the creator's 12 preceding comparable posts for each channel. Choose 30 days by default or `--days 90` for a wider search. Keep the same evidence thresholds in both windows and allow earlier history for the baseline. Require both absolute reach and engagement and a lift in each. Report the sampling window, accounts, candidates, passes and missing data. Never fill a quota with unverified leads. A single exceptional post supports a format hypothesis. Require independent creators for a recurring trend and attributed results for a conversion claim.
+
+The agent checks each original for the actual hook, payoff, audience fit, risks and a task the product can demonstrate. Present only suitable examples with evidence and an original proposal. Keep a separate count of editorial exclusions. No owner vote is required for research. [Explicit preferences](trends/README.md#review-references-and-improve-the-next-search) can narrow the topic or guide keyword searches. They cannot promote a failed reference. Approval of the finished work is a separate decision.
 
 The optional keyword and trend steps below apply to video. The written post route always requires its own channel-specific research.
 

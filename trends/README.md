@@ -143,6 +143,23 @@ node --test tests/workspace.test.js
 
 The CLI disables Python site packages and installs an audit hook to reject sockets and child processes. The test suite exercises both guards, cross-product isolation, replay, matched windows, missing data, paid posts, captions, carousels, independent creators and the shortlist handoff.
 
+## Screen breakout videos
+
+Use `node "$agent" discover --scope launch --days 90` from the connected product. Choose a window of 30 days (default) or 90 days. The seven-day and monthly counters keep their original definitions. With permission, `--public` fetches native profile metadata once. Use `searchProfiles` in `trend-sources.json` to include known accounts in profile discovery. No subscription, scheduled job or owner rating is required.
+
+1. Read `shortlist.json` → `shortlist`. Count unique profiles, indexed videos, recent candidates and passes per platform. The keyword tables, 1.5× research signals and blind review queue are leads only. Missing public coverage means unknown performance.
+2. Use videos published within the selected window and observed at least 72 hours after publication. Compare against the 12 immediately preceding comparable videos by the same creator, channel and placement. Use the full available feed before keyword filtering. Exclude known paid and explicitly labelled partner posts. Record any incentives even when payment is unknown. Unlabelled distribution may include promotion.
+3. Require numeric views and likes for all 13 videos, positive medians, clear chronology and measurements within 24 hours of one another, at most seven days old. Do not skip missing counters or replace hidden views with zero. The optional product setting below shows the defaults. Use integers of at least two. Set thresholds before searching and report them.
+4. Inspect the original opening and payoff. Identify a viewer task, a relevant benefit and an original execution. A high-performing unrelated topic fails this editorial step. Return the evidence for each recommendation, links, limitations and reasons for underfilling the request. Do not poll the owner for evidence. Public totals reflect different exposure times. They cannot establish causality, paid status, clicks or purchases. Repetition across independent creators requires a separate check.
+
+```json
+{"performance":{"min_views":5000,"min_likes":100,"view_lift":3,"like_lift":2}}
+```
+
+For a local capture, put `profile-sample.json` next to the scoped report. Supply `profile` with the matching product `name` and `market`, and `rows` from consecutive native video feeds. Each row needs `provider` set to `public profile`, `platform` (`tiktok` or `reels`), `creator`, `id`, `url`, `caption`, ISO `published` and `measured` timestamps and integer `views` and `likes`. Keep missing counters null. Include `comments`, `shares` and known paid `placement` when available. Check feed continuity and authorship at collection time. The importer cannot detect omitted posts. Never relabel search cards as profile feeds. A scoped capture replaces the cache for those accounts until refreshed or removed. For an Instagram collaboration, set `creator` to the sampled profile and list the other verified handle in `coauthor`. A matching original author already in the keyword library keeps attribution. Include the post only once. Label known `paid` or `partner` placements. Record the native display separately when counters are rounded. For example, for 12.3k use `views: 12300` and `views_margin: 100` to allow for a full displayed step. The same rule applies to `likes_margin`. A pass must survive both subtracting the margin from the candidate and adding each peer's margin before calculating the median.
+
+The public TikTok reader requests up to 40 entries for 30 days and 130 for 90 days. Instagram can expose fewer counts. Use only verified consecutive series from the platform. With no explicit query, all recent videos in the profile feeds are candidates, including unrelated material. With explicit queries only matches are candidates. The baseline always uses comparable profile posts.
+
 ## Review references and improve the next search
 
 Use this optional loop for TikTok and Instagram Reels. It runs on the same local index as `discover`. Text posts retain their [own research requirements](../POSTS.md). Start in the product checkout. Choose a scope for a particular audience and purpose, such as `launch` or `education`. Keep the same scope across searches. Omit it for the existing default report.
@@ -157,7 +174,7 @@ Open the returned report. Each pending reference has a platform key, excerpt and
 
 ### Capture an answer
 
-Use a key from the latest report for the scope. Ask the owner whether the idea is worth adapting and why. Record the owner's own explanation. An optional cue names a short phrase in the example worth recognizing elsewhere. The following examples assume the named keys and phrases are actually present.
+Use a key from the latest report for the scope. Only record an explicit preference and explanation that the owner supplied. Do not request ratings in the standard workflow. An optional cue names a short phrase in the example worth recognizing elsewhere. The following examples assume the named keys and phrases are actually present.
 
 ```sh
 node "$agent" discover --scope launch --review tiktok:1234567890123456789 \
@@ -189,6 +206,7 @@ The default directory is `trends/discovery/` in the product workspace. Named sco
 | File | Purpose |
 | --- | --- |
 | `memory.json` | Private, versioned answer history, source identities and dated query matches. Back up this file. Reset changes the active decision and preserves the record. |
+| `shortlist.json` | Measured candidates, medians, baseline IDs, policy, held posts and reasons |
 | `blind-review.json` | Examples with reasons and pending excerpts for an independent editor |
 | `report.json` | Research, current queue, match explanations, counts and next query order |
 | `index.html` | Offline review cards and the query table. Links open only on request. |

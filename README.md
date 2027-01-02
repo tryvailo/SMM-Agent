@@ -4,7 +4,7 @@
 
 **Create short videos or write X and LinkedIn posts with images.** Codex works from your product brief and approved local files. The same checkout can serve several products. Each product keeps its own sources, media, decisions and results.
 
-[Methodology 1.3](METHODOLOGY.md) · [Learn from idea reviews](#learn-from-idea-reviews) · [Jobs to Be Done](#jobs-to-be-done-for-promotional-video) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
+[Methodology 1.3](METHODOLOGY.md) · [Find proven video formats](#find-proven-video-formats) · [Jobs to Be Done](#jobs-to-be-done-for-promotional-video) · [Audit and limits](AUDIT.md) · [Connect a product](#connect-a-product) · [Try the example](#try-the-example)
 
 ```mermaid
 flowchart TD
@@ -19,10 +19,10 @@ flowchart TD
     K -->|Repeated phrase| G["Check product proof and image rights"]
     G --> Z["Original copy + PNG + alt text · private review"]
     B -->|Video| C["Check the idea, proof and rights"]
-    R["Optional video research"] -.-> IQ["Review references without reach metrics"]
-    IQ --> C
-    IQ -.-> IM["Owner answers and reasons"]
-    IM -.-> R
+    R["Optional video research"] -.-> IQ{"Views and likes beat creator baseline?"}
+    IQ -->|Yes| IM["Verify footage, audience and task"]
+    IM --> C
+    IQ -->|No or unknown| IR["Hold for research"]
     U["Reported problem · source and limits"] -.-> W["Consequence and visible product action"]
     W -.-> C
     N["Named comparison · guidance, trade-off and paired test"] -.-> C
@@ -96,39 +96,38 @@ reason to select or hold it. Use local files only. Stop at the plan.
 
 For manual setup, use `node "$agent" status` first. For a new workspace, run `node "$agent" init my-product` and fill the returned [product profile](templates/product.json), or supply a complete file with `node "$agent" init my-product ./profile.json`. Record claims and limits in `sources.md`. [Archive-only workspaces](EDITORIAL.md) can use a smaller profile. A ready profile still needs a media and dependency check.
 
-## Learn from idea reviews
+## Find proven video formats
 
-**New in 1.3** · Teach the next TikTok or Reels search which examples fit your audience. Everything stays in the product folder. No API key, external service or background job is needed.
+SMM Agent measures unusual performance for each TikTok or Reels creator. The agent checks the story and its relevance before recommending an idea. No owner rating is needed.
 
 ```mermaid
 flowchart LR
-    A[Local keyword search] --> B[Review excerpts without view counts]
-    B --> C{Worth adapting?}
-    C -->|Yes or no| D[Save the owner's reason]
-    D --> E[Compare new examples with past choices]
-    E --> B
-    D --> F[Count useful matches by query and channel]
-    F --> A
+    A[Profile feeds] --> B[Compare with 12 earlier posts]
+    B --> C{Both thresholds met?}
+    C -->|Yes| D[Inspect the original opening and payoff]
+    D --> E{Fits a viewer task?}
+    E -->|Yes| F[Source + evidence + original proposal]
+    C -->|No or unknown| G[Hold]
+    E -->|No| G
 ```
 
-In Codex, try this request from your product folder.
+> Find up to ten breakout videos from competitors in the last 90 days for this audience. Use public TikTok and Instagram profiles directly. Check each source and explain the numbers, audience fit and what we could demonstrate. Leave missing places empty. Stop before scripting.
 
-> Run local discovery for the launch audience. Give me one reference at a time. Ask whether I would adapt it and why. Remember only my explicit answers. Show which queries earned useful examples and where evidence is still thin. Stop before scripting.
-
-Or run the following commands. Replace the sample key with one from the report.
+Run locally against saved profile feeds. Add `--public` only for an authorized one-time search.
 
 ```sh
-node "$agent" discover --scope launch
-node "$agent" discover --scope launch --review tiktok:1234567890123456789 \
-  --decision yes --reason "A missed deadline puts the viewer's own work at risk."
-node "$agent" discover --scope launch
+node "$agent" discover --scope launch --days 90
+# Optional one-time refresh from native platforms
+node "$agent" discover --scope launch --days 90 --public --limit 8
 ```
 
-- **Editorial memory** keeps reasons and corrections by product and scope. Give an optional `--cue` from the excerpt to recognize specific wording across languages.
-- **Independent selection** compares wording without popularity signals. For a separate editorial opinion, share the brief and local `blind-review.json` with a fresh reviewer. Check the original before acting.
-- **Query history** shows the share of reviewed examples worth adapting. A priority change requires at least three answers across two creators. Views and commercial results remain separate.
+Choose `--days 90` for a wider search or keep the 30-day default. The window applies to candidates. Older posts can supply the 12-post baseline. The app reports actual coverage, which depends on public access. One pass never guarantees 90 days of history for every account.
 
-[See examples, reset an answer and inspect the ranking rules](trends/README.md#review-references-and-improve-the-next-search). When upgrading an existing campaign, [replan before handoff](CAMPAIGNS.md) so its revision matches methodology 1.3.
+Open **Measured breakouts** in the report or read the `shortlist` array in `shortlist.json`. The default screen requires at least 5,000 views and 100 likes, plus 3× the creator’s median views and 2× median likes. These configurable cutoffs identify unusual public totals. Clicks and purchases require separate evidence. A rounded counter must still clear the thresholds at its conservative lower bound.
+
+For each idea, report the original link, publication date, both lifts, audience fit and the action to show in the product. Distinguish observed footage from an inference based on a caption. Flag coauthors and incentives. If only three relevant videos pass, return three.
+
+[Sampling and configuration](trends/README.md#screen-breakout-videos) · [Optional editorial memory and query history](trends/README.md#review-references-and-improve-the-next-search)
 
 ## Write posts for X and LinkedIn
 

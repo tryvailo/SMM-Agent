@@ -30,19 +30,19 @@ def command(args):
     return result.stdout
 
 
-def tiktok(handle, link=None):
+def tiktok(handle, link=None, *, depth=LIMIT):
     url = 'https://www.tiktok.com/@'+handle
     if link:
         net, code, url = post_url(link)
         if net!='tiktok' or '/@'+handle+'/' not in url.lower():
             raise ValueError('Wrong post')
-    fmt = '{"id":%(id)j,"caption":%(description)j,"stamp":%(timestamp)j,"day":%(upload_date)j,"views":%(view_count)j}'
+    fmt = '{"id":%(id)j,"caption":%(description)j,"stamp":%(timestamp)j,"day":%(upload_date)j,"views":%(view_count)j,"likes":%(like_count)j,"comments":%(comment_count)j,"shares":%(repost_count)j}'
     args = ['yt-dlp','--ignore-config','--no-plugin-dirs','--no-remote-components',
             '--no-cache-dir','--no-update','--proxy','','--skip-download','--no-warnings',
             '--socket-timeout','8','--extractor-retries','0','--retries','0']
-    args += ['--no-playlist'] if link else ['--flat-playlist','--playlist-end',str(LIMIT)]
+    args += ['--no-playlist'] if link else ['--flat-playlist','--playlist-end',str(depth)]
     output = command(args+['--print',fmt,'--',url])
-    for line in output.splitlines()[:LIMIT]:
+    for line in output.splitlines()[:depth]:
         item = json.loads(line)
         pid = str(item.get('id'))
         if not re.fullmatch(r'[0-9]{12,24}',pid) or (link and code!=pid):
@@ -51,7 +51,8 @@ def tiktok(handle, link=None):
         if not date and re.fullmatch('[0-9]{8}',str(item.get('day'))):
             date = datetime.strptime(item['day'],'%Y%m%d').date().isoformat()
         yield dict(id=pid,url=f'https://www.tiktok.com/@{handle}/video/{pid}',
-                   published=date,views=item.get('views'),caption=item.get('caption'))
+                   published=date,views=item.get('views'),caption=item.get('caption'),
+                   likes=item.get('likes'),comments=item.get('comments'),shares=item.get('shares'))
 
 
 class PublicPage(HTMLParser):
@@ -75,7 +76,7 @@ class PublicPage(HTMLParser):
                 pass
 
 
-def instagram(handle, link=None):
+def instagram(handle, link=None, *, include_hidden=False):
     url = 'https://www.instagram.com/'+handle+'/'
     if link:
         net, code, url = post_url(link)
@@ -109,17 +110,24 @@ def instagram(handle, link=None):
         if views is None:
             views = item.get('video_view_count')
         if type(views)!=int:
-            continue
+            if not include_hidden:
+                continue
+            views=None
         caption = item.get('caption')
         seen.add(pid)
         yield dict(id=pid,url=f'https://www.instagram.com/reel/{pid}/',views=views,
+                   likes=item.get('like_count'),comments=item.get('comment_count'),
                    caption=caption.get('text') if isinstance(caption,dict) else caption,
                    published=published(item.get('taken_at') or item.get('taken_at_timestamp')))
     if not seen:
         raise FeedError('no_public_counts')
 
 
-def fetch(net, handle, link=None):
+def fetch(net, handle, link=None, *, include_hidden=False, depth=LIMIT):
     if net not in ('tiktok','reels') or not HANDLE.fullmatch(handle) or handle in ('.','..'):
         raise ValueError('Invalid profile')
-    return list((tiktok if net=='tiktok' else instagram)(handle,link))
+    if type(depth) is not int or not 1 <= depth <= 130:
+        raise ValueError('Invalid profile depth')
+    if net=='tiktok':
+        return list(tiktok(handle,link,depth=depth))
+    return list(instagram(handle,link,include_hidden=include_hidden))
